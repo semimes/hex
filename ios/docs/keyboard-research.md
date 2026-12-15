@@ -1,6 +1,6 @@
 # Internal keyboard research
 
-`HEXMobileResearch` is a separate iPhone app (`anomaly.hex.mobile.research`) with
+`HEXMobileResearch` is a separate iPhone app (`com.semimes.hex.research`) with
 the real keyboard extension, built from the same `HEXKeyboard` and `HEXShared`
 sources under the separate `HEXKeyboardResearch` bundle ID. It shares the existing
 App Group for keyboard settings. Both research targets use `ResearchTypingLogs/`;
@@ -14,7 +14,8 @@ Only the research host includes `HEXResearch/`. Both research targets define
 The two call sites in the shared app UI are guarded with that flag. The research keyboard includes neither the research sources nor
 the network transport. Public `HEXMobile` and `HEXKeyboard` never compile them.
 
-`HEXMobile/PrivacyInfo.xcprivacy` is unchanged. The research host has its own
+`HEXMobile/PrivacyInfo.xcprivacy` declares no collected data in this build (Send feedback
+ships off). The research host has its own
 manifest. Every public **Release** build runs `scripts/audit-ios-privacy.sh`
 after embedding extensions. The gate checks:
 

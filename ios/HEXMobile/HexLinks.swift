@@ -3,10 +3,10 @@ import UIKit
 
 /// Hex's web pages for the iPhone app.
 enum HexLinks {
-    static let site = URL(string: "https://anoma.ly/hex")!
-    static let privacyPolicy = site.appending(path: "privacy")
-    static let support = site.appending(path: "iphone")
-    static let appStoreReview = URL(string: "itms-apps://itunes.apple.com/app/id6836837368?action=write-review")!
+    static let site = URL(string: "https://github.com/semimes/hex")!
+    static let privacyPolicy = URL(string: "https://github.com/semimes/hex/blob/dev/ios/PRIVACY.md")!
+    static let support = URL(string: "https://github.com/semimes/hex/issues")!
+    static let appStoreReview = URL(string: "itms-apps://itunes.apple.com/app/id6846103866?action=write-review")!
 }
 
 /// Opens a web page in Safari inside Hex (`SFSafariViewController`), over whatever is showing.
