@@ -21,7 +21,7 @@ nonisolated struct KeyboardParakeetSettings {
     static let keyboardStateFreeKey = "experiments.keyboardParakeet.keyboardStateFree"
     /// The keyboard's memory limit on this iPhone, as the keyboard measured it.
     static let keyboardLimitKey = "experiments.keyboardParakeet.keyboardLimit"
-    static let keyboardLimitNotification = "anomaly.hex.keyboardParakeet.keyboardLimit"
+    static let keyboardLimitNotification = "com.semimes.hex.keyboardParakeet.keyboardLimit"
     static let launchArgument = "--experiment-keyboard-parakeet"
 
     /// What the keyboard did with the model, written by the keyboard.

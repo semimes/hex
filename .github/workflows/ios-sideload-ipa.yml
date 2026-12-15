@@ -63,7 +63,7 @@ jobs:
           codesign --force --sign - "$app/PlugIns/HEXWidgets.appex"
           codesign --force --sign - --entitlements HEXMobile/HEXMobile.entitlements "$app"
           for bundle in "$app" "$app/PlugIns/HEXKeyboard.appex"; do
-            codesign -d --entitlements - --xml "$bundle" | grep -q group.anomaly.hex.mobile
+            codesign -d --entitlements - --xml "$bundle" | grep -q group.com.semimes.hex
           done
           mkdir -p ipa/Payload
           ditto "$app" ipa/Payload/HEX.app

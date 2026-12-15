@@ -2,7 +2,7 @@ import Foundation
 
 /// The App Group this build was signed with, which the app, the keyboard and the widgets share
 /// (`KeyboardBridge.appGroup`). The App Store and TestFlight sign Hex with `base`
-/// (`group.anomaly.hex.mobile`). A sideloading signer can't register that group under your own
+/// (`group.com.semimes.hex`). A sideloading signer can't register that group under your own
 /// team, so it registers its own: SideStore and AltStore name it `base` plus `.` and your team
 /// ID (other signers, such as Zeus, may name it otherwise), and grant that in the provisioning
 /// profile they embed in each bundle, without telling the app. Without this, the app and the
