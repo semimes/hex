@@ -970,7 +970,7 @@ final class FullKeyboardView: UIView {
     /// Hex, and ✕.
     var dictationBlockNotice: KeyboardStripNotice? {
         guard model.hasFullAccess, let block = model.dictationBlock else { return nil }
-        return KeyboardStripNotice(title: block.line, detail: "", button: block.opensHex ? String(localized: "Open Hex") : "", dismissible: true)
+        return KeyboardStripNotice(title: block.line, detail: "", button: block.opensHex ? String(localized: "Open Vox") : "", dismissible: true)
     }
 
     /// The notice's ✕ puts away the notice that shows.
@@ -993,7 +993,7 @@ final class FullKeyboardView: UIView {
     /// the fix, and Open Hex, which opens Settings › Dictation.
     private var translationNotice: KeyboardStripNotice? {
         guard model.hasFullAccess, let note = model.translationNote else { return nil }
-        return KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: String(localized: "Open Hex"), dismissible: true)
+        return KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: String(localized: "Open Vox"), dismissible: true)
     }
 
     func refreshRecordingPanel() {

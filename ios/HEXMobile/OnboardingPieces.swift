@@ -114,8 +114,8 @@ struct OnboardingTopBar: View {
     }
 }
 
-/// A hexagon outline that fills as the model downloads, beside its percentage. The large one
-/// is Setting up Hex's; the small one sits in the top bar with the language.
+/// A ring that fills as the model downloads, beside its percentage. The large one
+/// is Setting up Vox's; the small one sits in the top bar with the language.
 struct OnboardingProgressPill: View {
     let model: OnboardingModel
     let large: Bool
@@ -157,15 +157,11 @@ struct OnboardingProgressPill: View {
 }
 
 struct OnboardingHexagon: Shape {
+    /// A ring from the top, clockwise, so `trim` fills it like a progress ring.
     func path(in rect: CGRect) -> Path {
         let r = min(rect.width, rect.height) / 2
-        let c = CGPoint(x: rect.midX, y: rect.midY)
         var path = Path()
-        for i in 0...6 {
-            let angle = Double(i) * .pi / 3 - .pi / 2
-            let point = CGPoint(x: c.x + r * cos(angle), y: c.y + r * sin(angle))
-            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
+        path.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: r, startAngle: .degrees(-90), endAngle: .degrees(270), clockwise: false)
         return path
     }
 }

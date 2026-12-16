@@ -197,7 +197,20 @@ struct HexStatusDot: View {
     }
 }
 
-/// Hex's concentric-hexagon brand mark (`site/src/App.tsx`).
+/// Vox's mark: a V drawn as seven voice-level bars, on a 64×64 grid with round caps. The
+/// app icon (`ios/Branding/AppIcon.icon`) is the same mark; `HexMarkPath` draws it in UIKit.
+enum VoxMark {
+    static let lineWidth: CGFloat = 5
+    /// Each bar's x and its top and bottom ends (centre of the cap).
+    static let bars: [(x: CGFloat, top: CGFloat, bottom: CGFloat)] = [
+        (11, 10.5, 22.5), (18, 17.2, 37.2), (25, 30.3, 45.3), (32, 43.5, 53.5),
+        (39, 30.3, 45.3), (46, 17.2, 37.2), (53, 10.5, 22.5),
+    ]
+    /// The bar at the V's point, which takes `coreColor`.
+    static let pointIndex = 3
+}
+
+/// Vox's brand mark (`VoxMark`).
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
@@ -207,36 +220,16 @@ struct HexMarkView: View {
         Canvas { context, canvasSize in
             let side = min(canvasSize.width, canvasSize.height)
             let s = side / 64.0
-            let lineWidth = max(1.15, 4.5 * s)
-            let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+            let origin = CGPoint(x: (canvasSize.width - side) / 2, y: (canvasSize.height - side) / 2)
+            let stroke = StrokeStyle(lineWidth: max(1.15, VoxMark.lineWidth * s), lineCap: .round)
 
-            func hexPath(_ points: [(CGFloat, CGFloat)]) -> Path {
+            for (index, bar) in VoxMark.bars.enumerated() {
                 var path = Path()
-                guard let first = points.first else { return path }
-                path.move(to: CGPoint(x: first.0 * s, y: first.1 * s))
-                for pt in points.dropFirst() {
-                    path.addLine(to: CGPoint(x: pt.0 * s, y: pt.1 * s))
-                }
-                path.closeSubpath()
-                return path
+                path.move(to: CGPoint(x: origin.x + bar.x * s, y: origin.y + bar.top * s))
+                path.addLine(to: CGPoint(x: origin.x + bar.x * s, y: origin.y + bar.bottom * s))
+                let tint = index == VoxMark.pointIndex ? (coreColor ?? color) : color
+                context.stroke(path, with: .color(tint), style: stroke)
             }
-
-            let outer = hexPath([
-                (32, 4), (57, 18.5), (57, 45.5),
-                (32, 60), (7, 45.5), (7, 18.5),
-            ])
-            let middle = hexPath([
-                (32, 15), (48, 24.25), (48, 39.75),
-                (32, 49), (16, 39.75), (16, 24.25),
-            ])
-            let core = hexPath([
-                (32, 24), (39.5, 28.25), (39.5, 36.75),
-                (32, 41), (24.5, 36.75), (24.5, 28.25),
-            ])
-
-            context.stroke(outer, with: .color(color), style: stroke)
-            context.stroke(middle, with: .color(color), style: stroke)
-            context.fill(core, with: .color(coreColor ?? color))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

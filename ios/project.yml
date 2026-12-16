@@ -27,7 +27,8 @@ targets:
       - HEXMobile
       - HEXShared
       - HEXActivity
-      - path: ../app/AppIcon.icon
+      # Vox's icon (the research app keeps upstream Hex's ../app/AppIcon.icon).
+      - path: Branding/AppIcon.icon
         buildPhase: resources
     dependencies:
       - package: FluidAudio
@@ -41,7 +42,7 @@ targets:
     info:
       path: HEXMobile/Info.plist
       properties:
-        CFBundleDisplayName: Hex
+        CFBundleDisplayName: Vox
         # Send feedback's report key, from the build setting (HEXMobile/Feedback.xcconfig).
         BellhopReportKey: $(BELLHOP_REPORT_KEY)
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -55,7 +56,7 @@ targets:
         # Hex words files (docs/specs/hex-words.md): AirDrop, Files and Open in Hex copy them
         # into Documents/Inbox, and the review sheet reads them (HexInbox).
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Hex words file
+          - CFBundleTypeName: Vox words file
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes:
@@ -63,7 +64,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: anomaly.hex.words
-            UTTypeDescription: Hex words file
+            UTTypeDescription: Vox words file
             UTTypeConformsTo:
               - public.json
             UTTypeTagSpecification:
@@ -71,8 +72,8 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Hex turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Vox turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Vox uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -96,7 +97,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: HEXMobile/HEXMobile.entitlements
         CURRENT_PROJECT_VERSION: 4
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
@@ -128,9 +129,9 @@ targets:
     info:
       path: HEXKeyboard/Info.plist
       properties:
-        CFBundleDisplayName: Hex Keyboard
-        NSMicrophoneUsageDescription: Hex turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        CFBundleDisplayName: Vox Keyboard
+        NSMicrophoneUsageDescription: Vox turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Vox uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -149,7 +150,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CURRENT_PROJECT_VERSION: 4
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.keyboard
         PRODUCT_NAME: HEXKeyboard
@@ -164,7 +165,7 @@ targets:
     info:
       path: HEXWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Hex
+        CFBundleDisplayName: Vox
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -175,7 +176,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CURRENT_PROJECT_VERSION: 4
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.widgets
         PRODUCT_NAME: HEXWidgets

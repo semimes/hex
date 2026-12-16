@@ -55,7 +55,7 @@ final class SignatureTests: XCTestCase {
         XCTAssertNil(
             Signature.append("we ship friday\nSent from Hex", signature: Signature.defaultText, enabled: true)
         )
-        XCTAssertNil(Signature.append("Sent from Hex", signature: Signature.defaultText, enabled: true))
+        XCTAssertNil(Signature.append("Sent from Vox", signature: Signature.defaultText, enabled: true))
         XCTAssertNil(
             Signature.append("we ship friday\nSent from Hex\n", signature: Signature.defaultText, enabled: true)
         )
@@ -87,7 +87,7 @@ final class SignatureTests: XCTestCase {
 
     func testASignatureMustBeOneLineOfAtMostTheLimit() {
         XCTAssertNil(Signature.textProblem(""))
-        XCTAssertNil(Signature.textProblem("Sent from Hex"))
+        XCTAssertNil(Signature.textProblem("Sent from Vox"))
         XCTAssertEqual(Signature.textProblem("two\nlines"), .line)
         XCTAssertEqual(Signature.textProblem("two\r\nlines"), .line)
         XCTAssertNil(Signature.textProblem(String(repeating: "x", count: Signature.maxCharacters)))

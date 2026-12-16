@@ -198,11 +198,11 @@ final class TranslationPasteSwitchTests: XCTestCase {
         menu.languageChoices = ["es-ES", "en-US"]
         menu.translationTarget = "en"
         menu.translationTargets = ["en", "ja"]
-        XCTAssertFalse(labels(in: menu).contains("Open Hex"), "no handler, no row")
+        XCTAssertFalse(labels(in: menu).contains("Open Vox"), "no handler, no row")
 
         var opened = 0
         menu.onOpenHex = { opened += 1 }
-        XCTAssertEqual(labels(in: menu).last, "Open Hex", "below Translation language")
+        XCTAssertEqual(labels(in: menu).last, "Open Vox", "below Translation language")
         XCTAssertEqual(opened, 0, "showing it opens nothing")
         let row = controls(in: menu).last
         XCTAssertEqual(row?.accessibilityTraits, .button)
@@ -210,10 +210,10 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(opened, 1)
 
         menu.show(page: .languages)
-        XCTAssertFalse(labels(in: menu).contains("Open Hex"), "only on the first page")
+        XCTAssertFalse(labels(in: menu).contains("Open Vox"), "only on the first page")
         menu.show(page: .styles)
         menu.translationTarget = nil
-        XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Hex"][...], "after the language row without translation")
+        XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Vox"][...], "after the language row without translation")
     }
 
     func testTheSwitchIsSettingsSwitch() {
@@ -446,14 +446,14 @@ final class TranslationPasteSwitchTests: XCTestCase {
             suggestions: [],
             showsUndo: true,
             statusText: nil,
-            notice: KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: "Open Hex")
+            notice: KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: "Open Vox")
         )
         strip.layoutIfNeeded()
         let shown = visibleLabels(in: strip)
         XCTAssertTrue(shown.contains("Couldn't translate, pasted as spoken"))
         XCTAssertTrue(shown.contains("Download Chinese in Settings"))
         XCTAssertFalse(visibleControls(in: strip).contains { $0.configuration?.title == "Undo dictation" }, "the note takes Undo's place")
-        visibleControls(in: strip).first { $0.configuration?.title == "Open Hex" }?.sendActions(for: .touchUpInside)
+        visibleControls(in: strip).first { $0.configuration?.title == "Open Vox" }?.sendActions(for: .touchUpInside)
         XCTAssertTrue(opened)
 
         strip.update(suggestions: [], showsUndo: true, statusText: nil, notice: nil)
