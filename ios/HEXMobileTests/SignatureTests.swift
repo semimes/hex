@@ -22,18 +22,18 @@ final class SignatureTests: XCTestCase {
     func testTheSignatureIsAppendedOnceOnItsOwnLine() {
         XCTAssertEqual(
             Signature.append("we ship friday", signature: Signature.defaultText, enabled: true),
-            "we ship friday\nSent from Hex"
+            "we ship friday\nSent from Vox"
         )
         XCTAssertEqual(
             Signature.append("we ship friday\n", signature: Signature.defaultText, enabled: true),
-            "we ship friday\n\nSent from Hex"
+            "we ship friday\n\nSent from Vox"
         )
     }
 
     func testASavedSignatureIsTrimmedBeforeItIsAppended() {
         XCTAssertEqual(
-            Signature.append("hi", signature: "  Sent from Hex  ", enabled: true),
-            "hi\nSent from Hex"
+            Signature.append("hi", signature: "  Sent from Vox  ", enabled: true),
+            "hi\nSent from Vox"
         )
     }
 
@@ -53,11 +53,11 @@ final class SignatureTests: XCTestCase {
 
     func testTextThatAlreadyEndsWithTheSignatureIsLeftAlone() {
         XCTAssertNil(
-            Signature.append("we ship friday\nSent from Hex", signature: Signature.defaultText, enabled: true)
+            Signature.append("we ship friday\nSent from Vox", signature: Signature.defaultText, enabled: true)
         )
         XCTAssertNil(Signature.append("Sent from Vox", signature: Signature.defaultText, enabled: true))
         XCTAssertNil(
-            Signature.append("we ship friday\nSent from Hex\n", signature: Signature.defaultText, enabled: true)
+            Signature.append("we ship friday\nSent from Vox\n", signature: Signature.defaultText, enabled: true)
         )
     }
 
@@ -74,11 +74,11 @@ final class SignatureTests: XCTestCase {
 
     func testASignatureAfterALineBreakIsLeftAlone() {
         for text in [
-            "we ship friday\nSent from Hex",
-            "we ship friday\n  Sent from Hex",
-            "we ship friday\r\nSent from Hex",
-            "we ship friday\rSent from Hex",
-            "\nSent from Hex",
+            "we ship friday\nSent from Vox",
+            "we ship friday\n  Sent from Vox",
+            "we ship friday\r\nSent from Vox",
+            "we ship friday\rSent from Vox",
+            "\nSent from Vox",
         ] {
             XCTAssertNil(Signature.append(text, signature: Signature.defaultText, enabled: true), "\(text)")
             XCTAssertTrue(Signature.isSigned(text, signature: Signature.defaultText), "\(text)")

@@ -310,7 +310,7 @@ final class TranslationPasteSwitchTests: XCTestCase {
         let key = HexKeyControl()
         key.isWarm = true
         key.translatingTo = "en"
-        XCTAssertEqual(key.accessibilityLabel, "Dictate with Hex, Translating to English")
+        XCTAssertEqual(key.accessibilityLabel, "Dictate with Vox, Translating to English")
     }
 
     /// No language pack, or a pair Apple can't translate: the transcript goes in as spoken, and
