@@ -199,7 +199,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()
-                    SettingsAdaptiveRow(title: String(localized: "Hex key"), overrideReason: compactKeyboardOverride) {
+                    SettingsAdaptiveRow(title: String(localized: "Hex key")) {
                         SettingsSegments(
                             items: HexKeySide.allCases,
                             selected: hexOnLeft ? .left : .right,
@@ -210,7 +210,6 @@ struct KeyboardSettingsPage: View {
                             }
                         )
                     }
-                    .disabled(compactKeyboardOverride != nil)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 50)
 

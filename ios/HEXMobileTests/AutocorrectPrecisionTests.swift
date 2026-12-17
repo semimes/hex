@@ -223,6 +223,24 @@ final class AutocorrectPrecisionTests: XCTestCase {
         XCTAssertEqual(target.text, "ask Claude ")
     }
 
+    func testStrongBigramRescuesAValidWordOnAdjacentKeyWithoutLoweringTheGeneralMargin() throws {
+        let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 402)))
+        let typed = "might"
+        let centered = try typed.map { try XCTUnwrap(keys.centres[$0]) }
+        let m = try XCTUnwrap(centered.first)
+        let n = try XCTUnwrap(keys.centres["n"])
+        let taps = [CGPoint(x: m.x + 0.49 * (n.x - m.x), y: m.y + 0.49 * (n.y - m.y))] + centered.dropFirst()
+        let decoder = TypingDecoder(model: model)
+        var withoutContextualMargin = decoder
+        withoutContextualMargin.parameters.contextualValidMargin = decoder.parameters.validMargin
+        XCTAssertTrue(model.hasPair("good", "night"))
+        XCTAssertNil(withoutContextualMargin.decide(taps: taps, typed: typed, previous: "good", literalIsValid: true, keys: keys)?.replacement)
+        XCTAssertEqual(decoder.decide(taps: taps, typed: typed, previous: "good", literalIsValid: true, keys: keys)?.replacement, "night")
+        XCTAssertNil(decoder.decide(taps: taps, typed: typed, previous: nil, literalIsValid: true, keys: keys)?.replacement)
+        XCTAssertNil(decoder.decide(taps: centered, typed: typed, previous: "good", literalIsValid: true, keys: keys)?.replacement)
+    }
+
     func testValidTailAndInflectedWordsResistEdgeKeycapFalsePositives() throws {
         let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
         let decoder = TypingDecoder(model: model)

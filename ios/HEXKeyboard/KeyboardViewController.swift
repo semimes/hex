@@ -111,6 +111,11 @@ final class KeyboardViewController: UIInputViewController {
         hasFullAccess && hapticsSetting
     }
 
+    private func playBarUIKitKeyTick() {
+        barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(hapticFeel))
+        barHaptics.prepare()
+    }
+
     /// Settings › Keyboard › Haptics as of the last bridge sync (on appearing and every poll),
     /// so a key press doesn't open the App Group's settings to ask.
     private var hapticsSetting = true
@@ -142,6 +147,7 @@ final class KeyboardViewController: UIInputViewController {
         reportFullAccess(force: true)
         // Before any typing log starts: the keyboard may update before Hex is opened.
         TypingLogSettings().turnOffOnce()
+        FullKeyboardSettings().enableSteadierKeyHapticsOnce()
         KeyboardLocalDictation.allowHapticsWhileRecording()
         _ = Self.hostLeaveObserver
         configureView()
@@ -262,6 +268,8 @@ final class KeyboardViewController: UIInputViewController {
         bridge.recordKeyboardHidden(at: Date().timeIntervalSince1970)
         switchGuess.keyboardHid(in: currentDocument, at: Date().timeIntervalSince1970)
         KeyboardNeuralLM.shared.clearPrefetch()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM?.clear()
+        fullKeyboard?.engine.autocorrect.gboardLanguageID?.clear()
         autoStartPending = false
         isRetired = false
         if dictationEdits.isTracking { dictationEdits.finish(editContext) }
@@ -298,6 +306,10 @@ final class KeyboardViewController: UIInputViewController {
         memoryWarned = true
         // First: it is the cheapest of the keyboard's models to load again.
         KeyboardNeuralLM.shared.handleMemoryWarning()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM?.clear()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM = nil
+        fullKeyboard?.engine.autocorrect.gboardLanguageID?.clear()
+        fullKeyboard?.engine.autocorrect.gboardLanguageID = nil
         fullKeyboard?.handleMemoryWarning()
         barCoreHaptics?.tearDown()
         barCoreHaptics = nil
@@ -732,10 +744,9 @@ final class KeyboardViewController: UIInputViewController {
             if self.usesCoreHapticsKeyTicks {
                 let driver = self.barCoreHaptics ?? CoreHapticsKeyTickDriver()
                 self.barCoreHaptics = driver
-                driver.tick(feel: self.hapticFeel)
+                driver.tick(feel: self.hapticFeel, fallback: self.playBarUIKitKeyTick)
             } else {
-                self.barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(self.hapticFeel))
-                self.barHaptics.prepare()
+                self.playBarUIKitKeyTick()
             }
         }
         viewModel.onSelectionStep = { [weak self] in
@@ -884,6 +895,12 @@ final class KeyboardViewController: UIInputViewController {
                 target: DocumentProxyTextTarget { [weak self] in self?.textDocumentProxy }
             )
             keyboard.hostController = self
+            if !memoryWarned, let url = Bundle.main.url(forResource: "jex-lm", withExtension: "bin") {
+                keyboard.engine.autocorrect.gboardEnglishLM = GboardEnglishLM(url: url)
+            }
+            if !memoryWarned, let url = Bundle.main.url(forResource: "gboard-langid", withExtension: "bin") {
+                keyboard.engine.autocorrect.gboardLanguageID = GboardLanguageIDCache(url: url)
+            }
             keyboard.onPreferredHeightChange = { [weak self, weak keyboard] in
                 guard let self, let keyboard else { return }
                 self.applyHeight(keyboard.preferredHeight)

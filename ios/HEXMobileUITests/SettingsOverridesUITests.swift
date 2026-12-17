@@ -96,8 +96,8 @@ final class SettingsOverridesUITests: XCTestCase {
         let numbers = toggle("Number row", in: app)
         reveal(numbers, in: app)
         assertOverridden(numbers, reason: "Not used in Compact keyboard", in: app)
-        XCTAssertFalse(app.buttons["Left"].isEnabled)
-        XCTAssertFalse(app.buttons["Right"].isEnabled)
+        XCTAssertTrue(app.buttons["Left"].isEnabled)
+        XCTAssertTrue(app.buttons["Right"].isEnabled)
         XCTAssertFalse(app.sliders["Number row height"].isEnabled)
         capture("keyboard-compact", in: app)
     }

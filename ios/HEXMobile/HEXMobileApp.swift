@@ -13,6 +13,7 @@ struct HEXMobileApp: App {
 
     init() {
         TypingLogSettings().turnOffOnce()
+        FullKeyboardSettings().enableSteadierKeyHapticsOnce()
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()

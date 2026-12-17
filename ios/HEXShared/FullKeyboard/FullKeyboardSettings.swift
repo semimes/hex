@@ -144,6 +144,7 @@ struct FullKeyboardSettings {
         static let trackpadHaptics = "experiments.trackpadHaptics"
         static let adaptiveTouchHitTest = "experiments.adaptiveTouchHitTest"
         static let coreHapticsKeyTicks = "experiments.coreHapticsKeyTicks"
+        static let coreHapticsKeyTicksMigration = "migrations.steadierKeyHapticsOn.v1"
         static let hideWordSuggestions = "experiments.hideWordSuggestions"
         static let hexKeyOnLeft = "settings.keyboardHexKeyLeft"
         static let numberRow = "settings.keyboardNumberRow"
@@ -409,6 +410,12 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.coreHapticsKeyTicks) }
     }
 
+    func enableSteadierKeyHapticsOnce() {
+        guard let defaults, !defaults.bool(forKey: Key.coreHapticsKeyTicksMigration) else { return }
+        if !coreHapticsKeyTicks { coreHapticsKeyTicks = true }
+        defaults.set(true, forKey: Key.coreHapticsKeyTicksMigration)
+    }
+
     /// Settings › Labs › Hide word suggestions: the strip above the keys stops suggesting
     /// words (typing and next-word suggestions, swipe readings, the finished word's emoji, and
     /// the chip that keeps what you typed while a correction is still ahead), while the Hex key,
@@ -565,8 +572,8 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.romanianSpatialAutocorrect) }
     }
 
-    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,
-    /// and the Hex key inside the space bar (`KeyboardMetrics.compacted`). Off by default.
+    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip or number row
+    /// (`KeyboardMetrics.compacted`). Off by default.
     var compactKeyboard: Bool {
         get { defaults?.bool(forKey: Key.compactKeyboard) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboard) }

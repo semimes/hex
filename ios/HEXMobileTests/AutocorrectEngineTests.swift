@@ -2082,6 +2082,171 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "bucurești")
     }
 
+    func testBundledPrefixIndexMatchesBinarySearchForHitsAndMisses() throws {
+        for language in ["en", "ro"] {
+            let model = try XCTUnwrap(TypingDecoderModel.bundled(language))
+            func check(_ lo: Int, _ hi: Int, depth: Int, target: Int) {
+                let indexed = model.narrow(lo, hi, depth: depth, byte: target)
+                let binary = model.narrowBinary(lo, hi, depth: depth, byte: target)
+                XCTAssertEqual([indexed.0, indexed.1], [binary.0, binary.1])
+            }
+            for first in model.characters.indices {
+                check(0, model.wordCount, depth: 0, target: first)
+                let (lo, hi) = model.narrow(0, model.wordCount, depth: 0, byte: first)
+                for second in 0...model.characters.count {
+                    check(lo, hi, depth: 1, target: second)
+                    if hi > lo + 1 { check(lo + 1, hi, depth: 1, target: second) }
+                }
+            }
+            check(0, 0, depth: 0, target: 1)
+        }
+    }
+
+    func testRomanianCliticsHyphenateWhenTheSecondWordEnds() throws {
+        engine.language = .romanian
+        engine.autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("ro")))
+        for (typed, expected) in [
+            ("L am", "L-am"), ("m ai", "m-ai"), ("s au", "s-au"), ("n are", "n-are"),
+            ("ti am", "ți-am"), ("Intr un", "Într-un"), ("dintr o", "dintr-o"), ("i am", "i-am"),
+        ] {
+            while !target.text.isEmpty { target.deleteBackward() }
+            engine.textDidChange()
+            typeWord(typed + " ")
+            XCTAssertEqual(target.text, expected + " ", typed)
+        }
+    }
+
+    func testBilingualRomanianCliticsKeepEnglishPairsIntact() throws {
+        let english = StubChecker()
+        english.valid = ["i", "am", "in", "a", "sure"]
+        let engine = AutocorrectEngine(checker: english, learnedWords: LearnedWordsStore(defaults: defaults))
+        engine.setLanguage(.english, available: ["en_US"])
+        engine.setPartner(.romanian, available: ["en_US"])
+        func fix(_ text: String, field: KeyboardFieldKind = .text, autocorrection: UITextAutocorrectionType = .default) -> String? {
+            engine.replacementOnSpace(beforeInput: text, field: field, autocorrectionType: autocorrection)?.replacement
+        }
+        XCTAssertEqual(fix("L am"), "L-am")
+        XCTAssertEqual(fix("m ai"), "m-ai")
+        XCTAssertEqual(fix("intr un"), "într-un")
+        XCTAssertNil(fix("foarte i am"))
+        XCTAssertNil(fix("Este foarte bine. I am"))
+        XCTAssertNil(fix("Este foarte bine. i am"))
+        XCTAssertNil(fix("I am"))
+        XCTAssertNil(fix("sure i am"))
+        XCTAssertNil(fix("in a"))
+        XCTAssertNil(fix("m  ai"))
+        XCTAssertNil(fix(""))
+        XCTAssertNil(fix("m ai", field: .url))
+        XCTAssertNil(fix("m ai", autocorrection: .no))
+        engine.setLanguage(.romanian, available: ["en_US"])
+        engine.setPartner(.english, available: ["en_US"])
+        XCTAssertNil(engine.romanianCliticFix(before: "Este foarte bine. I am", token: "am"))
+        XCTAssertNil(engine.romanianCliticFix(before: "foarte i am", token: "am"))
+        engine.setPartner(nil)
+        XCTAssertEqual(engine.romanianCliticFix(before: "i am", token: "am")?.replacement, "i-am")
+        engine.setLanguage(.english, available: ["en_US"])
+        XCTAssertNil(fix("m ai"))
+    }
+
+    func testBilingualSpatialAutocorrectWithoutARomanianSystemDictionary() throws {
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        let english = StubChecker()
+        english.valid = ["help", "the", "thank", "you"]
+        let autocorrect = AutocorrectEngine(checker: english, learnedWords: LearnedWordsStore(defaults: defaults))
+        autocorrect.setLanguage(.english, available: ["en_US"])
+        autocorrect.setPartner(.romanian, available: ["en_US"])
+        let romanian = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertFalse(romanian.hasDictionary)
+        XCTAssertTrue(romanian.knowsAsTyped("foarte"))
+        XCTAssertFalse(romanian.knowsAsTyped("hello"))
+        autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("en")))
+        romanian.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("ro")))
+        autocorrect.decoderKeys = keys
+        autocorrect.addsCapitals = false
+
+        func fix(_ text: String, taps: String) throws -> String? {
+            autocorrect.decoderTaps = try taps.map { try XCTUnwrap(keys.centres[$0]) }
+            return autocorrect.replacementOnSpace(beforeInput: text, field: .text, autocorrectionType: .default)?.replacement
+        }
+        XCTAssertEqual(try fix("nu inteleg", taps: "inteleg"), "înțeleg")
+        XCTAssertEqual(try fix("please hellp", taps: "hellp"), "help")
+        XCTAssertNil(try fix("acum foarte", taps: "foarte"))
+        XCTAssertNil(try fix("thank you", taps: "you"))
+        XCTAssertNil(try fix("", taps: ""))
+        XCTAssertNil(try fix("qzxjvkq", taps: "qzxjvkq"))
+    }
+
+    func testBilingualTapPreservesCapitalizationAndContractionsOnSpace() throws {
+        let available = ["en_US", "ro_RO"]
+        let autocorrect = stubbed {
+            $0.valid = ["i", "shes", "think"]
+            $0.capitalised = ["Monday"]
+        }
+        let romanian = StubChecker()
+        romanian.valid = ["bine"]
+        autocorrect.setLanguage(.english, available: available)
+        autocorrect.setPartner(.romanian, available: available, checker: romanian)
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("en")))
+        partner.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("ro")))
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        autocorrect.decoderKeys = keys
+        XCTAssertTrue(autocorrect.usesBilingualTapRanking(with: partner))
+
+        func correction(_ token: String) throws -> String? {
+            XCTAssertTrue(autocorrect.knowsForBilingualTap(token))
+            autocorrect.decoderTaps = try token.map { try XCTUnwrap(keys.centres[$0]) }
+            return fix(autocorrect, before: "I think \(token)")
+        }
+
+        XCTAssertEqual(try correction("i"), "I")
+        XCTAssertEqual(try correction("shes"), "she's")
+        XCTAssertEqual(try correction("monday"), "Monday")
+        XCTAssertNil(try correction("think"))
+        autocorrect.addsCapitals = false
+        XCTAssertNil(try correction("i"))
+        XCTAssertNil(try correction("monday"))
+        XCTAssertEqual(try correction("shes"), "she's")
+    }
+
+    func testBilingualTapCorrectionResetsSentenceLeanInEitherDirection() throws {
+        let available = ["en_US", "ro_RO"]
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        let english: Set<String> = ["good", "might", "night", "today"]
+        let romanian: Set<String> = ["este", "foarte", "vine", "bine"]
+
+        for (primary, secondary, firstWords, secondWords, preceding, current, typed, expected) in [
+            (KeyboardLanguage.romanian, KeyboardLanguage.english, romanian, english, "este foarte bine", "good", "might", "night"),
+            (.english, .romanian, english, romanian, "good night today", "foarte", "vine", "bine"),
+        ] {
+            let autocorrect = stubbed { $0.valid = firstWords }
+            let other = StubChecker()
+            other.valid = secondWords
+            autocorrect.setLanguage(primary, available: available)
+            autocorrect.setPartner(secondary, available: available, checker: other)
+            let partner = try XCTUnwrap(autocorrect.workingPartner)
+            autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(primary.rawValue)))
+            partner.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(secondary.rawValue)))
+            autocorrect.decoderKeys = keys
+
+            let centered = try typed.map { try XCTUnwrap(keys.centres[$0]) }
+            let a = try XCTUnwrap(centered.first)
+            let b = try XCTUnwrap(keys.centres[try XCTUnwrap(expected.first)])
+            autocorrect.decoderTaps = [CGPoint(x: a.x + 0.49 * (b.x - a.x), y: a.y + 0.49 * (b.y - a.y))] + centered.dropFirst()
+            XCTAssertLessThan(autocorrect.languageLean(partner, before: preceding + " " + current + " "), 0)
+            for boundary in [". ", "! ", "? ", "\n"] {
+                let prefix = preceding + boundary + current + " "
+                XCTAssertEqual(autocorrect.languageLean(partner, before: prefix), 1, prefix)
+                XCTAssertEqual(fix(autocorrect, before: prefix + typed), expected)
+                XCTAssertEqual(autocorrect.lastFixLanguage, secondary)
+            }
+            XCTAssertNil(fix(autocorrect, before: preceding + ". " + typed), "No strong same-sentence bigram")
+            XCTAssertNil(autocorrect.replacementOnSpace(beforeInput: "\(current) \(typed)", field: .url, autocorrectionType: .default))
+            autocorrect.decoderTaps = centered
+            XCTAssertNil(fix(autocorrect, before: "\(current) \(typed)"), "Centered taps keep the literal")
+        }
+    }
+
     func testSpatialAutocorrectKnowsYourOwnWords() throws {
         try useDecoder()
         engine.autocorrect.loadLexiconEntries([("Zorbix", "Zorbix")])

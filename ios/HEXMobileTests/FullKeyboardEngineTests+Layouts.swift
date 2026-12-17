@@ -105,10 +105,30 @@ extension FullKeyboardEngineTests {
         defaults?.removePersistentDomain(forName: suite)
     }
 
+    func testUnsetLanguagesConnectBothSpatialDecodersAndLabelTheSpaceBar() {
+        let settings = FullKeyboardSettings()
+        let wasOn = settings.spatialAutocorrect
+        settings.spatialAutocorrect = true
+        defer { settings.spatialAutocorrect = wasOn }
+        let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
+        view.languageSettings = LanguageSettings(defaults: defaults)
+        view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.plane.spaceBilingualLabel, "EN · RO")
+        XCTAssertEqual(view.engine.autocorrect.decoder?.model.language, "en")
+        XCTAssertEqual(view.engine.autocorrect.partner?.decoder?.model.language, "ro")
+        view.switchLanguage(by: 1)
+        XCTAssertEqual(view.plane.spaceBilingualLabel, "RO · EN")
+        XCTAssertEqual(view.engine.autocorrect.decoder?.model.language, "ro")
+        XCTAssertEqual(view.engine.autocorrect.partner?.decoder?.model.language, "en")
+    }
+
     func testSpaceBarNamesTheDictationLanguage() {
         let model = KeyboardViewModel()
         let view = FullKeyboardView(model: model, target: target)
-        view.languageSettings = LanguageSettings(defaults: defaults)
+        let settings = LanguageSettings(defaults: defaults)
+        settings.keyboardLanguages = []
+        view.languageSettings = settings
         view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
         view.layoutIfNeeded()
         XCTAssertNil(view.plane.spaceLabel, "no label until the language is known")
@@ -453,6 +473,38 @@ extension FullKeyboardEngineTests {
             XCTAssertEqual(counts[language], counts[.english], "\(language.rawValue) haptics")
         }
         XCTAssertEqual(counts[.korean] ?? 0, 3, "three keys, and no held accents")
+    }
+
+    func testKeyHapticsFallBackDuringEngineFailureAndRetryAfterCooldown() {
+        enum EngineError: Error { case unavailable }
+        var now: TimeInterval = 1
+        var engineAttempts = 0
+        let driver = CoreHapticsKeyTickDriver(
+            supportsHaptics: true,
+            makeEngine: {
+                engineAttempts += 1
+                throw EngineError.unavailable
+            },
+            uptime: { now }
+        )
+        var fallbackTaps = 0
+        let tap = { driver.tick(feel: KeyHapticFeel(.light)) { fallbackTaps += 1 } }
+
+        tap()
+        XCTAssertEqual(engineAttempts, 2)
+        XCTAssertEqual(fallbackTaps, 1)
+
+        now += 0.25
+        driver.prepare()
+        tap()
+        tap()
+        XCTAssertEqual(engineAttempts, 2)
+        XCTAssertEqual(fallbackTaps, 3)
+
+        now += 0.25
+        tap()
+        XCTAssertEqual(engineAttempts, 4)
+        XCTAssertEqual(fallbackTaps, 4)
     }
 
     /// TestFlight: "Cannot hear the iOS typing sound when using your keyboard." Every key asks

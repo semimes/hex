@@ -73,6 +73,35 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertTrue(settings.typesIntoField)
     }
 
+    @MainActor
+    func testSteadierKeyHapticsMigrationTurnsOnStoredFalseOnlyOnce() {
+        let key = "experiments.coreHapticsKeyTicks"
+        defaults.set(false, forKey: key)
+
+        let settings = FullKeyboardSettings(defaults: defaults)
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertTrue(settings.coreHapticsKeyTicks)
+        XCTAssertEqual(defaults.object(forKey: key) as? Bool, true)
+
+        settings.coreHapticsKeyTicks = false
+        let reopened = FullKeyboardSettings(defaults: UserDefaults(suiteName: suiteName)!)
+        reopened.enableSteadierKeyHapticsOnce()
+        XCTAssertFalse(reopened.coreHapticsKeyTicks)
+    }
+
+    @MainActor
+    func testSteadierKeyHapticsMigrationKeepsUnsetDefaultOn() {
+        let key = "experiments.coreHapticsKeyTicks"
+        let settings = FullKeyboardSettings(defaults: defaults)
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertTrue(settings.coreHapticsKeyTicks)
+        XCTAssertNil(defaults.object(forKey: key))
+
+        settings.coreHapticsKeyTicks = false
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertFalse(settings.coreHapticsKeyTicks)
+    }
+
     // MARK: - Labs › Smart context autocorrect
 
     @MainActor

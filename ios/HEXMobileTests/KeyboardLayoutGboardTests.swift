@@ -25,7 +25,7 @@ final class KeyboardLayoutGboardTests: XCTestCase {
                     for emoji in [false, true] {
                         all.append(KeyboardLayout(
                             width: width, layer: layer, field: field, showsGlobe: size == .homeButton, showsEmoji: emoji,
-                            hexPlacement: compact ? .inSpace : .stripTrailing, phoneSize: size, numberRow: numberRow,
+                            phoneSize: size, numberRow: numberRow,
                             commaPeriodKeys: true, gboard: gboard, compact: compact
                         ))
                     }
@@ -34,7 +34,7 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         }
         all.append(KeyboardLayout(
             width: 874, orientation: .landscape, horizontalInset: 62,
-            hexPlacement: compact ? .inSpace : .stripTrailing, numberRow: numberRow,
+            numberRow: numberRow,
             commaPeriodKeys: true, gboard: gboard, compact: compact
         ))
         return all
@@ -42,6 +42,38 @@ final class KeyboardLayoutGboardTests: XCTestCase {
 
     private func describe(_ layout: KeyboardLayout) -> String {
         "\(layout.width) \(layout.orientation) \(layout.layer) \(layout.field) emoji \(layout.showsEmoji)"
+    }
+
+    func testGboardSymbolPagesFlankTheSpaceBarWithPunctuation() throws {
+        for layout in layouts() + layouts(compact: true) where layout.layer != .letters {
+            let row = layout.keys.filter { $0.row == 3 }.sorted { $0.frame.minX < $1.frame.minX }
+            let space = try XCTUnwrap(row.firstIndex { $0.kind == .space })
+            XCTAssertGreaterThan(row.count, 4, describe(layout))
+            XCTAssertEqual(row.indices.contains(space - 1) ? row[space - 1].character : nil, ",", describe(layout))
+            XCTAssertEqual(row.indices.contains(space + 1) ? row[space + 1].character : nil, ".", describe(layout))
+            XCTAssertEqual(layout.keys.filter { $0.character == "." }.count, 1)
+            XCTAssertEqual(layout.keys.filter { $0.character == "," }.count, 1)
+        }
+        let numbers = KeyboardLayout(width: 402, layer: .numbers, gboard: true)
+        let symbols = KeyboardLayout(width: 402, layer: .symbols, gboard: true)
+        XCTAssertEqual(numbers.key(.character("@"))?.row, 1)
+        XCTAssertEqual(symbols.key(.character("√"))?.row, 0)
+        XCTAssertEqual(symbols.key(.character("™"))?.row, 2)
+        XCTAssertNil(KeyboardLayout(width: 402, layer: .numbers).keys.first { $0.row == 3 && $0.character == "," })
+    }
+
+    func testGboardLetterHintsHideDigitsWhenTheNumberRowIsVisible() {
+        for language in [KeyboardLanguage.english, .romanian] {
+            let layout = KeyboardLayout(width: 402, language: language, gboard: true)
+            XCTAssertEqual(layout.key(.character("q"))?.hint, "1")
+            XCTAssertEqual(layout.key(.character("a"))?.hint, "@")
+            XCTAssertEqual(layout.key(.character("m"))?.hint, "/")
+            let numbered = KeyboardLayout(width: 402, language: language, numberRow: true, gboard: true)
+            XCTAssertNil(numbered.key(.character("q"))?.hint)
+            XCTAssertEqual(numbered.key(.character("a"))?.hint, "@")
+        }
+        XCTAssertNil(KeyboardLayout(width: 402).key(.character("a"))?.hint)
+        XCTAssertFalse(KeyboardLayout(width: 402, letters: .dvorak, gboard: true).keys.contains { $0.hint != nil })
     }
 
     /// Gboard's rows: shift and delete a pitch and a half wide, so z sits under s and m's right
@@ -142,8 +174,7 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         }
     }
 
-    /// Compact keyboard: no strip and no number row, the Hex key a letter wide at the space
-    /// bar's trailing end with the two drawn as one keycap, and a shorter keyboard.
+    /// Compact keyboard has no strip or number row and keeps a separate Hex key beside space.
     func testCompactKeyboardDropsTheStripAndTheNumberRow() throws {
         for layout in layouts(compact: true) + layouts(gboard: false, compact: true) where layout.orientation == .portrait {
             let label = describe(layout)
@@ -152,33 +183,36 @@ final class KeyboardLayoutGboardTests: XCTestCase {
             let hex = try XCTUnwrap(layout.key(.hex), label)
             let space = try XCTUnwrap(layout.key(.space), label)
             XCTAssertEqual(hex.row, 3, label)
-            XCTAssertEqual(hex.frame.width, layout.letterWidth, accuracy: 0.001, label)
-            XCTAssertEqual(hex.frame.minX, space.frame.maxX, accuracy: 0.001, label)
-            XCTAssertEqual(layout.spaceKeycap(for: space), space.frame.union(hex.frame), label)
+            XCTAssertEqual(layout.hexPlacement, .rightOfSpace, label)
+            XCTAssertGreaterThan(hex.frame.minX, space.frame.maxX, label)
+            XCTAssertFalse(hex.frame.intersects(space.frame), label)
             XCTAssertLessThan(layout.totalHeight, KeyboardLayout(width: layout.width, numberRow: true, gboard: layout.metrics.gboard).totalHeight, label)
         }
         XCTAssertEqual(
             KeyboardLayout.height(for: .portrait, numberRow: true, gboard: true, compact: true),
-            KeyboardLayout(width: 402, hexPlacement: .inSpace, numberRow: true, gboard: true, compact: true).totalHeight
+            KeyboardLayout(width: 402, numberRow: true, gboard: true, compact: true).totalHeight
         )
+        let leading = KeyboardLayout(width: 402, hexPlacement: .stripLeading, gboard: true, compact: true)
+        XCTAssertEqual(leading.hexPlacement, .leftOfSpace)
+        XCTAssertLessThan(try XCTUnwrap(leading.key(.hex)).frame.maxX, try XCTUnwrap(leading.key(.space)).frame.minX)
     }
 
     /// A number pad keeps the strip, where its Hex key is, and fits its keys under it in the
     /// compact keyboard's height; so does the strip that dictation or a panel brings back.
     func testCompactKeyboardKeepsTheStripWhereItIsNeeded() throws {
         let height = KeyboardLayout.height(for: .portrait, gboard: true, compact: true)
-        let pad = KeyboardLayout(width: 402, field: .numberPad, hexPlacement: .inSpace, gboard: true, compact: true, availableHeight: height)
+        let pad = KeyboardLayout(width: 402, field: .numberPad, gboard: true, compact: true, availableHeight: height)
         XCTAssertGreaterThan(pad.metrics.stripHeight, 0)
         XCTAssertLessThan(try XCTUnwrap(pad.key(.hex)).row, 0, "in the strip")
         XCTAssertLessThanOrEqual(pad.totalHeight, height + 0.5)
-        let shown = KeyboardLayout(width: 402, hexPlacement: .inSpace, gboard: true, compact: false, availableHeight: height)
+        let shown = KeyboardLayout(width: 402, gboard: true, compact: false, availableHeight: height)
         XCTAssertGreaterThan(shown.metrics.stripHeight, 0)
         XCTAssertLessThanOrEqual(shown.totalHeight, height + 0.5)
-        XCTAssertEqual(try XCTUnwrap(shown.key(.hex)).row, 3, "the Hex key stays in the space bar")
+        XCTAssertLessThan(try XCTUnwrap(shown.key(.hex)).row, 0, "the Hex key returns to the strip")
         // An iPad and the Duo keep their strip and its Hex key.
         for layout in [
-            KeyboardLayout(width: 320, hexPlacement: .inSpace, pad: .floating, compact: true),
-            KeyboardLayout(width: 452, posture: .cover, windowInset: 7, hexPlacement: .inSpace, compact: true),
+            KeyboardLayout(width: 320, pad: .floating, compact: true),
+            KeyboardLayout(width: 452, posture: .cover, windowInset: 7, compact: true),
         ] {
             XCTAssertGreaterThan(layout.metrics.stripHeight, 0)
             XCTAssertEqual(layout.hexPlacement, .stripTrailing)

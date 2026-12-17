@@ -449,7 +449,7 @@ final class FullKeyboardEngine {
         }
         let mine = autocorrect.suggestionSearch(token: token, before: before, predictionModel: letterOdds)
         let partner = autocorrect.workingPartner
-        let theirs = partner?.suggestionSearch(token: token, before: before, predictionModel: partner?.decoder?.model)
+        let theirs = autocorrect.partnerSuggestionSearch(token: token, before: before, partner: partner)
         let model = letterOdds
         let prefix = model?.encode(token.lowercased())
         let layoutRevision = layoutRevision
@@ -604,7 +604,7 @@ final class FullKeyboardEngine {
                     TypingLogField("chosen", .string(menu.selectedOption)),
                     TypingLogField("rollover", .bool(true)),
                 ])
-                commitAccentSelection(menu.selectedOption)
+                commitAccentSelection(menu.selectedOption, hint: touch.key.hint)
                 activeAccentMenu = nil
                 activeAccentTouchID = nil
             } else if !commitFlick(touch) {
@@ -691,11 +691,19 @@ final class FullKeyboardEngine {
         guard (dx * dx + dy * dy).squareRoot() <= Self.accentSlop else { return false }
         // The 123 and #+= pages keep their own lists: the lab is the letters page's period.
         let punctuationOnPeriod = periodPunctuation && layerState.layer == .letters
-        guard let options = AccentCatalog.options(
+        let options = AccentCatalog.options(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
             periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
-        ), options.count > 1 else { return false }
-        if let cell = layout.metrics.accentCellWidth {
+        ) ?? []
+        let hint = touch.key.hint
+        guard options.count > 1 || hint != nil else { return false }
+        if let hint {
+            let variants = options.isEmpty ? [isUppercase ? base.uppercased() : base] : options
+            activeAccentMenu = AccentMenu.build(
+                for: touch.key.frame, rawOptions: [hint] + variants.filter { $0 != hint },
+                in: layout.width, horizontalInset: layout.horizontalInset
+            )
+        } else if let cell = layout.metrics.accentCellWidth {
             // Docked on an iPad: Apple's iPad menu, two rows, in place of the iPhone's arrangement.
             let arrangement = AccentMenu.padArrangement(options, opensLeft: touch.key.frame.midX > layout.width * 0.52)
             activeAccentMenu = AccentMenu.build(
@@ -722,7 +730,7 @@ final class FullKeyboardEngine {
         }
         activeAccentTouchID = id
         accentOpenCell = activeAccentMenu?.index(for: touch.point)
-        preselectQuickAccent(for: base)
+        if hint == nil { preselectQuickAccent(for: base) }
         typingLog?.ui("accent_open", [
             TypingLogField("id", .int(id)),
             TypingLogField("key", .string(TypingLogger.keyID(touch.key.kind))),
@@ -905,7 +913,7 @@ final class FullKeyboardEngine {
                     TypingLogField("index", .int(index)),
                     TypingLogField("chosen", .string(chosen)),
                 ])
-                commitAccentSelection(chosen)
+                commitAccentSelection(chosen, hint: touch.key.hint)
             }
             onChange?()
             return
@@ -1244,7 +1252,7 @@ final class FullKeyboardEngine {
             : autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
         let fixLanguage = autocorrect.lastFixLanguage
         let word = fix?.replacement ?? token
-        if !sureOnly, let finished = finishedWord,
+        if !sureOnly, fix?.original.contains(" ") != true, let finished = finishedWord,
            let revised = evaluateRetroactiveRevision(finished: finished, plainToken: token, nextWord: word, ending: ending, before: before) {
             spaceDecodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
             swipedWord = nil
@@ -1297,16 +1305,6 @@ final class FullKeyboardEngine {
     private var currentTokenTaps: [CGPoint]? {
         let taps = tokenTaps.compactMap { $0 }
         return taps.count == tokenTaps.count && !taps.isEmpty ? taps : nil
-    }
-
-    private func commitAccentSelection(_ chosen: String) {
-        spaceBeforeNextWord(chosen)
-        if layerState.layer == .letters {
-            shift.didType()
-        }
-        if layerState.layer == .letters, typeHeldMark(chosen) { return }
-        insert(chosen, source: "accent")
-        logState("typed")
     }
 
     /// `point` is where the space bar was tapped, as on the unsplit keyboard.

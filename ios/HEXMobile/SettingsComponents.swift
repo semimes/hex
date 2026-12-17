@@ -328,8 +328,8 @@ struct SettingsAdaptiveRow<Label: View, Control: View>: View {
 }
 
 extension SettingsAdaptiveRow where Label == SettingsRowLabel {
-    init(title: String, detail: String? = nil, overrideReason: String? = nil, @ViewBuilder control: () -> Control) {
-        self.init(label: { SettingsRowLabel(title: title, detail: detail, overrideReason: overrideReason) }, control: control)
+    init(title: String, detail: String? = nil, @ViewBuilder control: () -> Control) {
+        self.init(label: { SettingsRowLabel(title: title, detail: detail) }, control: control)
     }
 }
 
