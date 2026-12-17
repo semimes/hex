@@ -446,13 +446,9 @@ extension FullKeyboardEngine {
         if shift.state == .off { refreshAutoCapitalization() }
     }
 
-    /// Promotes a just-swiped word followed by a space into `finishedWord` for retroactive neural
-    /// repair once the next word completes. Leaves `finishedWord` nil when Smart context is off.
+    /// Promotes a just-swiped word followed by a space into `finishedWord` for retroactive
+    /// repair once the next word completes.
     func rememberFinishedSwipedWord(_ swiped: SwipedWord, rawBeforeWordEnd: String? = nil) {
-        guard autocorrect.typingLMReadsField, autocorrect.typingLM != nil else {
-            finishedWord = nil
-            return
-        }
         finishedWord = finishedWord(from: swiped, rawBeforeWordEnd: rawBeforeWordEnd)
     }
 
