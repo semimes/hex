@@ -1658,7 +1658,7 @@ Feedback › Sound, with no setting of Hex's. Apple's keyboard has other sounds 
 the modifier keys, but the click is the only keyboard sound a keyboard may play, so every key
 gets it. In the iOS 27.2 simulator each press reaches the system click (system sound 1104,
 in the keyboard's log) with Full Access or without, and none with the Sound switch off; on
-an iPhone, Apple's guide says it needs Allow Full Access. Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, off by default) drives key ticks through `CHHapticEngine` instead of `UIImpactFeedbackGenerator`.
+an iPhone, Apple's guide says it needs Allow Full Access. Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, on by default) drives key ticks through `CHHapticEngine` instead of `UIImpactFeedbackGenerator`. The update turns it on once for existing installs; turning it off afterwards sticks.
 
 ## Slides from 123, #+= and shift (full keyboard)
 

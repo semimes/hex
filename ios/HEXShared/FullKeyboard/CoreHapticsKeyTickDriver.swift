@@ -34,6 +34,8 @@ final class CoreHapticsKeyTickDriver {
     private static let failureCooldown: TimeInterval = 0.5
 
     private let supportsHaptics: Bool
+    private let makeEngine: () throws -> CHHapticEngine
+    private let uptime: () -> TimeInterval
     private var engine: CHHapticEngine?
     private var players: [Profile: CHHapticPatternPlayer] = [:]
     private var playerOrder: [Profile] = []
@@ -41,8 +43,14 @@ final class CoreHapticsKeyTickDriver {
     private var needsRebuild = false
     private var lastFailureAt: TimeInterval = -.infinity
 
-    init(supportsHaptics: Bool = CHHapticEngine.capabilitiesForHardware().supportsHaptics) {
+    init(
+        supportsHaptics: Bool = CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+        makeEngine: @escaping () throws -> CHHapticEngine = { try CHHapticEngine() },
+        uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
         self.supportsHaptics = supportsHaptics
+        self.makeEngine = makeEngine
+        self.uptime = uptime
     }
 
     var hasActiveEngine: Bool {
@@ -52,7 +60,8 @@ final class CoreHapticsKeyTickDriver {
     /// Warms up the engine asynchronously when the keyboard appears, without blocking the
     /// first frame.
     func prepare() {
-        guard ensureReady(), needsStart, let engine else { return }
+        guard uptime() - lastFailureAt >= Self.failureCooldown,
+              ensureReady(), needsStart, let engine else { return }
         needsStart = false
         engine.start { [weak self] error in
             guard error != nil else { return }
@@ -70,18 +79,20 @@ final class CoreHapticsKeyTickDriver {
     }
 
     /// Plays the transient tap for `feel`, lazily starting or rebuilding the engine once if iOS
-    /// stopped or reset it.
-    func tick(feel: KeyHapticFeel) {
-        guard supportsHaptics else { return }
+    /// stopped or reset it. An unavailable engine leaves the tap to the fallback.
+    func tick(feel: KeyHapticFeel, fallback: () -> Void = {}) {
+        guard supportsHaptics, uptime() - lastFailureAt >= Self.failureCooldown else {
+            fallback()
+            return
+        }
         let profile = Self.profile(for: feel)
         if playIfReady(profile) { return }
 
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastFailureAt >= Self.failureCooldown else { return }
         tearDown()
         if !playIfReady(profile) {
-            lastFailureAt = now
+            lastFailureAt = uptime()
             tearDown()
+            fallback()
         }
     }
 
@@ -121,7 +132,7 @@ final class CoreHapticsKeyTickDriver {
         guard supportsHaptics else { return false }
         if engine == nil {
             do {
-                let created = try CHHapticEngine()
+                let created = try makeEngine()
                 created.playsHapticsOnly = true
                 created.isAutoShutdownEnabled = true
                 created.stoppedHandler = { [weak self] _ in
