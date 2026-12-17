@@ -147,6 +147,7 @@ final class KeyboardViewController: UIInputViewController {
         reportFullAccess(force: true)
         // Before any typing log starts: the keyboard may update before Hex is opened.
         TypingLogSettings().turnOffOnce()
+        FullKeyboardSettings().enableSteadierKeyHapticsOnce()
         KeyboardLocalDictation.allowHapticsWhileRecording()
         _ = Self.hostLeaveObserver
         configureView()
