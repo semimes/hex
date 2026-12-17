@@ -8,9 +8,18 @@ extension AutocorrectEngine {
     func languageLean(
         _ partner: AutocorrectEngine, before: String, commonFrom: Int = 3, usePartnerContextModel: Bool = false
     ) -> Int {
-        let sentence = before.suffix(120).reversed().prefix {
-            $0 != "." && $0 != "!" && $0 != "?" && !$0.isNewline
-        }.reversed()
+        let context = before.suffix(120)
+        let boundary = context.indices.reversed().first { index in
+            let character = context[index]
+            if character == "!" || character == "?" || character.isNewline { return true }
+            guard character == "." else { return false }
+            let next = context.index(after: index)
+            guard index != context.startIndex, next != context.endIndex else { return true }
+            let previous = context.index(before: index)
+            return context[previous].unicodeScalars.first?.properties.numericType != .decimal
+                || context[next].unicodeScalars.first?.properties.numericType != .decimal
+        }
+        let sentence = boundary.map { context.suffix(from: context.index(after: $0)) } ?? context
         var lean = 0
         for word in sentence.split(whereSeparator: { !$0.isLetter && $0 != "'" }).suffix(4) where word.count >= 2 {
             let text = String(word)

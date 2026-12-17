@@ -217,6 +217,28 @@ final class RetroactiveRepairTests: XCTestCase {
         }
     }
 
+    func testDecimalPointDoesNotResetBilingualSentenceContext() throws {
+        let rig = try makeRig(language: .german, checker: WordListChecker(["wir", "treffen", "uns", "um", "gehen", "im", "park"]))
+        defer { rig.cleanup() }
+        let autocorrect = rig.engine.autocorrect
+        autocorrect.setPartner(.english, available: ["de_DE", "en_US"], checker: WordListChecker(["park", "here"]))
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertEqual(autocorrect.contextModel?.language, "de")
+
+        for number in ["9.30", "3.14"] {
+            let prefix = "Wir treffen uns um \(number) "
+            rig.reset(prefix)
+            rig.typeText("im Park ")
+            XCTAssertEqual(Self.plain(rig.target.text), prefix + "im Park ")
+        }
+
+        rig.reset("Wir gehen. ")
+        rig.typeText("Im here ")
+        XCTAssertEqual(Self.plain(rig.target.text), "Wir gehen. I'm here ")
+        XCTAssertEqual(autocorrect.languageLean(partner, before: "Wir gehen."), 0)
+        XCTAssertEqual(autocorrect.languageLean(partner, before: ""), 0)
+    }
+
     func testSwipedFirstWordCanReviseAfterTappingWithNoNeuralModel() throws {
         let rig = try makeRig()
         defer { rig.cleanup() }
