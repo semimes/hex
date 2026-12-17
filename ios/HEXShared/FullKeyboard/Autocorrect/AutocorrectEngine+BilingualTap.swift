@@ -47,7 +47,34 @@ extension AutocorrectEngine {
         return search
     }
 
-    static func bilingualLeanBonus(_ lean: Int) -> Double { Double(lean) * 0.25 }
+    func gboardLanguageLean(_ partner: AutocorrectEngine, before: String?, token: String = "") -> Double {
+        guard gboardModelsReadField, usesBilingualTapRanking(with: partner), let before, before.hasSuffix(token),
+              let odds = gboardLanguageID?.odds(before: String(before.dropLast(token.count))) else { return 0 }
+        return partner.language == .romanian ? odds.romanianPreference : -odds.romanianPreference
+    }
+
+    static func bilingualLeanBonus(_ lean: Double) -> Double { lean * 0.25 }
+
+    /// Both languages can fix the typo: the partner's fix when the words before are in its
+    /// language, or, without a lean, when its fix is clearly the cheaper slip on these keys.
+    func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
+        let bilingualTap = workingPartner.map { usesBilingualTapRanking(with: $0) } == true && decoderTaps?.count == token.count
+        let contextualLean = Double(lean) + (workingPartner.map {
+            gboardLanguageLean($0, before: beforeInput, token: token)
+        } ?? 0)
+        if bilingualTap, let partner = workingPartner,
+           let mine = tapGain(for: own, token: token), let other = partner.tapGain(for: theirs, token: token) {
+            return other + Self.bilingualLeanBonus(contextualLean) > mine
+        }
+        if !bilingualTap, lean != 0 { return lean > 0 }
+        let lower = token.lowercased()
+        func cost(_ fix: String) -> Double {
+            let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
+            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
+        }
+        let bonus = bilingualTap ? Self.bilingualLeanBonus(contextualLean) : 0
+        return cost(theirs) + 0.2 < cost(own) + bonus
+    }
 
     /// Compare gain over the literal rather than the absolute cost of models with different vocabularies.
     func tapGain(for replacement: String, token: String) -> Double? {
@@ -63,7 +90,7 @@ extension AutocorrectEngine {
     }
 
     func bilingualContextualFix(
-        for token: String, partner: AutocorrectEngine, lean: Int
+        for token: String, partner: AutocorrectEngine, lean: Double
     ) -> (engine: AutocorrectEngine, replacement: String, decision: TypingDecoder.Decision)? {
         guard token.count >= 3, token == token.lowercased(), !token.contains("'"),
               let taps = decoderTaps, let keys = decoderGeometricKeys ?? decoderBaselineKeys ?? decoderKeys,

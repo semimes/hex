@@ -182,6 +182,19 @@ final class AutocorrectEngine {
     var typingLMReadsField = false {
         didSet { partner?.typingLMReadsField = typingLMReadsField }
     }
+    var gboardEnglishLM: GboardEnglishLM? {
+        didSet {
+            guard gboardEnglishLM !== oldValue else { return }
+            decoderCache = nil
+            partner?.gboardEnglishLM = gboardEnglishLM
+        }
+    }
+    var gboardModelsReadField = false {
+        didSet { partner?.gboardModelsReadField = gboardModelsReadField }
+    }
+    var gboardLanguageID: GboardLanguageIDCache? {
+        didSet { partner?.gboardLanguageID = gboardLanguageID }
+    }
     /// Set only while opt-in typing logs record; off leaves decoder decisions free of diagnostic work.
     var recordsNeuralDiagnostic = false {
         didSet {
@@ -438,6 +451,9 @@ final class AutocorrectEngine {
         engine.decoderTaps = decoderTaps
         engine.typingLM = typingLM
         engine.typingLMReadsField = typingLMReadsField
+        engine.gboardEnglishLM = gboardEnglishLM
+        engine.gboardModelsReadField = gboardModelsReadField
+        engine.gboardLanguageID = gboardLanguageID
         engine.recordsNeuralDiagnostic = recordsNeuralDiagnostic
         partner = engine
     }
@@ -646,7 +662,7 @@ final class AutocorrectEngine {
             // words where it has them, else words that start a clause, as Apple's bar offers
             // there (not after a handle, a path, a number or a second space).
             if let mark = before.last, Self.midSentenceMarks.contains(mark) {
-                let neural = neuralNextWords(after: beforeInput, previous: nil, model: predictionModel)
+                let neural = bilingualNeuralNextWords(after: beforeInput, previous: nil, model: predictionModel)
                 return predictions(neural + Self.clauseStarters(language), previous: nil, capitalized: capitalizesNext)
             }
             guard let finished = Self.currentToken(in: String(before)) else { return [] }
@@ -654,7 +670,7 @@ final class AutocorrectEngine {
             // The model's next words first, then the typing model's bigrams, then the
             // language's commonest words: no slot stays empty, and without the neural model
             // the list is exactly the typing model's own.
-            var words = neuralNextWords(after: beforeInput, previous: previous, model: predictionModel)
+            var words = bilingualNeuralNextWords(after: beforeInput, previous: previous, model: predictionModel)
             if let model = predictionModel, model.language == language.rawValue {
                 words += model.nextWords(after: previous, allowing: { mayOffer($0, after: previous) })
             }
@@ -909,13 +925,14 @@ final class AutocorrectEngine {
             return ownReplacement(for: token)
         }
         let lean = languageLean(partner, token: token)
+        let contextualLean = Double(lean) + gboardLanguageLean(partner, before: beforeInput, token: token)
         if usesBilingualTapRanking(with: partner), decoderTaps?.count == token.count,
            knowsForBilingualTap(token) || partner.knowsForBilingualTap(token) {
             if let own = ownReplacement(for: token), Self.isSpellingForm(own, of: token) {
                 lastFixLanguage = language
                 return own
             }
-            let fix = bilingualContextualFix(for: token, partner: partner, lean: lean)
+            let fix = bilingualContextualFix(for: token, partner: partner, lean: contextualLean)
             lastFixLanguage = fix?.engine.language
             lastFixNeuralDiagnostic = recordsNeuralDiagnostic ? fix?.decision.neuralDiagnostic : nil
             return fix?.replacement
@@ -1050,24 +1067,6 @@ final class AutocorrectEngine {
     }
 
     static let commonWordCost = 10.0
-
-    /// Both languages can fix the typo: the partner's fix when the words before are in its
-    /// language, or, without a lean, when its fix is clearly the cheaper slip on these keys.
-    private func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
-        let bilingualTap = workingPartner.map { usesBilingualTapRanking(with: $0) } == true && decoderTaps?.count == token.count
-        if bilingualTap, let partner = workingPartner,
-           let mine = tapGain(for: own, token: token), let other = partner.tapGain(for: theirs, token: token) {
-            return other + Self.bilingualLeanBonus(lean) > mine
-        }
-        if !bilingualTap, lean != 0 { return lean > 0 }
-        let lower = token.lowercased()
-        func cost(_ fix: String) -> Double {
-            let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
-            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
-        }
-        let bonus = bilingualTap ? Self.bilingualLeanBonus(lean) : 0
-        return cost(theirs) + 0.2 < cost(own) + bonus
-    }
 
     /// `cautiousReplacement` in this language alone.
     func ownReplacement(for token: String) -> String? {
@@ -1268,12 +1267,12 @@ final class AutocorrectEngine {
         guard let decoder, decoderKeys != nil, let taps = decoderTaps, decoder.model.language == language.rawValue,
               token.count >= 2, taps.count == token.count, !token.contains("'") else { return nil }
         let before = beforeInput ?? ""
-        let neural = neuralSnapshot(before: before, token: token)?.contextKey
+        let neural = neuralSnapshot(before: before, token: token)?.scoringKey
         if let cache = decoderCache, cache.before == before, cache.taps == taps, cache.partnerWord == partnerWord,
            cache.neural == neural { return cache.decision }
         let search = suggestionSearch(token: token, before: before, predictionModel: nil)
         let decision = search.decide(valid: search.valid || partnerWord)
-        decoderCache = (before, taps, partnerWord, search.decoder?.neural?.contextKey, decision)
+        decoderCache = (before, taps, partnerWord, search.decoder?.neural?.scoringKey, decision)
         return decision
     }
 
