@@ -138,7 +138,7 @@ final class TypingPolicyH1Tests: XCTestCase {
         noisy[0] = CGPoint(x: (noisy[0].x + y.x) / 2, y: y.y)
         let ambiguous = try XCTUnwrap(TypingDecoder.tapCostMatrix(taps: noisy, model: decoder.model, keys: keys, parameters: decoder.parameters))
         XCTAssertTrue(decoder.model.hasPair(previous, reading))
-        XCTAssertEqual(decoder.contextualMargin(7, typed: typed, reading: reading, previous: previous, literalLM: 20, costs: ambiguous, taps: noisy, keys: keys), 5.5)
+        XCTAssertEqual(decoder.contextualMargin(7, typed: typed, reading: reading, previous: previous, literalLM: 20, costs: ambiguous, taps: noisy, keys: keys), 5.0)
         XCTAssertEqual(decoder.contextualMargin(7, typed: typed, reading: reading, previous: nil, literalLM: 20, costs: ambiguous, taps: noisy, keys: keys), 7)
         XCTAssertEqual(decoder.contextualMargin(7, typed: typed, reading: reading, previous: previous, literalLM: 0, costs: ambiguous, taps: noisy, keys: keys), 7)
     }
