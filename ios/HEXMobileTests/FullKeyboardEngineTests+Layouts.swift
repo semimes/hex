@@ -455,6 +455,38 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(counts[.korean] ?? 0, 3, "three keys, and no held accents")
     }
 
+    func testKeyHapticsFallBackDuringEngineFailureAndRetryAfterCooldown() {
+        enum EngineError: Error { case unavailable }
+        var now: TimeInterval = 1
+        var engineAttempts = 0
+        let driver = CoreHapticsKeyTickDriver(
+            supportsHaptics: true,
+            makeEngine: {
+                engineAttempts += 1
+                throw EngineError.unavailable
+            },
+            uptime: { now }
+        )
+        var fallbackTaps = 0
+        let tap = { driver.tick(feel: KeyHapticFeel(.light)) { fallbackTaps += 1 } }
+
+        tap()
+        XCTAssertEqual(engineAttempts, 2)
+        XCTAssertEqual(fallbackTaps, 1)
+
+        now += 0.25
+        driver.prepare()
+        tap()
+        tap()
+        XCTAssertEqual(engineAttempts, 2)
+        XCTAssertEqual(fallbackTaps, 3)
+
+        now += 0.25
+        tap()
+        XCTAssertEqual(engineAttempts, 4)
+        XCTAssertEqual(fallbackTaps, 4)
+    }
+
     /// TestFlight: "Cannot hear the iOS typing sound when using your keyboard." Every key asks
     /// for the system click as it goes down, delete, shift, 123 and return too, once a press,
     /// whatever Haptics is set to.

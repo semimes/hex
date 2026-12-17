@@ -111,6 +111,11 @@ final class KeyboardViewController: UIInputViewController {
         hasFullAccess && hapticsSetting
     }
 
+    private func playBarUIKitKeyTick() {
+        barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(hapticFeel))
+        barHaptics.prepare()
+    }
+
     /// Settings › Keyboard › Haptics as of the last bridge sync (on appearing and every poll),
     /// so a key press doesn't open the App Group's settings to ask.
     private var hapticsSetting = true
@@ -732,10 +737,9 @@ final class KeyboardViewController: UIInputViewController {
             if self.usesCoreHapticsKeyTicks {
                 let driver = self.barCoreHaptics ?? CoreHapticsKeyTickDriver()
                 self.barCoreHaptics = driver
-                driver.tick(feel: self.hapticFeel)
+                driver.tick(feel: self.hapticFeel, fallback: self.playBarUIKitKeyTick)
             } else {
-                self.barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(self.hapticFeel))
-                self.barHaptics.prepare()
+                self.playBarUIKitKeyTick()
             }
         }
         viewModel.onSelectionStep = { [weak self] in

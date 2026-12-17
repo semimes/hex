@@ -1122,14 +1122,17 @@ final class FullKeyboardView: UIView {
     /// A key went down (or delete repeated): its click, and its tick while haptics are allowed.
     func keyFeedback() {
         playInputClick()
-        if allowsHaptics() {
-            if usesCoreHapticsKeyTicks {
-                activeCoreHapticsTicks().tick(feel: hapticFeel)
-            } else {
-                keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticFeel))
-                keyTicks.prepare()
-            }
+        guard allowsHaptics() else { return }
+        if usesCoreHapticsKeyTicks {
+            activeCoreHapticsTicks().tick(feel: hapticFeel, fallback: playUIKitKeyTick)
+        } else {
+            playUIKitKeyTick()
         }
+    }
+
+    private func playUIKitKeyTick() {
+        keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticFeel))
+        keyTicks.prepare()
     }
 
     func selectionFeedback() {
