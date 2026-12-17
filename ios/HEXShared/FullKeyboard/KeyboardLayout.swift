@@ -44,6 +44,7 @@ nonisolated struct KeyboardKey: Equatable, Sendable {
     /// What pulling the key down types, drawn small above its label: Apple's key flicks on a
     /// docked iPad (`KeyboardFlicks`); nil elsewhere.
     var flick: String?
+    var hint: String?
 
     var character: String? {
         if case .character(let text) = kind { return text }
@@ -617,9 +618,6 @@ nonisolated enum HexKeyPlacement: String, CaseIterable, Sendable {
     case leftOfSpace
     case stripLeading
     case stripTrailing
-    /// The Hex menu's Compact keyboard: inside the space bar's trailing end, as one keycap with
-    /// it, since the strip is gone (`KeyboardLayout.addHexKeyInSpace`).
-    case inSpace
 
     /// The keyboard's, for typing logs: `FullKeyboardView` keeps Settings › Keyboard › Hex key
     /// (`FullKeyboardSettings.hexKeyPlacement`) here; layouts take theirs as a parameter. The
@@ -719,10 +717,6 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let offered = language.offered(letters)
         let letters = pad?.isDocked == true && language == .german && offered == .own ? .qwertz : offered
         self.letters = letters
-        // Docked on an iPad the Hex key is on the bottom row, where Apple's dictation key is.
-        // Compact keyboard's place in the space bar is an iPhone's only: elsewhere the strip has it.
-        let placement: HexKeyPlacement = hexPlacement == .inSpace && (pad != nil || posture != .phone) ? .stripTrailing : hexPlacement
-        self.hexPlacement = pad?.isDocked == true ? .leftOfSpace : placement
         self.orientation = orientation
         self.layer = layer
         self.field = field
@@ -750,6 +744,12 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         metrics.keepsStripHeight = steadyBar
         if let availableHeight { metrics = metrics.fitted(toHeight: availableHeight) }
         self.metrics = metrics
+        let placement: HexKeyPlacement = if metrics.stripHeight == 0, hexPlacement.isInStrip {
+            hexPlacement == .stripLeading ? .leftOfSpace : .rightOfSpace
+        } else {
+            hexPlacement
+        }
+        self.hexPlacement = pad?.isDocked == true ? .leftOfSpace : placement
         if field.isNumberPad, metrics.pad == nil {
             padLetterWidth = nil
             split = nil
@@ -978,7 +978,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         return Self.letterWidth(
             innerWidth: width - 2 * horizontalInset,
             metrics: metrics,
-            columns: Self.columns(Self.characterRows(for: layer, language: language, letters: letters))
+            columns: Self.columns(Self.characterRows(for: layer, language: language, letters: letters, gboard: metrics.gboard))
         )
     }
 
@@ -1040,16 +1040,20 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         for layer: KeyboardLayer,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
-        noComma: Bool = false
+        noComma: Bool = false,
+        gboard: Bool = false
     ) -> [[String]] {
         // Greek's pages, as the system Greek keyboard shows them: ; is its question mark, so it
         // takes ?'s key on both, the ano teleia · takes ;'s key on 123, and ? takes |'s on #+=.
         let greek = language == .greek
         // Ukrainian's apostrophe key on both pages is ʼ (U+02BC), as on the system Ukrainian
         // keyboard (iOS 26.2 to 27.2 simulators), holding ʼ's options (`letterHolds`).
-        let punctuation = (noComma
-            ? [".", greek ? ";" : "?", "!", language == .ukrainian ? "\u{02BC}" : "'"]
-            : [".", ",", greek ? ";" : "?", "!", language == .ukrainian ? "\u{02BC}" : "'"])
+        let question = greek ? ";" : "?"
+        let apostrophe = language == .ukrainian ? "\u{02BC}" : "'"
+        if gboard && layer != .letters {
+            return gboardSymbolRows(for: layer, question: question, apostrophe: apostrophe)
+        }
+        let punctuation = noComma ? [".", question, "!", apostrophe] : [".", ",", question, "!", apostrophe]
         switch layer {
         case .letters:
             return language.letterRows(language.offered(letters))
@@ -1091,7 +1095,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         noCommaKey: Bool = false
     ) -> [KeyboardKey] {
         let innerWidth = width - 2 * inset
-        let rows = characterRows(for: layer, language: language, letters: letters, noComma: noCommaKey)
+        let rows = characterRows(for: layer, language: language, letters: letters, noComma: noCommaKey, gboard: m.gboard)
         let dvorak = layer == .letters && letters == .dvorak
         // Settings › Labs › Dvorak punctuation: on the joined keyboard, row 1 keeps `,` and `.`
         // across plain text, web search, URL and email fields so `.` never jumps between row 1
@@ -1158,7 +1162,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // The number row on the 123 page's digit columns, whatever the letters.
         let numberRow = drawsNumberRow(m)
         if numberRow {
-            addCharacters(numberRowKeys(for: layer, language: language), row: numberRowIndex, startX: centredStart(count: 10, keyWidth: referenceW), keyWidth: referenceW)
+            addCharacters(numberRowKeys(for: layer, language: language, gboard: m.gboard), row: numberRowIndex, startX: centredStart(count: 10, keyWidth: referenceW), keyWidth: referenceW)
         }
 
         // Rows 1 and 2.
@@ -1227,7 +1231,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         if placement == .leftOfSpace {
             leading.append((.hex, functionW, "hex"))
         }
-        var trailing = layoutField.keysRightOfSpace(width: referenceW, includingPeriod: !punctuation)
+        let gboardSymbolPunctuation = m.gboard && layer != .letters && !field.isNumberPad
+        var trailing = layoutField.keysRightOfSpace(width: referenceW, includingPeriod: !punctuation && !gboardSymbolPunctuation)
         if placement == .rightOfSpace {
             trailing.append((.hex, m.gboard ? referenceW : modW, "hex"))
         }
@@ -1348,10 +1353,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // Settings › Labs › Comma and period keys: a comma just left of the space bar and
         // a period just right of it, taking their width from it, where the bar still holds a
         // letter-wide key and a space besides both.
-        if commaPeriodKeys {
-            Self.addCommaPeriodKeys(to: &drawn, keyWidth: referenceW, gap: m.gap, comma: !noCommaKey)
+        if commaPeriodKeys || gboardSymbolPunctuation {
+            Self.addCommaPeriodKeys(to: &drawn, keyWidth: referenceW, gap: m.gap, comma: !noCommaKey, fit: gboardSymbolPunctuation)
         }
-        if placement == .inSpace { Self.addHexKeyInSpace(to: &drawn, keyWidth: referenceW) }
 
         // Touch targets: split every gap down the middle; outer keys reach the edges, and row 1
         // the gap under the strip (or the strip's bottom band).
@@ -1391,6 +1395,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                     hit = CGRect(x: item.frame.minX + 6, y: item.frame.minY + 7.5, width: item.frame.width - 12, height: y1 - item.frame.minY - 7.5)
                 }
                 var key = KeyboardKey(kind: item.kind, row: row, frame: item.frame, hitFrame: hit, label: item.label, shifted: item.shifted)
+                if m.gboard, layer == .letters, letters == .qwerty, let character = key.character {
+                    key.hint = KeyboardHints.hint(for: character, row: row, numberRow: numberRow)
+                }
                 if item.kind == .space, row == 3, let band = spaceBand {
                     key.gapHitFrame = CGRect(x: band.0, y: rowY(3) - m.rowGap, width: band.1 - band.0, height: m.rowGap / 2)
                 }

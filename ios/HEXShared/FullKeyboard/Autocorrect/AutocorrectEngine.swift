@@ -54,9 +54,7 @@ final class AutocorrectEngine {
     var isEnabled = true
     /// The keyboard layout's language: its dictionary, and whether English fixes apply.
     private(set) var language: KeyboardLanguage = .english
-    /// False when the iPhone has no spelling dictionary for `language`: then nothing is
-    /// suggested or corrected but your own text replacements, rather than "correcting"
-    /// the language into another.
+    /// Whether iOS has a spelling dictionary for this language.
     private(set) var hasDictionary = true
     /// Bilingual autocorrect: the other Latin-script language in Settings › Keyboard ›
     /// Languages, with its own dictionary (and Spatial autocorrect's model) on these keys, so
@@ -183,6 +181,19 @@ final class AutocorrectEngine {
     /// (`FullKeyboardEngine.syncTypingLM`): never a password, code or address field.
     var typingLMReadsField = false {
         didSet { partner?.typingLMReadsField = typingLMReadsField }
+    }
+    var gboardEnglishLM: GboardEnglishLM? {
+        didSet {
+            guard gboardEnglishLM !== oldValue else { return }
+            decoderCache = nil
+            partner?.gboardEnglishLM = gboardEnglishLM
+        }
+    }
+    var gboardModelsReadField = false {
+        didSet { partner?.gboardModelsReadField = gboardModelsReadField }
+    }
+    var gboardLanguageID: GboardLanguageIDCache? {
+        didSet { partner?.gboardLanguageID = gboardLanguageID }
     }
     /// Set only while opt-in typing logs record; off leaves decoder decisions free of diagnostic work.
     var recordsNeuralDiagnostic = false {
@@ -391,9 +402,8 @@ final class AutocorrectEngine {
         decoderCache = nil
         let code = language.spellCheckLanguage(available: available)
         hasDictionary = code != nil
-        if let code {
-            checker.useLanguage(code)
-        } else {
+        if let code { checker.useLanguage(code) } else {
+            (checker as? SystemTextChecker)?.setSystemLanguage(nil)
             partner = nil
         }
         suppressedInSession.removeAll()
@@ -409,17 +419,15 @@ final class AutocorrectEngine {
         partner?.layoutLetters = letters
     }
 
-    /// Bilingual autocorrect's second language (`KeyboardLanguageList.partner`), or nil. It
-    /// shares your words (`learnedWords`, text replacements, Learn how I type) and types on
-    /// this engine's keys, except with Learn each language separately: then it keeps its own
-    /// language's words. None without a dictionary for either language. `checker` is for
-    /// tests.
+    /// A partner shares these keys and learned words unless learning is per language.
     func setPartner(
         _ other: KeyboardLanguage?,
         available: [String] = UITextChecker.availableLanguages,
         checker: TextChecking? = nil
     ) {
-        guard let other, other != language, hasDictionary, other.spellCheckLanguage(available: available) != nil else {
+        let settings = FullKeyboardSettings()
+        guard let other, other != language, language.supportsBilingualAutocorrect(available: available, settings: settings),
+              other.supportsBilingualAutocorrect(available: available, settings: settings) else {
             partner = nil
             return
         }
@@ -443,6 +451,9 @@ final class AutocorrectEngine {
         engine.decoderTaps = decoderTaps
         engine.typingLM = typingLM
         engine.typingLMReadsField = typingLMReadsField
+        engine.gboardEnglishLM = gboardEnglishLM
+        engine.gboardModelsReadField = gboardModelsReadField
+        engine.gboardLanguageID = gboardLanguageID
         engine.recordsNeuralDiagnostic = recordsNeuralDiagnostic
         partner = engine
     }
@@ -651,7 +662,7 @@ final class AutocorrectEngine {
             // words where it has them, else words that start a clause, as Apple's bar offers
             // there (not after a handle, a path, a number or a second space).
             if let mark = before.last, Self.midSentenceMarks.contains(mark) {
-                let neural = neuralNextWords(after: beforeInput, previous: nil, model: predictionModel)
+                let neural = bilingualNeuralNextWords(after: beforeInput, previous: nil, model: predictionModel)
                 return predictions(neural + Self.clauseStarters(language), previous: nil, capitalized: capitalizesNext)
             }
             guard let finished = Self.currentToken(in: String(before)) else { return [] }
@@ -659,7 +670,7 @@ final class AutocorrectEngine {
             // The model's next words first, then the typing model's bigrams, then the
             // language's commonest words: no slot stays empty, and without the neural model
             // the list is exactly the typing model's own.
-            var words = neuralNextWords(after: beforeInput, previous: previous, model: predictionModel)
+            var words = bilingualNeuralNextWords(after: beforeInput, previous: previous, model: predictionModel)
             if let model = predictionModel, model.language == language.rawValue {
                 words += model.nextWords(after: previous, allowing: { mayOffer($0, after: previous) })
             }
@@ -860,9 +871,7 @@ final class AutocorrectEngine {
         lastFixLanguage = nil
         lastFixNeuralDiagnostic = nil
         guard field.takesWords, autocorrectionType != .no else { return nil }
-        // Your own text replacement comes first, as on Apple's keyboard: before the chat
-        // shorthand Hex leaves alone ("brb"), with Autocorrect off or no dictionary, and
-        // however often you kept the shortcut.
+        // Text replacements win even without a dictionary or autocorrect.
         if let replaced = textReplacement(before: beforeInput) ?? pronounCapital(before: beforeInput) { return (replaced.typed, replaced.replacement) }
         guard let token = Self.currentToken(in: beforeInput) else { return nil }
         self.beforeInput = beforeInput
@@ -875,6 +884,12 @@ final class AutocorrectEngine {
               !learning.rejected.contains(lower),
               !learnedWords.contains(lower) else { return nil }
         guard isEnabled, hasWords, !Self.shorthandAllowlist.contains(lower) else { return nil }
+        if let beforeInput, let fix = romanianCliticFix(before: beforeInput, token: token),
+           !suppressedInSession.contains(fix.original.lowercased()),
+           !learning.rejected.contains(fix.original.lowercased()) {
+            lastFixLanguage = .romanian
+            return fix
+        }
         guard let fix = cautiousReplacement(for: token) else { return nil }
         return (token, fix)
     }
@@ -910,6 +925,18 @@ final class AutocorrectEngine {
             return ownReplacement(for: token)
         }
         let lean = languageLean(partner, token: token)
+        let contextualLean = Double(lean) + gboardLanguageLean(partner, before: beforeInput, token: token)
+        if usesBilingualTapRanking(with: partner), decoderTaps?.count == token.count,
+           knowsForBilingualTap(token) || partner.knowsForBilingualTap(token) {
+            if let own = ownReplacement(for: token), Self.isSpellingForm(own, of: token) {
+                lastFixLanguage = language
+                return own
+            }
+            let fix = bilingualContextualFix(for: token, partner: partner, lean: contextualLean)
+            lastFixLanguage = fix?.engine.language
+            lastFixNeuralDiagnostic = recordsNeuralDiagnostic ? fix?.decision.neuralDiagnostic : nil
+            return fix?.replacement
+        }
         // One-letter words are left to the keyboard's own language: `UITextChecker` takes
         // every letter as a word, so English "i" would never become "I" beside French.
         if token.count >= 2, partner.knowsAsTyped(token), Self.hasVowel(token) {
@@ -959,7 +986,7 @@ final class AutocorrectEngine {
 
     /// Whether this language's dictionary knows `word` only with a capital, and German's noun
     /// list doesn't call it a noun: a name.
-    private func isName(_ word: String) -> Bool {
+    func isName(_ word: String) -> Bool {
         let lower = word.lowercased()
         guard lower.count >= 2, let first = lower.first else { return false }
         guard checker.isWordValid(first.uppercased() + lower.dropFirst()), !checker.isWordValid(lower) else { return false }
@@ -1030,48 +1057,16 @@ final class AutocorrectEngine {
         return languageLean(partner, before: String(before.hasSuffix(token) ? before.dropLast(token.count) : before))
     }
 
-    /// `commonFrom`: the fewest letters a word both dictionaries know needs to count by the
-    /// typing models. Three, as French "de", "la" and "et" are common in the English model's
-    /// books, except for the word after a sentence's first (`bilingualRevision`: "Im in").
-    func languageLean(_ partner: AutocorrectEngine, before: String, commonFrom: Int = 3) -> Int {
-        var lean = 0
-        for word in before.suffix(120).split(whereSeparator: { !$0.isLetter && $0 != "'" }).suffix(4) where word.count >= 2 {
-            let mine = checker.isWordValid(String(word))
-            let theirs = partner.checker.isWordValid(String(word))
-            if theirs && !mine {
-                lean += 1
-            } else if mine && !theirs {
-                lean -= 1
-            } else if mine, word.count >= commonFrom {
-                let myCommon = isCommon(String(word))
-                if myCommon != partner.isCommon(String(word)) { lean += myCommon ? -1 : 1 }
-            }
-        }
-        return lean
-    }
-
     /// Whether this language's typing model (`contextModel`, else Spatial autocorrect's)
     /// has `word` among its commonest, about the top 2,000 (-ln P at most 10 nats: English
     /// "please" 9.25, "capable" 9.9). False without a model for the language.
-    private func isCommon(_ word: String) -> Bool {
+    func isCommon(_ word: String) -> Bool {
         guard let model = contextModel ?? decoder?.model, model.language == language.rawValue,
               let index = model.index(of: word.lowercased()) else { return false }
         return model.unigramCost(index) <= Self.commonWordCost
     }
 
     static let commonWordCost = 10.0
-
-    /// Both languages can fix the typo: the partner's fix when the words before are in its
-    /// language, or, without a lean, when its fix is clearly the cheaper slip on these keys.
-    private func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
-        if lean != 0 { return lean > 0 }
-        let lower = token.lowercased()
-        func cost(_ fix: String) -> Double {
-            let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
-            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
-        }
-        return cost(theirs) + 0.2 < cost(own)
-    }
 
     /// `cautiousReplacement` in this language alone.
     func ownReplacement(for token: String) -> String? {
@@ -1272,12 +1267,12 @@ final class AutocorrectEngine {
         guard let decoder, decoderKeys != nil, let taps = decoderTaps, decoder.model.language == language.rawValue,
               token.count >= 2, taps.count == token.count, !token.contains("'") else { return nil }
         let before = beforeInput ?? ""
-        let neural = neuralSnapshot(before: before, token: token)?.contextKey
+        let neural = neuralSnapshot(before: before, token: token)?.scoringKey
         if let cache = decoderCache, cache.before == before, cache.taps == taps, cache.partnerWord == partnerWord,
            cache.neural == neural { return cache.decision }
         let search = suggestionSearch(token: token, before: before, predictionModel: nil)
         let decision = search.decide(valid: search.valid || partnerWord)
-        decoderCache = (before, taps, partnerWord, search.decoder?.neural?.contextKey, decision)
+        decoderCache = (before, taps, partnerWord, search.decoder?.neural?.scoringKey, decision)
         return decision
     }
 
@@ -1300,7 +1295,9 @@ final class AutocorrectEngine {
             keys: decoderKeys, baseline: decoderBaselineKeys, taps: taps,
             token: token, previous: Self.previousWord(before ?? "", token: token),
             valid: known || preciseUnknownTwoLetter,
-            needsPartnerDecision: workingPartner?.knowsAsTyped(token) == true,
+            needsPartnerDecision: workingPartner.map {
+                usesBilingualTapRanking(with: $0) ? $0.knowsForBilingualTap(token) : $0.knowsAsTyped(token)
+            } == true,
             vocabularySpellings: Set(Self.vocabularyWords(vocabulary) + learning.dictationWords.filter { mayOffer($0) }),
             model: predictionModel?.language == language.rawValue ? predictionModel : nil,
             neural: neuralSnapshot(before: before, token: token),

@@ -262,6 +262,8 @@ final class KeyboardViewController: UIInputViewController {
         bridge.recordKeyboardHidden(at: Date().timeIntervalSince1970)
         switchGuess.keyboardHid(in: currentDocument, at: Date().timeIntervalSince1970)
         KeyboardNeuralLM.shared.clearPrefetch()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM?.clear()
+        fullKeyboard?.engine.autocorrect.gboardLanguageID?.clear()
         autoStartPending = false
         isRetired = false
         if dictationEdits.isTracking { dictationEdits.finish(editContext) }
@@ -298,6 +300,10 @@ final class KeyboardViewController: UIInputViewController {
         memoryWarned = true
         // First: it is the cheapest of the keyboard's models to load again.
         KeyboardNeuralLM.shared.handleMemoryWarning()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM?.clear()
+        fullKeyboard?.engine.autocorrect.gboardEnglishLM = nil
+        fullKeyboard?.engine.autocorrect.gboardLanguageID?.clear()
+        fullKeyboard?.engine.autocorrect.gboardLanguageID = nil
         fullKeyboard?.handleMemoryWarning()
         barCoreHaptics?.tearDown()
         barCoreHaptics = nil
@@ -884,6 +890,12 @@ final class KeyboardViewController: UIInputViewController {
                 target: DocumentProxyTextTarget { [weak self] in self?.textDocumentProxy }
             )
             keyboard.hostController = self
+            if !memoryWarned, let url = Bundle.main.url(forResource: "jex-lm", withExtension: "bin") {
+                keyboard.engine.autocorrect.gboardEnglishLM = GboardEnglishLM(url: url)
+            }
+            if !memoryWarned, let url = Bundle.main.url(forResource: "gboard-langid", withExtension: "bin") {
+                keyboard.engine.autocorrect.gboardLanguageID = GboardLanguageIDCache(url: url)
+            }
             keyboard.onPreferredHeightChange = { [weak self, weak keyboard] in
                 guard let self, let keyboard else { return }
                 self.applyHeight(keyboard.preferredHeight)

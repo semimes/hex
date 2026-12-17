@@ -13,6 +13,8 @@ nonisolated struct TypingLMSnapshot: Sendable {
 
     /// The left context the odds are for (`TypingLMContext.key`).
     let contextKey: String
+    let isGboardEnglish: Bool
+    var scoringKey: String { isGboardEnglish ? "gboard:\(contextKey)" : contextKey }
     /// Inference duration of the boundary prefetch that produced this snapshot, in ms.
     let prefetchMS: Double?
     /// The likeliest whole words after the context, likeliest first (`KeyboardNeuralLM` fills
@@ -25,9 +27,11 @@ nonisolated struct TypingLMSnapshot: Sendable {
         contextKey: String,
         prefetchMS: Double? = nil,
         topWords: [Word] = [],
+        isGboardEnglish: Bool = false,
         lookup: @escaping @Sendable (_ word: String, _ rarity: Double?) -> Double?
     ) {
         self.contextKey = contextKey
+        self.isGboardEnglish = isGboardEnglish
         self.prefetchMS = prefetchMS
         self.ranked = topWords
         self.lookup = lookup
