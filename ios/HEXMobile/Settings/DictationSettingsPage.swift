@@ -208,7 +208,8 @@ struct DictationSettingsPage: View {
             // While the keyboard records by itself (iOS 26 and later): one 3-way choice for live
             // words instead of two interacting switches.
             if #available(iOS 26.0, *) {
-                let showsInBar = translatesDictation && liveMode == .typeIntoField
+                let effectiveLiveMode: LiveDictationMode = translatesDictation && liveMode == .typeIntoField
+                    ? .preview : liveMode
                 SettingsCard {
                     VStack(alignment: .leading, spacing: 4) {
                         SettingsAdaptiveRow(
@@ -217,10 +218,11 @@ struct DictationSettingsPage: View {
                         ) {
                             SettingsSegments(
                                 items: LiveDictationMode.allCases,
-                                selected: showsInBar ? .preview : liveMode,
+                                selected: effectiveLiveMode,
                                 label: \.label,
                                 disabledItems: translatesDictation ? [.typeIntoField] : [],
                                 onSelect: { mode in
+                                    guard mode != effectiveLiveMode else { return }
                                     mode.write()
                                     revision += 1
                                 }

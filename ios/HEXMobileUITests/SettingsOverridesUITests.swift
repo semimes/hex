@@ -69,6 +69,15 @@ final class SettingsOverridesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Into field is off while Translate what I say is on."].exists)
         capture("dictation-live-words", in: app)
 
+        app.buttons["In bar"].tap()
+        let translate = toggle("Translate what I say", in: app)
+        reveal(translate, in: app, down: false, margin: 115)
+        translate.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(translate.value as? String, "0")
+        reveal(intoField, in: app)
+        XCTAssertTrue(intoField.isEnabled)
+        XCTAssertTrue(app.staticTexts["Words can change until you stop"].exists)
+
         let speech = toggle("Speech model in keyboard", in: app)
         reveal(speech, in: app)
         assertOverridden(speech, reason: "Not used while Two-language dictation is on", in: app)
