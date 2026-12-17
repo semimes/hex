@@ -155,6 +155,7 @@ struct SettingsToggleRow: View {
     let title: String
     var detail: String?
     var overrideReason: String?
+    var allowsTurningOffWhenOverridden = false
     @Binding var isOn: Bool
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 54
 
@@ -162,7 +163,7 @@ struct SettingsToggleRow: View {
         Toggle(isOn: $isOn) {
             SettingsRowLabel(title: title, detail: detail, overrideReason: overrideReason)
         }
-        .disabled(overrideReason != nil)
+        .disabled(overrideReason != nil && !(allowsTurningOffWhenOverridden && isOn))
         .tint(overrideReason == nil ? HexTheme.success : HexTheme.textMuted)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

@@ -301,6 +301,7 @@ struct DictationSettingsPage: View {
                         ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
                         : String(localized: "Needs an iPhone with 6 GB of memory or more"),
                     overrideReason: keyboardSpeechOverride,
+                    allowsTurningOffWhenOverridden: true,
                     isOn: $keyboardParakeet
                 )
                 .disabled(!keyboardParakeetFits)

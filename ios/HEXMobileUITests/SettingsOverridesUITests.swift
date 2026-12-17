@@ -60,7 +60,7 @@ final class SettingsOverridesUITests: XCTestCase {
     @MainActor
     func testTranslationDisablesOnlyIntoField() {
         guard #available(iOS 26.0, *) else { return }
-        let app = launch("settings-dictation-on")
+        let app = launch("settings-dictation-on", additionalArguments: ["--experiment-keyboard-parakeet"])
         let intoField = app.buttons["Into field"]
         reveal(intoField, in: app)
         XCTAssertFalse(intoField.isEnabled)
@@ -79,8 +79,14 @@ final class SettingsOverridesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Words can change until you stop"].exists)
 
         let speech = toggle("Speech model in keyboard", in: app)
-        reveal(speech, in: app)
-        assertOverridden(speech, reason: "Not used while Two-language dictation is on", in: app)
+        let reason = "Not used while Two-language dictation is on"
+        reveal(speech, in: app, margin: 115)
+        XCTAssertTrue(speech.isEnabled)
+        XCTAssertEqual(speech.value as? String, "1")
+        XCTAssertTrue(speech.label.contains(reason) || app.staticTexts[reason].firstMatch.exists)
+        speech.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(speech.value as? String, "0")
+        assertOverridden(speech, reason: reason, in: app)
         capture("dictation-speech-model", in: app)
     }
 
@@ -106,10 +112,10 @@ final class SettingsOverridesUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(_ scene: String) -> XCUIApplication {
+    private func launch(_ scene: String, additionalArguments: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--snap-state", scene]
+        app.launchArguments = ["--snap-state", scene] + additionalArguments
         app.launch()
         return app
     }
