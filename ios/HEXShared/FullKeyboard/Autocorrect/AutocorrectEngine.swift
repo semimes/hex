@@ -909,6 +909,13 @@ final class AutocorrectEngine {
             return ownReplacement(for: token)
         }
         let lean = languageLean(partner, token: token)
+        if usesBilingualTapRanking(with: partner), decoderTaps?.count == token.count,
+           knowsForBilingualTap(token) || partner.knowsForBilingualTap(token) {
+            let fix = bilingualContextualFix(for: token, partner: partner, lean: lean)
+            lastFixLanguage = fix?.engine.language
+            if recordsNeuralDiagnostic { lastFixNeuralDiagnostic = fix?.decision.neuralDiagnostic }
+            return fix?.replacement
+        }
         // One-letter words are left to the keyboard's own language: `UITextChecker` takes
         // every letter as a word, so English "i" would never become "I" beside French.
         if token.count >= 2, partner.knowsAsTyped(token), Self.hasVowel(token) {
@@ -958,7 +965,7 @@ final class AutocorrectEngine {
 
     /// Whether this language's dictionary knows `word` only with a capital, and German's noun
     /// list doesn't call it a noun: a name.
-    private func isName(_ word: String) -> Bool {
+    func isName(_ word: String) -> Bool {
         let lower = word.lowercased()
         guard lower.count >= 2, let first = lower.first else { return false }
         guard checker.isWordValid(first.uppercased() + lower.dropFirst()), !checker.isWordValid(lower) else { return false }
@@ -1029,30 +1036,10 @@ final class AutocorrectEngine {
         return languageLean(partner, before: String(before.hasSuffix(token) ? before.dropLast(token.count) : before))
     }
 
-    /// `commonFrom`: the fewest letters a word both dictionaries know needs to count by the
-    /// typing models. Three, as French "de", "la" and "et" are common in the English model's
-    /// books, except for the word after a sentence's first (`bilingualRevision`: "Im in").
-    func languageLean(_ partner: AutocorrectEngine, before: String, commonFrom: Int = 3) -> Int {
-        var lean = 0
-        for word in before.suffix(120).split(whereSeparator: { !$0.isLetter && $0 != "'" }).suffix(4) where word.count >= 2 {
-            let mine = checker.isWordValid(String(word))
-            let theirs = partner.checker.isWordValid(String(word))
-            if theirs && !mine {
-                lean += 1
-            } else if mine && !theirs {
-                lean -= 1
-            } else if mine, word.count >= commonFrom {
-                let myCommon = isCommon(String(word))
-                if myCommon != partner.isCommon(String(word)) { lean += myCommon ? -1 : 1 }
-            }
-        }
-        return lean
-    }
-
     /// Whether this language's typing model (`contextModel`, else Spatial autocorrect's)
     /// has `word` among its commonest, about the top 2,000 (-ln P at most 10 nats: English
     /// "please" 9.25, "capable" 9.9). False without a model for the language.
-    private func isCommon(_ word: String) -> Bool {
+    func isCommon(_ word: String) -> Bool {
         guard let model = contextModel ?? decoder?.model, model.language == language.rawValue,
               let index = model.index(of: word.lowercased()) else { return false }
         return model.unigramCost(index) <= Self.commonWordCost
@@ -1063,13 +1050,19 @@ final class AutocorrectEngine {
     /// Both languages can fix the typo: the partner's fix when the words before are in its
     /// language, or, without a lean, when its fix is clearly the cheaper slip on these keys.
     private func prefersPartner(_ lean: Int, token: String, own: String, theirs: String) -> Bool {
-        if lean != 0 { return lean > 0 }
+        let bilingualTap = workingPartner.map { usesBilingualTapRanking(with: $0) } == true && decoderTaps?.count == token.count
+        if bilingualTap, let partner = workingPartner,
+           let mine = tapGain(for: own, token: token), let other = partner.tapGain(for: theirs, token: token) {
+            return other + Self.bilingualLeanBonus(lean) > mine
+        }
+        if !bilingualTap, lean != 0 { return lean > 0 }
         let lower = token.lowercased()
         func cost(_ fix: String) -> Double {
             let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
             return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
         }
-        return cost(theirs) + 0.2 < cost(own)
+        let bonus = bilingualTap ? Self.bilingualLeanBonus(lean) : 0
+        return cost(theirs) + 0.2 < cost(own) + bonus
     }
 
     /// `cautiousReplacement` in this language alone.
@@ -1299,7 +1292,9 @@ final class AutocorrectEngine {
             keys: decoderKeys, baseline: decoderBaselineKeys, taps: taps,
             token: token, previous: Self.previousWord(before ?? "", token: token),
             valid: known || preciseUnknownTwoLetter,
-            needsPartnerDecision: workingPartner?.knowsAsTyped(token) == true,
+            needsPartnerDecision: workingPartner.map {
+                usesBilingualTapRanking(with: $0) ? $0.knowsForBilingualTap(token) : $0.knowsAsTyped(token)
+            } == true,
             vocabularySpellings: Set(Self.vocabularyWords(vocabulary) + learning.dictationWords.filter { mayOffer($0) }),
             model: predictionModel?.language == language.rawValue ? predictionModel : nil,
             neural: neuralSnapshot(before: before, token: token),

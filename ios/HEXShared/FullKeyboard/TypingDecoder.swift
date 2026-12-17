@@ -449,8 +449,8 @@ nonisolated struct TypingDecoder: Sendable {
         var autoMargin = 2.0
         /// The same when what you typed is itself a word.
         var validMargin = 7.0
-        /// Only an attested English pair plus ambiguous substitution taps can use this.
-        var contextualValidMargin = 5.5
+        /// Only an attested contextual pair plus ambiguous EN/RO substitution taps can use this.
+        var contextualValidMargin = 5.0
         /// Language-model cost of a word the model lacks that the dictionary, your learned
         /// words or the shorthand list accept, and of one nothing accepts.
         var unknownValidCost = 15.0

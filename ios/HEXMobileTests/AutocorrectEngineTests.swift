@@ -2176,6 +2176,44 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertNil(try fix("qzxjvkq", taps: "qzxjvkq"))
     }
 
+    func testBilingualTapCorrectionResetsSentenceLeanInEitherDirection() throws {
+        let available = ["en_US", "ro_RO"]
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        let english: Set<String> = ["good", "might", "night", "today"]
+        let romanian: Set<String> = ["este", "foarte", "vine", "bine"]
+
+        for (primary, secondary, firstWords, secondWords, preceding, current, typed, expected) in [
+            (KeyboardLanguage.romanian, KeyboardLanguage.english, romanian, english, "este foarte bine", "good", "might", "night"),
+            (.english, .romanian, english, romanian, "good night today", "foarte", "vine", "bine"),
+        ] {
+            let autocorrect = stubbed { $0.valid = firstWords }
+            let other = StubChecker()
+            other.valid = secondWords
+            autocorrect.setLanguage(primary, available: available)
+            autocorrect.setPartner(secondary, available: available, checker: other)
+            let partner = try XCTUnwrap(autocorrect.workingPartner)
+            autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(primary.rawValue)))
+            partner.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(secondary.rawValue)))
+            autocorrect.decoderKeys = keys
+
+            let centered = try typed.map { try XCTUnwrap(keys.centres[$0]) }
+            let a = try XCTUnwrap(centered.first)
+            let b = try XCTUnwrap(keys.centres[try XCTUnwrap(expected.first)])
+            autocorrect.decoderTaps = [CGPoint(x: a.x + 0.49 * (b.x - a.x), y: a.y + 0.49 * (b.y - a.y))] + centered.dropFirst()
+            XCTAssertLessThan(autocorrect.languageLean(partner, before: preceding + " " + current + " "), 0)
+            for boundary in [". ", "! ", "? ", "\n"] {
+                let prefix = preceding + boundary + current + " "
+                XCTAssertEqual(autocorrect.languageLean(partner, before: prefix), 1, prefix)
+                XCTAssertEqual(fix(autocorrect, before: prefix + typed), expected)
+                XCTAssertEqual(autocorrect.lastFixLanguage, secondary)
+            }
+            XCTAssertNil(fix(autocorrect, before: preceding + ". " + typed), "No strong same-sentence bigram")
+            XCTAssertNil(autocorrect.replacementOnSpace(beforeInput: "\(current) \(typed)", field: .url, autocorrectionType: .default))
+            autocorrect.decoderTaps = centered
+            XCTAssertNil(fix(autocorrect, before: "\(current) \(typed)"), "Centered taps keep the literal")
+        }
+    }
+
     func testSpatialAutocorrectKnowsYourOwnWords() throws {
         try useDecoder()
         engine.autocorrect.loadLexiconEntries([("Zorbix", "Zorbix")])

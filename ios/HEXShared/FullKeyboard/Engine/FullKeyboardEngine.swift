@@ -449,7 +449,7 @@ final class FullKeyboardEngine {
         }
         let mine = autocorrect.suggestionSearch(token: token, before: before, predictionModel: letterOdds)
         let partner = autocorrect.workingPartner
-        let theirs = partner?.suggestionSearch(token: token, before: before, predictionModel: partner?.decoder?.model)
+        let theirs = autocorrect.partnerSuggestionSearch(token: token, before: before, partner: partner)
         let model = letterOdds
         let prefix = model?.encode(token.lowercased())
         let layoutRevision = layoutRevision
