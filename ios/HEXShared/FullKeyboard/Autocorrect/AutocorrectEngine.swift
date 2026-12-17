@@ -412,8 +412,9 @@ final class AutocorrectEngine {
         available: [String] = UITextChecker.availableLanguages,
         checker: TextChecking? = nil
     ) {
-        guard let other, other != language, language.supportsBilingualAutocorrect(available: available),
-              other.supportsBilingualAutocorrect(available: available) else {
+        let settings = FullKeyboardSettings()
+        guard let other, other != language, language.supportsBilingualAutocorrect(available: available, settings: settings),
+              other.supportsBilingualAutocorrect(available: available, settings: settings) else {
             partner = nil
             return
         }

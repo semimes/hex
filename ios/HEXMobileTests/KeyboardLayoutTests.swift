@@ -2725,6 +2725,24 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertNil(partner([.english], .english))
     }
 
+    @MainActor
+    func testBilingualAutocorrectSkipsRomanianWithoutAnEnabledModelOrDictionary() {
+        let suite = "KeyboardLayoutTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = FullKeyboardSettings(defaults: defaults)
+        let list = KeyboardLanguageList(languages: [.english, .romanian, .french], current: .english)
+        let available = ["en_US", "fr_FR"]
+        XCTAssertEqual(list.partner(available: available, settings: settings), .romanian)
+        settings.romanianSpatialAutocorrect = false
+        XCTAssertEqual(list.partner(available: available, settings: settings), .french)
+        settings.romanianSpatialAutocorrect = true
+        settings.spatialAutocorrect = false
+        XCTAssertEqual(list.partner(available: available, settings: settings), .french)
+        XCTAssertNil(list.partner(available: ["en_US"], settings: settings))
+        XCTAssertEqual(list.partner(available: available + ["ro"], settings: settings), .romanian)
+    }
+
     /// English and Spanish chosen together are Apple's bilingual English & Spanish keyboard:
     /// both type on the first one's keys (QWERTY with ñ on a held n when English leads, the ñ
     /// key when Spanish does), whichever the space bar switched to; Spanish alone keeps its

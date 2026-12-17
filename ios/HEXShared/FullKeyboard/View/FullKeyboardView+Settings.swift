@@ -274,6 +274,11 @@ extension FullKeyboardView {
 
     private func syncSpatialAutocorrectModels() {
         let settings = FullKeyboardSettings()
+        let partnerLanguage = languages.partner(available: Self.spellCheckLanguages, settings: settings)
+        if partnerLanguage != engine.partnerLanguage {
+            engine.partnerLanguage = partnerLanguage
+            plane.spaceBilingualLabel = bilingualSpaceLabel()
+        }
         let words = settings.typingModel(for: engine.language)
         if engine.letterOdds !== words {
             engine.letterOdds = words

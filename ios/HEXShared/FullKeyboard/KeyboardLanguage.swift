@@ -1065,18 +1065,18 @@ nonisolated struct KeyboardLanguageList: Equatable, Sendable {
     /// Bilingual autocorrect's second language while `current` types: the first other chosen
     /// language with Latin letters and words from a different language.
     @MainActor
-    func partner(available: [String]) -> KeyboardLanguage? {
-        guard current.supportsBilingualAutocorrect(available: available) else { return nil }
+    func partner(available: [String], settings: FullKeyboardSettings = FullKeyboardSettings()) -> KeyboardLanguage? {
+        guard current.supportsBilingualAutocorrect(available: available, settings: settings) else { return nil }
         return languages.first {
-            $0.baseLanguage != current.baseLanguage && $0.supportsBilingualAutocorrect(available: available)
+            $0.baseLanguage != current.baseLanguage && $0.supportsBilingualAutocorrect(available: available, settings: settings)
         }
     }
 }
 
 extension KeyboardLanguage {
     @MainActor
-    func supportsBilingualAutocorrect(available: [String]) -> Bool {
+    func supportsBilingualAutocorrect(available: [String], settings: FullKeyboardSettings) -> Bool {
         isLatin && (spellCheckLanguage(available: available) != nil
-            || (self == .romanian && TypingDecoderModel.bundled(rawValue) != nil))
+            || (self == .romanian && settings.spatialAutocorrect && settings.typingModel(for: self) != nil))
     }
 }
