@@ -60,6 +60,28 @@ struct ExperimentsSettingsPage: View {
         return CohereNanoSettings().isEnabled
     }
 
+    private var trackpadOverride: String? {
+        _ = revision
+        return FullKeyboardSettings().holdSpaceDictates
+            ? String(localized: "Not used while Hold space to dictate is on") : nil
+    }
+
+    private var speechModelLiveWordsOverride: String? {
+        if SettingsDictationRoute.usesWarmMic {
+            return String(localized: "Not used while Keep mic warm is active")
+        }
+        if KeyboardParakeetSettings().isEnabled && SettingsDictationRoute.cohereCanUseKeyboardModel {
+            return String(localized: "Not used while the 14-language speech model takes over")
+        }
+        if TwoLanguageDictationSettings().isEnabled {
+            return String(localized: "Not used while Two-language dictation is on")
+        }
+        if !KeyboardParakeetSettings().isEnabled {
+            return String(localized: "Requires Speech model in keyboard")
+        }
+        return nil
+    }
+
     private var smartContextOn: Bool {
         _ = revision
         return FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible()
@@ -123,6 +145,8 @@ struct ExperimentsSettingsPage: View {
             SettingsToggleRow(
                 title: String(localized: "Show what goes in"),
                 detail: String(localized: "The words over the keys are provisional: the text Hex inserts can read differently. This shows that text for a moment before it goes in."),
+                overrideReason: LiveDictationMode.read() == .off
+                    ? String(localized: "Not used while Live words is off") : nil,
                 isOn: toggleBinding(
                     { ShowWhatGoesInSettings().isEnabled },
                     { ShowWhatGoesInSettings().isEnabled = $0 }
@@ -131,6 +155,7 @@ struct ExperimentsSettingsPage: View {
             SettingsToggleRow(
                 title: String(localized: "Live words from the speech model"),
                 detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate."),
+                overrideReason: speechModelLiveWordsOverride,
                 isOn: toggleBinding(
                     { ParakeetLiveWordsSettings().isEnabled },
                     { ParakeetLiveWordsSettings().isEnabled = $0 }
@@ -666,6 +691,7 @@ struct ExperimentsSettingsPage: View {
             SettingsToggleRow(
                 title: String(localized: "Two-thumb selection"),
                 detail: String(localized: "On the space bar trackpad, a second thumb selects text"),
+                overrideReason: trackpadOverride,
                 isOn: keyboardBinding(\.twoThumbSelection)
             )
 
@@ -674,6 +700,7 @@ struct ExperimentsSettingsPage: View {
             SettingsToggleRow(
                 title: String(localized: "Trackpad haptics"),
                 detail: String(localized: "On the space bar trackpad, ticks at words, lines, and edges"),
+                overrideReason: trackpadOverride,
                 isOn: keyboardBinding(\.trackpadHaptics)
             )
 
@@ -830,4 +857,3 @@ private struct AutocorrectStrengthRow: View {
         .padding(.vertical, 12)
     }
 }
-

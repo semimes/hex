@@ -113,6 +113,7 @@ targets:
       gatherCoverageData: false
       testTargets:
         - HEXMobileTests
+        - HEXMobileUITests
   HEXKeyboard:
     type: app-extension
     platform: iOS
@@ -204,6 +205,19 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/HEX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HEX
+  HEXMobileUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - HEXMobileUITests
+    dependencies:
+      - target: HEXMobile
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.uitests
+        TEST_TARGET_NAME: HEXMobile
   # Internal-only host. Neither public target includes HEXResearch sources or its flag.
   HEXMobileResearch:
     type: application

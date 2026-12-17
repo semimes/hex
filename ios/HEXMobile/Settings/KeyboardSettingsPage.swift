@@ -81,6 +81,12 @@ struct KeyboardSettingsPage: View {
         return settings.isEnabled
     }
 
+    private var compactKeyboardOverride: String? {
+        _ = revision
+        return !Self.runsOnIPad && settings.compactKeyboardActive
+            ? String(localized: "Not used in Compact keyboard") : nil
+    }
+
     private var autocorrect: Bool {
         _ = revision
         return settings.autocorrect
@@ -193,7 +199,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()
-                    SettingsAdaptiveRow(title: String(localized: "Hex key")) {
+                    SettingsAdaptiveRow(title: String(localized: "Hex key"), overrideReason: compactKeyboardOverride) {
                         SettingsSegments(
                             items: HexKeySide.allCases,
                             selected: hexOnLeft ? .left : .right,
@@ -204,6 +210,7 @@ struct KeyboardSettingsPage: View {
                             }
                         )
                     }
+                    .disabled(compactKeyboardOverride != nil)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 50)
 
@@ -219,13 +226,14 @@ struct KeyboardSettingsPage: View {
                         SettingsToggleRow(
                             title: String(localized: "Number row"),
                             detail: String(localized: "Shows 1 to 0 above the letters"),
+                            overrideReason: compactKeyboardOverride,
                             isOn: binding(\.numberRow)
                         )
 
                         let showsNumberRow = { _ = revision; return settings.numberRow }()
                         if showsNumberRow {
                             SettingsDivider()
-                            NumberRowHeightRow(revision: $revision)
+                            NumberRowHeightRow(revision: $revision, overrideReason: compactKeyboardOverride)
                         }
                     }
                 }
@@ -407,6 +415,7 @@ struct KeyboardSettingsPage: View {
 /// row's, from a little over half (0.6) to a whole row, saved as the slider lets go.
 private struct NumberRowHeightRow: View {
     @Binding var revision: Int
+    var overrideReason: String?
     @State private var dragging: Double?
 
     private var stored: Double { _ = revision; return Double(FullKeyboardSettings().numberRowRatio) }
@@ -418,7 +427,7 @@ private struct NumberRowHeightRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(localized: "Number row height"))
                     .font(.body)
-                    .foregroundStyle(HexTheme.textBase)
+                    .foregroundStyle(overrideReason == nil ? HexTheme.textBase : HexTheme.textMuted)
                 Spacer(minLength: 8)
                 Text(value.formatted(.percent.precision(.fractionLength(0))))
                     .font(.subheadline.monospacedDigit())
@@ -434,10 +443,11 @@ private struct NumberRowHeightRow: View {
                 dragging = nil
                 revision += 1
             }
-            .tint(HexTheme.success)
+            .tint(overrideReason == nil ? HexTheme.success : HexTheme.textMuted)
+            .disabled(overrideReason != nil)
             .accessibilityLabel(String(localized: "Number row height"))
             .accessibilityValue(String(localized: "\(value.formatted(.percent.precision(.fractionLength(0)))) of a letter row"))
-            Text(String(localized: "Of a letter row's height"))
+            Text(overrideReason ?? String(localized: "Of a letter row's height"))
                 .font(.caption)
                 .foregroundStyle(HexTheme.textFaint)
         }

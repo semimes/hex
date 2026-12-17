@@ -44,8 +44,8 @@ enum LiveDictationMode: String, CaseIterable {
     }
 }
 
-/// Settings › Dictation: Style and Language first, then Formatting (hiding controls Verbatim
-/// ignores), live words, cleanup/vocabulary, and the speech model + microphone.
+/// Settings › Dictation: Style and Language first, then Formatting, live words,
+/// cleanup/vocabulary, and the speech model + microphone.
 struct DictationSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var dictation: DictationController
@@ -53,6 +53,7 @@ struct DictationSettingsPage: View {
     var opensAtSpeechModel = false
     static let speechModelRow = "speech-model-in-keyboard"
     @State private var revision = 0
+    @State private var translatesDictation = DictationTranslationSettings().isEnabled
     @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
     private let keyboardParakeetFits = KeyboardParakeetSettings.fits()
     /// English or Multilingual (`SpeechModelChoice`), on iPhones with the memory for either.
@@ -60,8 +61,18 @@ struct DictationSettingsPage: View {
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
 
-    private var showsStyleFormatting: Bool {
-        dictation.style != .verbatim
+    private var verbatimOverride: String? {
+        dictation.style == .verbatim ? String(localized: "Ignored in Verbatim style") : nil
+    }
+
+    private var keyboardSpeechOverride: String? {
+        if SettingsDictationRoute.usesWarmMic {
+            return String(localized: "Not used while Keep mic warm is active")
+        }
+        if TwoLanguageDictationSettings().isEnabled && !SettingsDictationRoute.cohereCanUseKeyboardModel {
+            return String(localized: "Not used while Two-language dictation is on")
+        }
+        return nil
     }
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
@@ -121,7 +132,7 @@ struct DictationSettingsPage: View {
 
                 SettingsDivider()
 
-                TranslateDictationRow()
+                TranslateDictationRow(enabled: $translatesDictation)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .frame(minHeight: 50)
@@ -135,7 +146,7 @@ struct DictationSettingsPage: View {
                 SettingsToggleRow(
                     title: String(localized: "Lowercase"),
                     detail: dictation.style == .casual
-                        ? String(localized: "Casual starts sentences lowercase anyway. Pick Polished for capitals.")
+                        ? String(localized: "Casual lowercases sentence starts. This lowercases the entire text.")
                         : nil,
                     isOn: toggleBinding(
                         { DictationLowercaseSettings().isEnabled },
@@ -145,71 +156,82 @@ struct DictationSettingsPage: View {
 
                 SettingsDivider()
 
-                // Inside the style, on every path (`SpokenLists`).
                 SettingsToggleRow(
                     title: String(localized: "Format lists"),
                     detail: String(localized: "Say “first, second” or “bullet” for a list"),
+                    overrideReason: verbatimOverride,
                     isOn: toggleBinding(
                         { DictationListSettings().isEnabled },
                         { DictationListSettings().isEnabled = $0 }
                     )
                 )
 
-                // Spoken punctuation, Numbers as digits, and End with a period are ignored in
-                // Verbatim, so hide them when Verbatim is active.
-                if showsStyleFormatting {
-                    SettingsDivider()
+                SettingsDivider()
 
-                    SettingsToggleRow(
-                        title: String(localized: "Spoken punctuation"),
-                        detail: String(localized: "Say “comma” or “question mark”"),
-                        isOn: toggleBinding(
-                            { DictationPunctuationSettings().isEnabled },
-                            { DictationPunctuationSettings().isEnabled = $0 }
-                        )
+                SettingsToggleRow(
+                    title: String(localized: "Spoken punctuation"),
+                    detail: String(localized: "Say “comma” or “question mark”"),
+                    overrideReason: verbatimOverride,
+                    isOn: toggleBinding(
+                        { DictationPunctuationSettings().isEnabled },
+                        { DictationPunctuationSettings().isEnabled = $0 }
                     )
+                )
 
-                    SettingsDivider()
+                SettingsDivider()
 
-                    SettingsToggleRow(
-                        title: String(localized: "Numbers as digits"),
-                        detail: String(localized: "“Five point five” becomes 5.5"),
-                        isOn: toggleBinding(
-                            { DictationNumberSettings().isEnabled },
-                            { DictationNumberSettings().isEnabled = $0 }
-                        )
+                SettingsToggleRow(
+                    title: String(localized: "Numbers as digits"),
+                    detail: String(localized: "“Five point five” becomes 5.5"),
+                    overrideReason: verbatimOverride,
+                    isOn: toggleBinding(
+                        { DictationNumberSettings().isEnabled },
+                        { DictationNumberSettings().isEnabled = $0 }
                     )
+                )
 
-                    SettingsDivider()
+                SettingsDivider()
 
-                    SettingsToggleRow(
-                        title: String(localized: "End with a period"),
-                        detail: String(localized: "Off still keeps ? and !"),
-                        isOn: toggleBinding(
-                            { DictationPeriodSettings().isEnabled },
-                            { DictationPeriodSettings().isEnabled = $0 }
-                        )
+                SettingsToggleRow(
+                    title: String(localized: "End with a period"),
+                    detail: dictation.style == .casual
+                        ? String(localized: "Casual drops the final period in short messages anyway.")
+                        : String(localized: "Off still keeps ? and !"),
+                    overrideReason: verbatimOverride,
+                    isOn: toggleBinding(
+                        { DictationPeriodSettings().isEnabled },
+                        { DictationPeriodSettings().isEnabled = $0 }
                     )
-                }
+                )
             }
 
             // While the keyboard records by itself (iOS 26 and later): one 3-way choice for live
             // words instead of two interacting switches.
             if #available(iOS 26.0, *) {
+                let showsInBar = translatesDictation && liveMode == .typeIntoField
                 SettingsCard {
-                    SettingsAdaptiveRow(
-                        title: String(localized: "Live words"),
-                        detail: liveMode.detail
-                    ) {
-                        SettingsSegments(
-                            items: LiveDictationMode.allCases,
-                            selected: liveMode,
-                            label: \.label,
-                            onSelect: { mode in
-                                mode.write()
-                                revision += 1
-                            }
-                        )
+                    VStack(alignment: .leading, spacing: 4) {
+                        SettingsAdaptiveRow(
+                            title: String(localized: "Live words"),
+                            detail: translatesDictation ? nil : liveMode.detail
+                        ) {
+                            SettingsSegments(
+                                items: LiveDictationMode.allCases,
+                                selected: showsInBar ? .preview : liveMode,
+                                label: \.label,
+                                disabledItems: translatesDictation ? [.typeIntoField] : [],
+                                onSelect: { mode in
+                                    mode.write()
+                                    revision += 1
+                                }
+                            )
+                        }
+                        if translatesDictation {
+                            Text("Into field is off while Translate what I say is on.")
+                                .font(.footnote)
+                                .foregroundStyle(HexTheme.textMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
@@ -221,6 +243,7 @@ struct DictationSettingsPage: View {
                 SettingsToggleRow(
                     title: String(localized: "Clean up what I say"),
                     detail: String(localized: "Drops ums, repeats and corrected words"),
+                    overrideReason: verbatimOverride,
                     isOn: toggleBinding(
                         { CleanupTaggerSettings().isEnabled },
                         { enabled in
@@ -234,7 +257,7 @@ struct DictationSettingsPage: View {
                     )
                 )
 
-                if cleanupOn {
+                if cleanupOn && verbatimOverride == nil {
                     // The model is 30 MB, so it says where its download stands and lets a
                     // cellular-only iPhone get it; English cleanup itself runs in the app.
                     CleanupV3ModelStatus(download: CleanupV3Download.shared)
@@ -275,6 +298,7 @@ struct DictationSettingsPage: View {
                     detail: keyboardParakeetFits
                         ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
                         : String(localized: "Needs an iPhone with 6 GB of memory or more"),
+                    overrideReason: keyboardSpeechOverride,
                     isOn: $keyboardParakeet
                 )
                 .disabled(!keyboardParakeetFits)
@@ -378,7 +402,7 @@ struct DictationSettingsPage: View {
             }
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: customVocabularyOn)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: showsStyleFormatting)
+        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: verbatimOverride)
         .onChange(of: keyboardParakeet) { _, enabled in
             guard enabled != KeyboardParakeetSettings().isEnabled else { return }
             KeyboardParakeetSettings().isEnabled = enabled
@@ -389,5 +413,22 @@ struct DictationSettingsPage: View {
             speechModel = SpeechModelChoice.current
             revision += 1
         }
+    }
+}
+
+@MainActor
+enum SettingsDictationRoute {
+    static var usesWarmMic: Bool {
+        let dictation = DictationController.shared
+        return dictation.warmDuration != .off && dictation.keyboardSessionEnabled
+    }
+
+    static var cohereCanUseKeyboardModel: Bool {
+        CohereNanoSettings().isEnabled
+            && CohereNanoModelStore.isKeyboardEligible()
+            && !ParakeetLoadGuard(model: "keyboardCohereNano", defaults: KeyboardBridge.sharedDefaults ?? .standard)
+                .lastLoadWasInterrupted
+            && CohereNanoSettings.resolvedLanguage() != nil
+            && CohereNanoDownload.shared.isInstalled
     }
 }
