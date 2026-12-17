@@ -235,6 +235,23 @@ final class RetroactiveRepairTests: XCTestCase {
         }
     }
 
+    func testSwipeStripChoiceIsNotRevisedAfterTapping() throws {
+        let rig = try makeRig()
+        defer { rig.cleanup() }
+
+        rig.tapKey(.shift)
+        let firstKey = try XCTUnwrap(rig.engine.layout.key(.character("i"))).frame
+        rig.engine.touchBegan(id: 1, at: CGPoint(x: firstKey.midX, y: firstKey.midY))
+        rig.engine.beginSwipe(touchID: 1)
+        rig.engine.endSwipe(typing: ["is", "its"], points: 10, decodeTime: nil)
+        let choice = try XCTUnwrap(rig.engine.suggestions.first { $0.kind == .swiped && $0.replacement == "Its" })
+        rig.engine.acceptSuggestion(choice)
+        XCTAssertEqual(rig.target.text, "Its")
+
+        rig.typeText("better ")
+        XCTAssertEqual(rig.target.text, "Its better ")
+    }
+
     // MARK: - 1. Positive Recall + 100+ Clean-Trap Safety Corpus
 
     func testPositiveAmbiguityRecallAndZeroFalsePositivesOnCleanTrapCorpus() throws {
