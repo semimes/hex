@@ -29,4 +29,15 @@ nonisolated extension KeyboardLayout {
     /// Gboard's shift, delete, 123 and return, in letter pitches (less one gap): with row 3's
     /// seven letters between shift and delete, the row is ten pitches, as rows 1 and 2.
     static let gboardModifierPitches: CGFloat = 1.5
+
+    static func gboardSymbolRows(for layer: KeyboardLayer, question: String, apostrophe: String) -> [[String]] {
+        if layer == .numbers {
+            return [numberRowDigits,
+                    ["@", "#", "$", "%", "&", "-", "+", "(", ")", "/"],
+                    ["*", "\"", apostrophe, ":", ";", "!", question == ";" ? "·" : question]]
+        }
+        return [["~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆"],
+                ["£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\"],
+                ["©", "®", "™", "<", ">", "[", "]", "_"]]
+    }
 }

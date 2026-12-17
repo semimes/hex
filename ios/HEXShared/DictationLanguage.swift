@@ -117,12 +117,12 @@ nonisolated struct LanguageSettings {
 
     /// Settings › Keyboard › Languages: the full keyboard's languages in order, the space bar
     /// switching between them; empty is Automatic (the dictation language's layout). Until
-    /// it is first written, the one layout chosen before (`settings.keyboardLayout`).
+    /// it is first written, the legacy layout if set, otherwise English and Romanian.
     var keyboardLanguages: [KeyboardLanguage] {
         get {
             let stored = defaults?.stringArray(forKey: Key.keyboardLanguages)
                 ?? defaults?.string(forKey: Key.keyboardLayout).map { [$0] }
-                ?? []
+                ?? [KeyboardLanguage.english.rawValue, KeyboardLanguage.romanian.rawValue]
             var seen = Set<KeyboardLanguage>()
             let koreanEnabled = KoreanKeyboardExperiment.isEnabled(in: defaults)
             return stored.compactMap(KeyboardLanguage.init(rawValue:))

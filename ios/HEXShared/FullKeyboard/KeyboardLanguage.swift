@@ -1063,16 +1063,20 @@ nonisolated struct KeyboardLanguageList: Equatable, Sendable {
     }
 
     /// Bilingual autocorrect's second language while `current` types: the first other chosen
-    /// language with Latin letters, another dictionary than `current`'s (French and
-    /// Canadian French are one), and, like `current`, a dictionary on this iPhone
-    /// (`available` is `UITextChecker.availableLanguages`). Nil for Cyrillic, or with one
-    /// language: a layout without a dictionary (Serbian) would otherwise see every word as a
-    /// typo of the other language.
+    /// language with Latin letters and words from a different language.
+    @MainActor
     func partner(available: [String]) -> KeyboardLanguage? {
-        guard current.isLatin, current.spellCheckLanguage(available: available) != nil else { return nil }
+        guard current.supportsBilingualAutocorrect(available: available) else { return nil }
         return languages.first {
-            $0.isLatin && $0.baseLanguage != current.baseLanguage
-                && $0.spellCheckLanguage(available: available) != nil
+            $0.baseLanguage != current.baseLanguage && $0.supportsBilingualAutocorrect(available: available)
         }
+    }
+}
+
+extension KeyboardLanguage {
+    @MainActor
+    func supportsBilingualAutocorrect(available: [String]) -> Bool {
+        isLatin && (spellCheckLanguage(available: available) != nil
+            || (self == .romanian && TypingDecoderModel.bundled(rawValue) != nil))
     }
 }

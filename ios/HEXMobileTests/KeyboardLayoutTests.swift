@@ -2685,6 +2685,7 @@ final class KeyboardLayoutTests: XCTestCase {
     /// Bilingual autocorrect pairs the current language with the first other Latin-script one
     /// that has a dictionary: none for Russian, nor for Serbian (no iOS dictionary), nor
     /// between two French layouts (one dictionary).
+    @MainActor
     func testBilingualAutocorrectPairsTwoLatinLanguagesWithDictionaries() {
         let available = ["en_US", "fr_FR", "fr_CA", "ru_RU", "de_DE"]
         func partner(_ chosen: [KeyboardLanguage], _ current: KeyboardLanguage, _ dictionaries: [String]? = nil) -> KeyboardLanguage? {
@@ -2692,6 +2693,8 @@ final class KeyboardLayoutTests: XCTestCase {
         }
         XCTAssertEqual(partner([.english, .french, .russian], .french), .english)
         XCTAssertEqual(partner([.english, .french, .russian], .english), .french)
+        XCTAssertEqual(partner([.english, .romanian], .english, ["en_US"]), .romanian)
+        XCTAssertEqual(partner([.english, .romanian], .romanian, ["en_US"]), .english)
         XCTAssertNil(partner([.english, .french, .russian], .russian))
         XCTAssertEqual(partner([.russian, .german, .english], .english), .german, "the first other Latin one")
         XCTAssertNil(partner([.french, .frenchCanadian], .frenchCanadian), "one language, two layouts")
@@ -2917,7 +2920,7 @@ final class KeyboardLayoutTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = LanguageSettings(defaults: defaults)
-        XCTAssertEqual(settings.keyboardLanguages, [], "Automatic")
+        XCTAssertEqual(settings.keyboardLanguages, [.english, .romanian], "the default bilingual pair")
         defaults.set("fr-CA", forKey: "settings.keyboardLayout")
         XCTAssertEqual(settings.keyboardLanguages, [.frenchCanadian])
         settings.keyboardLanguages = [.english, .french, .english]

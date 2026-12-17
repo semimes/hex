@@ -773,7 +773,6 @@ final class FullKeyboardView: UIView {
         hexKey.cornerRadius = layout.metrics.cornerRadius
         if let hex = layout.key(.hex) {
             hexKey.inStrip = hex.row < 0
-            hexKey.inSpace = hex.row == 3 && layout.hexPlacement == .inSpace
             // Bounds and centre: the key may be mid-scale as the recording bar comes and goes.
             let hit = hex.hitFrame.offsetBy(dx: 0, dy: lift)
             hexKey.bounds = CGRect(origin: .zero, size: hit.size)

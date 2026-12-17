@@ -395,6 +395,31 @@ final class FullKeyboardEngineTests: XCTestCase {
     /// Settings › Labs › Comma and period keys: the flag rebuilds the layout with a comma
     /// just left of the space bar and a period just right of it, which type themselves (shift
     /// leaves them as they are), and only on an iPhone's letters page in a text field.
+    func testHoldingAGboardHintTypesItsSymbolAndKeepsRomanianAccents() throws {
+        engine.shape.gboard = true
+        engine.language = .romanian
+        let letter = KeyKind.character("a")
+        down(1, letter)
+        XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 1))
+        let menu = try XCTUnwrap(engine.activeAccentMenu)
+        XCTAssertEqual(menu.selectedOption, "@")
+        let accent = try XCTUnwrap(menu.options.firstIndex(of: "ă"))
+        up(1, letter)
+        XCTAssertEqual(target.text, "@")
+        down(2, letter)
+        XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 2))
+        let cell = menu.cellFrames[accent]
+        let accentPoint = CGPoint(x: cell.midX, y: cell.midY)
+        engine.touchMoved(id: 2, to: accentPoint)
+        engine.touchEnded(id: 2, at: accentPoint)
+        XCTAssertEqual(target.text, "@ă")
+        engine.showsNumberRow = true
+        down(3, .character("q"))
+        XCTAssertFalse(engine.openAccentMenuIfEligible(forTouch: 3))
+        up(3, .character("q"))
+        XCTAssertEqual(target.text, "@ăq")
+    }
+
     func testCommaAndPeriodKeysTypeByTheSpaceBar() throws {
         engine.width = 402
         XCTAssertFalse(engine.layout.commaPeriodKeys)

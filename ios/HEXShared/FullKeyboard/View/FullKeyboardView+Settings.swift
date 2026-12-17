@@ -10,8 +10,7 @@ extension FullKeyboardView {
     /// end), kept in `HexKeyPlacement.current` too for typing logs.
     func syncHexPlacement() {
         let settings = FullKeyboardSettings()
-        // Compact keyboard has no strip: the Hex key goes into the space bar.
-        let placement: HexKeyPlacement = settings.compactKeyboardActive ? .inSpace : hexPlacementOverride ?? settings.hexKeyPlacement
+        let placement = hexPlacementOverride ?? settings.hexKeyPlacement
         HexKeyPlacement.current = placement
         guard engine.hexPlacement != placement else { return }
         plane.cancelAllTouches()

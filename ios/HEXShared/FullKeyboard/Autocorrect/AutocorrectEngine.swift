@@ -54,9 +54,7 @@ final class AutocorrectEngine {
     var isEnabled = true
     /// The keyboard layout's language: its dictionary, and whether English fixes apply.
     private(set) var language: KeyboardLanguage = .english
-    /// False when the iPhone has no spelling dictionary for `language`: then nothing is
-    /// suggested or corrected but your own text replacements, rather than "correcting"
-    /// the language into another.
+    /// Whether iOS has a spelling dictionary for this language.
     private(set) var hasDictionary = true
     /// Bilingual autocorrect: the other Latin-script language in Settings › Keyboard ›
     /// Languages, with its own dictionary (and Spatial autocorrect's model) on these keys, so
@@ -391,9 +389,8 @@ final class AutocorrectEngine {
         decoderCache = nil
         let code = language.spellCheckLanguage(available: available)
         hasDictionary = code != nil
-        if let code {
-            checker.useLanguage(code)
-        } else {
+        if let code { checker.useLanguage(code) } else {
+            (checker as? SystemTextChecker)?.setSystemLanguage(nil)
             partner = nil
         }
         suppressedInSession.removeAll()
@@ -409,17 +406,14 @@ final class AutocorrectEngine {
         partner?.layoutLetters = letters
     }
 
-    /// Bilingual autocorrect's second language (`KeyboardLanguageList.partner`), or nil. It
-    /// shares your words (`learnedWords`, text replacements, Learn how I type) and types on
-    /// this engine's keys, except with Learn each language separately: then it keeps its own
-    /// language's words. None without a dictionary for either language. `checker` is for
-    /// tests.
+    /// A partner shares these keys and learned words unless learning is per language.
     func setPartner(
         _ other: KeyboardLanguage?,
         available: [String] = UITextChecker.availableLanguages,
         checker: TextChecking? = nil
     ) {
-        guard let other, other != language, hasDictionary, other.spellCheckLanguage(available: available) != nil else {
+        guard let other, other != language, language.supportsBilingualAutocorrect(available: available),
+              other.supportsBilingualAutocorrect(available: available) else {
             partner = nil
             return
         }
@@ -860,9 +854,7 @@ final class AutocorrectEngine {
         lastFixLanguage = nil
         lastFixNeuralDiagnostic = nil
         guard field.takesWords, autocorrectionType != .no else { return nil }
-        // Your own text replacement comes first, as on Apple's keyboard: before the chat
-        // shorthand Hex leaves alone ("brb"), with Autocorrect off or no dictionary, and
-        // however often you kept the shortcut.
+        // Text replacements win even without a dictionary or autocorrect.
         if let replaced = textReplacement(before: beforeInput) ?? pronounCapital(before: beforeInput) { return (replaced.typed, replaced.replacement) }
         guard let token = Self.currentToken(in: beforeInput) else { return nil }
         self.beforeInput = beforeInput
@@ -875,6 +867,12 @@ final class AutocorrectEngine {
               !learning.rejected.contains(lower),
               !learnedWords.contains(lower) else { return nil }
         guard isEnabled, hasWords, !Self.shorthandAllowlist.contains(lower) else { return nil }
+        if let beforeInput, let fix = romanianCliticFix(before: beforeInput, token: token),
+           !suppressedInSession.contains(fix.original.lowercased()),
+           !learning.rejected.contains(fix.original.lowercased()) {
+            lastFixLanguage = .romanian
+            return fix
+        }
         guard let fix = cautiousReplacement(for: token) else { return nil }
         return (token, fix)
     }

@@ -122,7 +122,7 @@ nonisolated struct HexOwnWords: Sendable {
 
     let language: String
     let model: TypingDecoderModel
-    let list: HexWordList
+    let list: HexWordList?
     /// `<code>.capitals`, when the keyboard ships one: names and other words the books write with
     /// a capital, with how often they do (50–100).
     var capitals: HexWordList?
@@ -137,7 +137,7 @@ nonisolated struct HexOwnWords: Sendable {
         if lower.contains("\u{2019}") { lower = lower.replacingOccurrences(of: "\u{2019}", with: "'") }
         let share = capitals?.value(of: lower)
         if typedLower, lower.count >= 2, let share, share >= Self.nameShare { return false }
-        return model.index(of: lower) != nil || list.contains(lower) || share != nil
+        return model.index(of: lower) != nil || list?.contains(lower) == true || share != nil
     }
 
     /// Whether `word`, typed all lowercase, is one the books capitalise only part of the time
@@ -155,9 +155,9 @@ extension AutocorrectEngine {
     func useOwnWords(_ model: TypingDecoderModel?) {
         guard let system = checker as? SystemTextChecker else { return }
         system.ownWords = model.flatMap { model in
-            HexWordList.bundled(model.language).map {
-                HexOwnWords(language: model.language, model: model, list: $0, capitals: HexWordList.bundled(model.language, "capitals"))
-            }
+            let list = HexWordList.bundled(model.language)
+            guard list != nil || model.language == KeyboardLanguage.romanian.rawValue else { return nil }
+            return HexOwnWords(language: model.language, model: model, list: list, capitals: HexWordList.bundled(model.language, "capitals"))
         }
     }
 
