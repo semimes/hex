@@ -911,9 +911,13 @@ final class AutocorrectEngine {
         let lean = languageLean(partner, token: token)
         if usesBilingualTapRanking(with: partner), decoderTaps?.count == token.count,
            knowsForBilingualTap(token) || partner.knowsForBilingualTap(token) {
+            if let own = ownReplacement(for: token), Self.isSpellingForm(own, of: token) {
+                lastFixLanguage = language
+                return own
+            }
             let fix = bilingualContextualFix(for: token, partner: partner, lean: lean)
             lastFixLanguage = fix?.engine.language
-            if recordsNeuralDiagnostic { lastFixNeuralDiagnostic = fix?.decision.neuralDiagnostic }
+            lastFixNeuralDiagnostic = recordsNeuralDiagnostic ? fix?.decision.neuralDiagnostic : nil
             return fix?.replacement
         }
         // One-letter words are left to the keyboard's own language: `UITextChecker` takes

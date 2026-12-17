@@ -31,6 +31,13 @@ extension AutocorrectEngine {
         knowsAsTyped(token) || decoder?.model.index(of: token.lowercased()) != nil
     }
 
+    static func isSpellingForm(_ replacement: String, of token: String) -> Bool {
+        func letters(_ text: String) -> String {
+            TypingDecoder.withoutAccents(text.lowercased()).filter { $0 != "'" && $0 != "’" }
+        }
+        return replacement != token && letters(replacement) == letters(token)
+    }
+
     func partnerSuggestionSearch(token: String, before: String?, partner: AutocorrectEngine?) -> SuggestionSearch? {
         guard let partner else { return nil }
         var search = partner.suggestionSearch(token: token, before: before, predictionModel: partner.decoder?.model)

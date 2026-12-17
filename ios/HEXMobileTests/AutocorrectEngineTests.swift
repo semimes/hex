@@ -2176,6 +2176,39 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertNil(try fix("qzxjvkq", taps: "qzxjvkq"))
     }
 
+    func testBilingualTapPreservesCapitalizationAndContractionsOnSpace() throws {
+        let available = ["en_US", "ro_RO"]
+        let autocorrect = stubbed {
+            $0.valid = ["i", "shes", "think"]
+            $0.capitalised = ["Monday"]
+        }
+        let romanian = StubChecker()
+        romanian.valid = ["bine"]
+        autocorrect.setLanguage(.english, available: available)
+        autocorrect.setPartner(.romanian, available: available, checker: romanian)
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("en")))
+        partner.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("ro")))
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        autocorrect.decoderKeys = keys
+        XCTAssertTrue(autocorrect.usesBilingualTapRanking(with: partner))
+
+        func correction(_ token: String) throws -> String? {
+            XCTAssertTrue(autocorrect.knowsForBilingualTap(token))
+            autocorrect.decoderTaps = try token.map { try XCTUnwrap(keys.centres[$0]) }
+            return fix(autocorrect, before: "I think \(token)")
+        }
+
+        XCTAssertEqual(try correction("i"), "I")
+        XCTAssertEqual(try correction("shes"), "she's")
+        XCTAssertEqual(try correction("monday"), "Monday")
+        XCTAssertNil(try correction("think"))
+        autocorrect.addsCapitals = false
+        XCTAssertNil(try correction("i"))
+        XCTAssertNil(try correction("monday"))
+        XCTAssertEqual(try correction("shes"), "she's")
+    }
+
     func testBilingualTapCorrectionResetsSentenceLeanInEitherDirection() throws {
         let available = ["en_US", "ro_RO"]
         let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
