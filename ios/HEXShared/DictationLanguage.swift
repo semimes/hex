@@ -197,7 +197,7 @@ nonisolated struct LanguageSettings {
         guard chosen.count > 1 else { return nil }
         let koreanEnabled = KoreanKeyboardExperiment.isEnabled(in: defaults)
         if !dictationFollowsKeyboard {
-            if osMajorVersion >= 26 { return nil }
+            if osMajorVersion >= 26 || defaults?.stringArray(forKey: Key.keyboardLanguages) == nil { return nil }
             if let own = automaticDictationLanguage ?? preferred.first,
                KeyboardLanguage.matching(own, koreanEnabled: koreanEnabled) == nil {
                 return nil

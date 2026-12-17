@@ -2840,6 +2840,20 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(settings.keyboardDictationLanguage(preferred: ["he-IL"]), "en-US", "Switch dictation too")
     }
 
+    func testImplicitBilingualTypingDoesNotRedirectAutomaticDictationOnIOS18() {
+        let suite = "KeyboardLayoutTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = LanguageSettings(defaults: defaults)
+        settings.supportedDictationLanguages = ["en-US", "fr-FR"]
+        settings.automaticDictationLanguage = "fr-FR"
+        XCTAssertEqual(settings.keyboardLanguages, [.english, .romanian])
+        XCTAssertNil(settings.keyboardDictationLanguage(preferred: ["fr-FR"], osMajorVersion: 18))
+        XCTAssertEqual(settings.effectiveDictationLanguage, "fr-FR")
+        settings.dictationFollowsKeyboard = true
+        XCTAssertEqual(settings.keyboardDictationLanguage(preferred: ["fr-FR"], region: "US", osMajorVersion: 18), "en-US")
+    }
+
     /// Settings › Keyboard › Languages offers the iPhone's own keyboards first, then its
     /// languages; Switch dictation too dictates in the iPhone's region where it has one.
     func testLanguagesOfferTheIPhonesKeyboardsAndDictateInItsRegion() {
