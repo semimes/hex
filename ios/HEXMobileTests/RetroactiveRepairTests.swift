@@ -199,6 +199,24 @@ final class RetroactiveRepairTests: XCTestCase {
         XCTAssertNil(autocorrect.revision(of: "Cant", before: "Cant", next: "wait", field: .text, autocorrectionType: .default))
     }
 
+    func testEnglishPartnerDoesNotTreatSharedWordsAsEnglishWithoutAPrimaryModel() throws {
+        let rig = try makeRig(language: .german, checker: WordListChecker(["im", "land"]))
+        defer { rig.cleanup() }
+        let autocorrect = rig.engine.autocorrect
+        rig.engine.letterOdds = nil
+        autocorrect.contextModel = nil
+        autocorrect.decoder = nil
+        autocorrect.setPartner(.english, available: ["de_DE", "en_US"], checker: WordListChecker(["land", "here"]))
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertEqual(partner.contextModel?.language, "en")
+
+        for (typed, expected) in [("Im Land ", "Im Land "), ("Im here ", "I'm here ")] {
+            rig.reset()
+            rig.typeText(typed)
+            XCTAssertEqual(Self.plain(rig.target.text), expected)
+        }
+    }
+
     func testSwipedFirstWordCanReviseAfterTappingWithNoNeuralModel() throws {
         let rig = try makeRig()
         defer { rig.cleanup() }

@@ -1035,7 +1035,8 @@ final class AutocorrectEngine {
                 lean += 1
             } else if mine && !theirs {
                 lean -= 1
-            } else if mine, word.count >= commonFrom {
+            } else if mine, word.count >= commonFrom,
+                      (contextModel ?? decoder?.model)?.language == language.rawValue {
                 let myCommon = isCommon(String(word))
                 let theirCommon = partner.isCommon(String(word), useContextModel: usePartnerContextModel)
                 if myCommon != theirCommon { lean += myCommon ? -1 : 1 }
