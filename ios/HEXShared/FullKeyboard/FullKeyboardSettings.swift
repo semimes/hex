@@ -565,8 +565,8 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.romanianSpatialAutocorrect) }
     }
 
-    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,
-    /// and the Hex key inside the space bar (`KeyboardMetrics.compacted`). Off by default.
+    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip or number row
+    /// (`KeyboardMetrics.compacted`). Off by default.
     var compactKeyboard: Bool {
         get { defaults?.bool(forKey: Key.compactKeyboard) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboard) }

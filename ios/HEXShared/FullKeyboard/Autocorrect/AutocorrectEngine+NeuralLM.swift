@@ -9,8 +9,24 @@ extension AutocorrectEngine {
     /// The model's odds for the word `token` ending `before`, when they are ready for exactly
     /// the text before it and the field is one it may read. Nil decides as without the model.
     func neuralSnapshot(before: String?, token: String) -> TypingLMSnapshot? {
-        guard typingLMReadsField, let typingLM, let before, before.hasSuffix(token) else { return nil }
-        return typingLM.snapshot(leftContext: String(before.dropLast(token.count)))
+        guard let before, before.hasSuffix(token) else { return nil }
+        return boundaryNeuralSnapshot(after: String(before.dropLast(token.count)))
+    }
+
+    private func boundaryNeuralSnapshot(after leftContext: String) -> TypingLMSnapshot? {
+        if language == .english, gboardModelsReadField,
+           let ready = gboardEnglishLM?.snapshot(leftContext: leftContext) { return ready }
+        return typingLMReadsField ? typingLM?.snapshot(leftContext: leftContext) : nil
+    }
+
+    func bilingualNeuralNextWords(after leftContext: String, previous: String?, model: TypingDecoderModel?) -> [String] {
+        if language == .romanian, gboardModelsReadField, gboardEnglishLM != nil,
+           let partner = workingPartner, usesBilingualTapRanking(with: partner),
+           Double(languageLean(partner, before: leftContext)) + gboardLanguageLean(partner, before: leftContext) > 0 {
+            let words = partner.neuralNextWords(after: leftContext, previous: previous)
+            if !words.isEmpty { return words }
+        }
+        return neuralNextWords(after: leftContext, previous: previous, model: model)
     }
 
     /// The neural model's next words after `leftContext`, when it may be read there: whole
@@ -25,8 +41,7 @@ extension AutocorrectEngine {
     func neuralNextWords(
         after leftContext: String, previous: String?, model: TypingDecoderModel? = nil, limit: Int = 3
     ) -> [String] {
-        guard typingLMReadsField, limit > 0, let typingLM,
-              let snapshot = typingLM.snapshot(leftContext: leftContext),
+        guard limit > 0, let snapshot = boundaryNeuralSnapshot(after: leftContext),
               let model = model ?? contextModel ?? decoder?.model,
               model.language == language.rawValue else { return [] }
         var out: [String] = []

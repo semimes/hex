@@ -860,7 +860,7 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(view.engine.autocorrect.language, .spanish)
         XCTAssertEqual(view.engine.partnerLanguage, .english)
         XCTAssertEqual(row2(), ["a", "s", "d", "f", "g", "h", "j", "k", "l"], "no ñ key beside English")
-        XCTAssertEqual(Set(heldN() ?? []), ["n", "ñ", "ń", "ņ", "ň"], "ñ on a held n, as English's")
+        XCTAssertEqual(Set(heldN() ?? []), ["n", "ñ", "ń", "ņ", "ň", "?"], "English's accents and the Gboard hint")
         XCTAssertEqual(settings.keyboardDictationLanguage(), "es-ES")
         view.switchLanguage(by: 1)
         XCTAssertEqual(view.engine.language, .english, "and back")

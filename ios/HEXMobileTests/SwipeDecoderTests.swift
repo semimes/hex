@@ -27,6 +27,24 @@ final class SwipeDecoderTests: XCTestCase {
         decoder.decode(SwipePath.through(word, keys: keys, offset: offset), keys: keys, previous: previous).map(\.text)
     }
 
+    func testBoundedPrefilterMatchesStableSorting() {
+        let scores = (0..<479).map { Double(($0 * 53) % 31) }
+        let sorted = scores.indices.sorted { scores[$0] < scores[$1] }
+        for limit in [-1, 0, 1, 17, 239, 478, 479, 500] {
+            var visited = 0
+            let result = SwipeDecoder.selectPrefilterIndices(count: scores.count, limit: limit) {
+                visited += 1
+                return scores[$0]
+            }
+            XCTAssertEqual(result, Array(sorted.prefix(max(0, limit))))
+            XCTAssertEqual(visited, limit > 0 ? scores.count : 0)
+        }
+        XCTAssertTrue(SwipeDecoder.selectPrefilterIndices(count: 0, limit: 3) { _ in
+            XCTFail("An empty pool should not be scored")
+            return 0
+        }.isEmpty)
+    }
+
     func testCleanSwipesReadAsTheirWords() throws {
         let (en, keys) = try decoder(.english)
         for word in ["hello", "the", "keyboard", "world", "typing", "people", "because", "quick", "with", "you", "and"] {

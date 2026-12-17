@@ -10,9 +10,6 @@ final class HexKeyControl: UIControl {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
     /// Sits in the suggestion strip instead of the bottom row (prototype).
     var inStrip = false { didSet { if inStrip != oldValue { setNeedsDisplay() } } }
-    /// Sits in the space bar's trailing end (Compact keyboard): the space bar draws the keycap
-    /// under both, so only the mark, and a pressed shade, are drawn here.
-    var inSpace = false { didSet { if inSpace != oldValue { setNeedsDisplay() } } }
     var isWarm = false { didSet { if isWarm != oldValue { setNeedsDisplay(); updateAccessibility() } } }
     /// A tap opens Hex to record there (before iOS 26, where the keyboard can't dictate itself).
     var opensHexToDictate = false { didSet { if opensHexToDictate != oldValue { updateAccessibility() } } }
@@ -164,12 +161,7 @@ final class HexKeyControl: UIControl {
         // where the line leaves less room), and so does its pressed chip.
         let markMidY = inStrip ? (markCenterY ?? cap.midY) : cap.midY
         let room = inStrip ? 2 * min(markMidY - cap.minY, cap.maxY - markMidY) : cap.height
-        if inSpace {
-            if isHighlighted {
-                palette.keyPressedFill.setFill()
-                UIBezierPath(roundedRect: cap.insetBy(dx: 2, dy: 2), cornerRadius: max(0, cornerRadius - 2)).fill()
-            }
-        } else if !inStrip {
+        if !inStrip {
             context.fillKeycap(
                 cap,
                 fill: isHighlighted ? palette.keyPressedFill : palette.keyFill,
@@ -183,7 +175,7 @@ final class HexKeyControl: UIControl {
             let chip = CGRect(x: cap.minX, y: markMidY - room / 2, width: cap.width, height: room)
             UIBezierPath(roundedRect: chip, cornerRadius: room / 2).fill()
         }
-        let markSize = inSpace ? min(18, room * 0.45) : Self.markSize(inStrip: inStrip, room: room)
+        let markSize = Self.markSize(inStrip: inStrip, room: room)
         let markRect = CGRect(x: cap.midX - markSize / 2, y: markMidY - markSize / 2, width: markSize, height: markSize)
         if isWarm {
             HexMarkPath.draw(in: context, rect: markRect, color: ink, coreColor: palette.warmCore)
@@ -197,7 +189,7 @@ final class HexKeyControl: UIControl {
     }
 
     /// The mark's colour: a key's label on its keycap, the glass's ink in the strip.
-    private var ink: UIColor { inStrip ? palette.textBase : inSpace ? palette.keyTextMuted : palette.keyText }
+    private var ink: UIColor { inStrip ? palette.textBase : palette.keyText }
 
     /// "EN" in a small capsule at the keycap's top trailing corner, over the mark's edge.
     private func drawTranslationBadge(_ code: String, keycap cap: CGRect, mark: CGRect) {

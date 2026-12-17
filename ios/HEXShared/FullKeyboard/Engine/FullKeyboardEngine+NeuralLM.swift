@@ -69,6 +69,7 @@ extension FullKeyboardEngine {
     /// Hands the model the boundary the cursor is at (`before`: the text before it as the
     /// strip reads it), or drops what it held where it may not read.
     func syncTypingLM(before: String?) {
+        syncGboardModels(before: before)
         guard let model = autocorrect.typingLM else {
             if autocorrect.typingLMReadsField { autocorrect.typingLMReadsField = false }
             neuralTyping.observedModel?.setBoundaryObserver(nil)
@@ -105,6 +106,34 @@ extension FullKeyboardEngine {
         }
         neuralTyping.debounce = work
         DispatchQueue.main.asyncAfter(deadline: .now() + NeuralRepairPolicy.debounce, execute: work)
+    }
+
+    private func syncGboardModels(before: String?) {
+        let english = autocorrect.gboardEnglishLM
+        let partner = autocorrect.workingPartner
+        let activeEnglish = autocorrect.language == .english || partner?.language == .english
+        let langID = partner.map { autocorrect.usesBilingualTapRanking(with: $0) } == true ? autocorrect.gboardLanguageID : nil
+        let reads = (english != nil && activeEnglish || langID != nil) && allowsTypingLM && target.autocorrectionType != .no
+        autocorrect.gboardModelsReadField = reads
+        guard reads else {
+            english?.clear()
+            autocorrect.gboardLanguageID?.clear()
+            return
+        }
+        guard let left = typingLMLeftContext(before: before ?? "") else { return }
+        let key = TypingLMContext.key(left)
+        let refresh: @Sendable () -> Void = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.autocorrect.gboardModelsReadField, self.allowsTypingLM,
+                      self.target.autocorrectionType != .no, !self.isSwiping, self.swipedWord == nil,
+                      let before = self.stripBefore, let left = self.typingLMLeftContext(before: before),
+                      TypingLMContext.key(left) == key else { return }
+                self.refreshSuggestions(neuralReady: true)
+            }
+        }
+        if activeEnglish { english?.prefetch(leftContext: left) { _ in refresh() } }
+        if let langID { langID.prefetch(before: left, completion: refresh) }
+        else { autocorrect.gboardLanguageID?.clear() }
     }
 
     /// The text a word typed after it is read against: what is on the cursor's line before

@@ -158,11 +158,15 @@ final class KeyboardKeyPlaneView: UIView {
                     continue
                 }
                 drawCharacterLabel(key, in: labelFrame, isLandscape: isLandscape, labelScale: labelScale)
+                if let hint = key.hint {
+                    let size = 8.5 * labelScale
+                    drawText(hint, in: CGRect(x: labelFrame.maxX - 2 * size, y: labelFrame.minY, width: 2 * size, height: 1.5 * size),
+                             font: .systemFont(ofSize: size), color: palette.keyText.withAlphaComponent(0.55))
+                }
             case .space:
                 // Apple's space bar unshades as it becomes the trackpad.
                 let fill = pressed.contains(.space) && !hideGlyphs ? palette.spaceHeldFill : palette.keyFill
-                // With the Hex key inside it (Compact keyboard), one keycap under both.
-                context.fillKeycap(pixelAligned(layout.spaceKeycap(for: key)), fill: fill, shadow: palette.keyShadow, radius: radius)
+                context.fillKeycap(frame, fill: fill, shadow: palette.keyShadow, radius: radius)
                 guard showGlyphs(), let spaceText = spaceBilingualLabel ?? spaceLabel else { continue }
                 drawText(
                     spaceText,
