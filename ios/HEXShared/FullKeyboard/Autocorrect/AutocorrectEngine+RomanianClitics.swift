@@ -33,15 +33,7 @@ extension AutocorrectEngine {
         }
         guard Self.romanianClitics[normalized]?.contains(token.lowercased()) == true else { return nil }
         if normalized == "i", token.lowercased() == "am" {
-            let context = String(left.dropLast(head.count))
-            if let partner, language.usesEnglishFixes || partner.language.usesEnglishFixes {
-                let lean = languageLean(partner, before: context)
-                if language == .romanian {
-                    guard lean < 0 || (lean == 0 && head != "I") else { return nil }
-                } else {
-                    guard lean > 0 else { return nil }
-                }
-            }
+            guard language == .romanian, partner?.language.usesEnglishFixes != true else { return nil }
         }
         let original = head + " " + token
         return (original, Self.matchCase(of: original, onto: normalized + "-" + token.lowercased()))
