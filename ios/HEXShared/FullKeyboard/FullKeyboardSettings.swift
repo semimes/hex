@@ -144,6 +144,7 @@ struct FullKeyboardSettings {
         static let trackpadHaptics = "experiments.trackpadHaptics"
         static let adaptiveTouchHitTest = "experiments.adaptiveTouchHitTest"
         static let coreHapticsKeyTicks = "experiments.coreHapticsKeyTicks"
+        static let coreHapticsKeyTicksMigration = "migrations.steadierKeyHapticsOn.v1"
         static let hideWordSuggestions = "experiments.hideWordSuggestions"
         static let hexKeyOnLeft = "settings.keyboardHexKeyLeft"
         static let numberRow = "settings.keyboardNumberRow"
@@ -407,6 +408,12 @@ struct FullKeyboardSettings {
     var coreHapticsKeyTicks: Bool {
         get { defaults?.object(forKey: Key.coreHapticsKeyTicks) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.coreHapticsKeyTicks) }
+    }
+
+    func enableSteadierKeyHapticsOnce() {
+        guard let defaults, !defaults.bool(forKey: Key.coreHapticsKeyTicksMigration) else { return }
+        if !coreHapticsKeyTicks { coreHapticsKeyTicks = true }
+        defaults.set(true, forKey: Key.coreHapticsKeyTicksMigration)
     }
 
     /// Settings › Labs › Hide word suggestions: the strip above the keys stops suggesting
