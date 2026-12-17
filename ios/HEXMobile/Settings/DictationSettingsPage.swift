@@ -29,6 +29,11 @@ enum LiveDictationMode: String, CaseIterable {
         return .off
     }
 
+    func select(translating: Bool, settings: LiveDictationSettings = LiveDictationSettings()) {
+        if self == .preview && translating && settings.typesIntoField { return }
+        write(to: settings)
+    }
+
     func write(to settings: LiveDictationSettings = LiveDictationSettings()) {
         switch self {
         case .off:
@@ -222,8 +227,7 @@ struct DictationSettingsPage: View {
                                 label: \.label,
                                 disabledItems: translatesDictation ? [.typeIntoField] : [],
                                 onSelect: { mode in
-                                    guard mode != effectiveLiveMode else { return }
-                                    mode.write()
+                                    mode.select(translating: translatesDictation)
                                     revision += 1
                                 }
                             )

@@ -59,6 +59,20 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(LiveDictationMode.read(from: settings), .typeIntoField)
     }
 
+    func testForcedPreviewPreservesIntoFieldAndReselectingIntoFieldNormalizesLegacyFlags() {
+        let settings = LiveDictationSettings(defaults: defaults)
+        settings.showsPreview = true
+        settings.typesIntoField = true
+
+        LiveDictationMode.preview.select(translating: true, settings: settings)
+        XCTAssertTrue(settings.showsPreview)
+        XCTAssertTrue(settings.typesIntoField)
+
+        LiveDictationMode.typeIntoField.select(translating: false, settings: settings)
+        XCTAssertFalse(settings.showsPreview)
+        XCTAssertTrue(settings.typesIntoField)
+    }
+
     // MARK: - Labs › Smart context autocorrect
 
     @MainActor
