@@ -248,7 +248,7 @@ final class AutocorrectEngineTests: XCTestCase {
     /// Types `text` at the keys' centres into a new field, with the typing model's word pairs,
     /// and returns the field's text.
     private func typedWithContext(
-        _ text: String, learning: TypingLearning? = nil, then: ((FullKeyboardEngine) -> Void)? = nil
+        _ text: String, corrections: [TypingJournalCorrection] = [], then: ((FullKeyboardEngine) -> Void)? = nil
     ) throws -> String {
         let field = FixtureTextTarget()
         field.autocapitalizationType = UITextAutocapitalizationType.none
@@ -261,7 +261,16 @@ final class AutocorrectEngineTests: XCTestCase {
         keys.clock = { [unowned self] in self.now }
         keys.letterOdds = try XCTUnwrap(TypingDecoderModel.bundled("en"))
         keys.configureForField()
-        if let learning { keys.autocorrect.applyLearning(learning) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("context-journal-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        if !corrections.isEmpty {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let journal = TypingJournal(directory: directory, settings: TypingJournalSettings(defaults: defaults))
+            for fix in corrections {
+                journal.record(fix.kind, typed: fix.typed, final: fix.final, language: fix.language)
+            }
+            keys.journal = journal
+        }
         let saved = engine
         engine = keys
         defer { engine = saved }
@@ -347,15 +356,16 @@ final class AutocorrectEngineTests: XCTestCase {
             ("winter is on its way ", "winter is on its way "),
         ]
         for (typed, expected) in cases {
-            XCTAssertEqual(try typedWithContext(typed, learning: learned), expected, typed)
+            XCTAssertEqual(try typedWithContext(typed, corrections: fixes), expected, typed)
         }
         XCTAssertEqual(try typedWithContext("for its when "), "for its when ", "without your history the words around it decide alone")
 
         // An undo leans back without blocking "its" for good.
-        let undone = TypingLearning.derive(from: fixes + [TypingJournalCorrection(kind: .undone, typed: "it's", final: "its", at: 30)])
+        let fixesWithUndo = fixes + [TypingJournalCorrection(kind: .undone, typed: "it's", final: "its", at: 30)]
+        let undone = TypingLearning.derive(from: fixesWithUndo)
         XCTAssertFalse(undone.rejected.contains("its"))
         XCTAssertEqual(undone.apostropheLeans["its"] ?? 0, log(21.0 / 2), accuracy: 0.001)
-        XCTAssertEqual(try typedWithContext("its fine ", learning: undone), "it's fine ")
+        XCTAssertEqual(try typedWithContext("its fine ", corrections: fixesWithUndo), "it's fine ")
         XCTAssertEqual(learned.apostropheLean(from: "it's", to: "its"), 0, "an it's autocorrect made isn't leaned twice")
         XCTAssertEqual(learned.apostropheLean(from: "its", to: "it's"), log(21), accuracy: 0.001)
     }
