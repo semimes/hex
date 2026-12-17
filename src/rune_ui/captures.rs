@@ -641,8 +641,8 @@ pub(super) fn pane(ui: &Ui, p: Paint) -> El {
         .grow(1.0)
         .shrink()
         .px(ld::HANG)
-        .child(super::faded_body(
-            p.k,
+        .child(ld::pane_scroll(
+            p,
             "captures-scroll",
             super::lists::source_list(list),
             FADE,
@@ -752,7 +752,7 @@ pub(super) fn item(ui: &Ui, p: Paint, entry: &Listed) -> El {
     let time_el = text(time.clone())
         .key("time")
         .font(p.k.ty.small)
-        .color(p.faint())
+        .color(p.muted())
         .align(Align::End)
         .a11y_hidden();
     let time_el = if confirming {
