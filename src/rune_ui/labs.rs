@@ -243,10 +243,6 @@ pub(super) struct LabDrafts {
 pub(super) const FLASH: std::time::Duration = std::time::Duration::from_millis(1500);
 
 impl Store {
-    fn query(&self) -> String {
-        self.search.text.trim().to_lowercase()
-    }
-
     /// Starts the phrase field at `saved` when Labs opens or its lab turns on.
     pub(super) fn sync_phrase(&mut self, saved: &str) {
         self.phrase = TextEdit::new(saved.to_owned());
@@ -767,6 +763,8 @@ fn rows(ui: &Ui) -> Vec<Row> {
     // macOS's paster can bring the app a capture started in back to the front.
     if caps.os == super::platform::Os::Macos {
         rows.push(row(Feature::ReturnToApp, Some(&PANEL)));
+        // macOS's paster offers dictation audio alongside text for OpenCode Desktop.
+        rows.push(row(Feature::PasteDictationAudio, None));
         // macOS's paster types into Omnissa Horizon instead of pasting, so
         // Linux renders of macOS scenes leave it out.
         if cfg!(target_os = "macos") {
