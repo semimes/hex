@@ -436,6 +436,7 @@ final class AutocorrectEngine {
             checker: checker ?? SystemTextChecker(), learnedWords: learnsPerLanguage ? scopedWords(other) : sharedLearnedWords
         )
         engine.setLanguage(other, available: available)
+        engine.contextModel = settings.typingModel(for: other)
         engine.layoutLanguage = layoutLanguage
         engine.layoutLetters = layoutLetters
         engine.lexiconShortcuts = lexiconShortcuts
@@ -925,6 +926,10 @@ final class AutocorrectEngine {
             return ownReplacement(for: token)
         }
         let lean = languageLean(partner, token: token)
+        if let choice = partnerContextReplacement(for: token, partner: partner) {
+            lastFixLanguage = partner.language
+            return choice
+        }
         let contextualLean = Double(lean) + gboardLanguageLean(partner, before: beforeInput, token: token)
         if usesBilingualTapRanking(with: partner), decoderTaps?.count == token.count,
            knowsForBilingualTap(token) || partner.knowsForBilingualTap(token) {
@@ -1014,21 +1019,6 @@ final class AutocorrectEngine {
         token.count == 2 || (language.usesEnglishFixes && Self.unambiguousFixes[token.lowercased()] != nil)
     }
 
-    /// Bilingual autocorrect: `word`, which the partner's dictionary knew, was left as typed
-    /// at a sentence's start (no words before to tell the languages apart), and `next` now
-    /// leans this language (`languageLean`): its sure fix (`unambiguousFixes`), as "Im
-    /// going" becomes "I'm going" and "Dont do" "Don't do", while German "Im Haus" stays.
-    func bilingualRevision(of word: String, before: String, next: String) -> String? {
-        guard let partner = workingPartner, language.usesEnglishFixes, !word.contains("'"),
-              let fixed = Self.unambiguousFixes[word.lowercased()], word.count >= 2 else { return nil }
-        let lower = word.lowercased()
-        guard !suppressedInSession.contains(lower), !learning.rejected.contains(lower), !learnedWords.contains(lower),
-              partner.knowsAsTyped(word), next.count >= 2, languageLean(partner, before: next, commonFrom: 2) < 0 else { return nil }
-        let rest = before.hasSuffix(word) ? String(before.dropLast(word.count)) : before
-        guard languageLean(partner, before: rest) == 0, mayOffer(fixed, after: Self.previousWord(before, token: word)) else { return nil }
-        return withoutAddedCapitals(Self.matchCase(of: word, onto: fixed), typed: word)
-    }
-
     /// Whether `token` is a word in this language as typed: the dictionary's, one of your
     /// own (`UILexicon`, explicitly kept) or chat shorthand. A name it knows only capitalised
     /// doesn't count ("paris"), and a two-letter title-case token ("Js", "Jt") needs evidence
@@ -1060,8 +1050,8 @@ final class AutocorrectEngine {
     /// Whether this language's typing model (`contextModel`, else Spatial autocorrect's)
     /// has `word` among its commonest, about the top 2,000 (-ln P at most 10 nats: English
     /// "please" 9.25, "capable" 9.9). False without a model for the language.
-    func isCommon(_ word: String) -> Bool {
-        guard let model = contextModel ?? decoder?.model, model.language == language.rawValue,
+    func isCommon(_ word: String, useContextModel: Bool = true) -> Bool {
+        guard let model = (useContextModel ? contextModel : nil) ?? decoder?.model, model.language == language.rawValue,
               let index = model.index(of: word.lowercased()) else { return false }
         return model.unigramCost(index) <= Self.commonWordCost
     }

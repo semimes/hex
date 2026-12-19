@@ -638,7 +638,9 @@ centre; tapping one puts it in the word's place. Until anything else changes the
 text, delete takes the whole word back (with the space it added), unless Settings ›
 Labs › Delete swiped words letter by letter is on
 (`experiments.swipeDeleteLetterByLetter`, off by default), which makes delete act as
-anywhere else and take one letter at a time; space never autocorrects it. As on Apple's
+anywhere else and take one letter at a time. Space does not correct the swiped word on
+its own, but finishing a tapped word after it can revise it in context ("Its better" →
+"It’s better"). As on Apple's
 keyboard (watched on iOS 27.2), a space stays pending
 after the word: a tapped letter, digit, opening mark or symbol goes in after a space
 ("hello" then w-o-r-l-d types "hello world", "(" types "hello ("), while
@@ -838,7 +840,11 @@ a vowel never counts as the other's ("dk", "tkm" are abbreviations there); the o
 name guesses ("Zuri" for "Ziri") are never fixes; Spatial autocorrect may still read the
 taps as another word, counting the other's word as one it changes only on its valid-word
 margin; and at a sentence's start, "Im" and "Dont" are revised to "I'm" and "Don't" once
-the next word leans English (`bilingualRevision`; German "Im Haus" stays). A word kept
+the next word leans English (`bilingualRevision`; German "Im Haus" stays). When English
+is the partner, it can also revise "Its better" once "better" is finished, provided the
+words before "Its" don't lean toward the primary language. If they already lean English,
+they can decide a contraction at the first boundary ("I think its" → "I think it’s").
+This uses the bundled context model even with Spatial autocorrect off. A word kept
 because only one language knows it as typed takes the other's accents once the next word
 leans that one, as Apple's keyboard puts "nao sei" right at "sei" (TestFlight build 56,
 English and Português): "voce esta" becomes "você esta" ("voce" is an English word), only

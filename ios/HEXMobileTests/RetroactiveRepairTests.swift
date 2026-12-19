@@ -102,22 +102,27 @@ final class RetroactiveRepairTests: XCTestCase {
         }
     }
 
-    private func makeRig(smartQuotes: UITextSmartQuotesType? = .yes) throws -> Rig {
+    private func makeRig(
+        smartQuotes: UITextSmartQuotesType? = .yes,
+        language: KeyboardLanguage = .english,
+        checker: TextChecking? = nil
+    ) throws -> Rig {
         let suiteName = "RetroactiveRepairTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         let target = CountingTextTarget()
         target.autocapitalizationType = UITextAutocapitalizationType.none
         target.smartQuotesType = smartQuotes
         target.documentIdentifier = UUID()
-        let checker = SystemTextChecker()
-        checker.warmUp()
+        let checker = checker ?? SystemTextChecker()
+        (checker as? SystemTextChecker)?.warmUp()
         let store = LearnedWordsStore(defaults: defaults)
         let autocorrect = AutocorrectEngine(checker: checker, learnedWords: store)
-        let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
-        autocorrect.contextModel = model
-        autocorrect.decoder = TypingDecoder(model: model)
         autocorrect.typingLM = typingModel
         let engine = FullKeyboardEngine(suggestionExecution: .immediate, target: target, autocorrect: autocorrect)
+        engine.language = language
+        let model = try XCTUnwrap(TypingDecoderModel.bundled(language.rawValue))
+        autocorrect.contextModel = model
+        autocorrect.decoder = TypingDecoder(model: model)
         engine.width = 402
         engine.letterOdds = model
         var now: TimeInterval = 1_000
@@ -128,6 +133,145 @@ final class RetroactiveRepairTests: XCTestCase {
 
     private static func plain(_ text: String) -> String {
         SmartPunctuation.plain(text)
+    }
+
+    private final class WordListChecker: TextChecking {
+        let words: Set<String>
+
+        init(_ words: Set<String>) { self.words = words }
+
+        func isWordValid(_ word: String) -> Bool { words.contains(word.lowercased()) }
+        func guesses(for word: String) -> [String] { [] }
+        func completions(for prefix: String) -> [String] { [] }
+    }
+
+    func testEnglishPartnerRevisesUsingTheFollowingWordAtSpaceAndReturn() throws {
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["cred", "ca", "aici", "cant", "im", "wont", "better"]))
+        defer { rig.cleanup() }
+        let autocorrect = rig.engine.autocorrect
+        autocorrect.decoder = nil
+        autocorrect.setPartner(.english, available: ["ro_RO", "en_US"], checker: WordListChecker([
+            "its", "your", "were", "well", "lets", "in", "better", "welcome", "here",
+            "see", "go", "wait", "work", "name", "place", "you", "done", "i", "think",
+        ]))
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertNil(partner.decoder)
+        XCTAssertEqual(partner.contextModel?.language, "en")
+
+        for ending in [KeyKind.space, .returnKey] {
+            let delimiter = ending == .space ? " " : "\n"
+            for (typed, expected) in [
+                ("Its better", "It's better"), ("Your welcome", "You're welcome"), ("Were here", "We're here"),
+                ("Well see", "We'll see"), ("Lets go", "Let's go"), ("Cant wait", "Can't wait"),
+                ("Wont work", "Won't work"), ("Im here", "I'm here"),
+            ] {
+                rig.reset()
+                rig.typeText(typed)
+                XCTAssertEqual(rig.target.text, typed, "Before \(ending)")
+                rig.tapKey(ending)
+                XCTAssertEqual(Self.plain(rig.target.text), expected + delimiter)
+                XCTAssertEqual(autocorrect.lastRevisionLanguage, .english)
+            }
+
+            for typed in ["Its name", "In its place", "Were you", "Well done", "Cred ca its better", "Its aici"] {
+                rig.reset()
+                rig.typeText(typed)
+                rig.tapKey(ending)
+                XCTAssertEqual(rig.target.text, typed + delimiter)
+            }
+
+            rig.reset()
+            rig.typeText("I think its ")
+            XCTAssertEqual(Self.plain(rig.target.text), "I think it's ")
+            let beforeSpace = String(Self.plain(rig.target.text).dropLast())
+            XCTAssertEqual(autocorrect.revertibleCorrection(before: beforeSpace)?.changes.first?.language, .english)
+            rig.typeText("better")
+            rig.tapKey(ending)
+            XCTAssertEqual(Self.plain(rig.target.text), "I think it's better" + delimiter)
+        }
+
+        rig.reset()
+        rig.target.autocorrectionType = .no
+        rig.typeText("Its better ")
+        XCTAssertEqual(rig.target.text, "Its better ")
+        XCTAssertNil(autocorrect.revision(of: "Its", before: "Its", next: "", field: .text, autocorrectionType: .default))
+        partner.suppressAndKeep("Cant")
+        XCTAssertNil(autocorrect.revision(of: "Cant", before: "Cant", next: "wait", field: .text, autocorrectionType: .default))
+    }
+
+    func testEnglishPartnerDoesNotTreatSharedWordsAsEnglishWithoutAPrimaryModel() throws {
+        let rig = try makeRig(language: .german, checker: WordListChecker(["im", "land"]))
+        defer { rig.cleanup() }
+        let autocorrect = rig.engine.autocorrect
+        rig.engine.letterOdds = nil
+        autocorrect.contextModel = nil
+        autocorrect.decoder = nil
+        autocorrect.setPartner(.english, available: ["de_DE", "en_US"], checker: WordListChecker(["land", "here"]))
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertEqual(partner.contextModel?.language, "en")
+
+        for (typed, expected) in [("Im Land ", "Im Land "), ("Im here ", "I'm here ")] {
+            rig.reset()
+            rig.typeText(typed)
+            XCTAssertEqual(Self.plain(rig.target.text), expected)
+        }
+    }
+
+    func testDecimalPointDoesNotResetBilingualSentenceContext() throws {
+        let rig = try makeRig(language: .german, checker: WordListChecker(["wir", "treffen", "uns", "um", "gehen", "im", "park"]))
+        defer { rig.cleanup() }
+        let autocorrect = rig.engine.autocorrect
+        autocorrect.setPartner(.english, available: ["de_DE", "en_US"], checker: WordListChecker(["park", "here"]))
+        let partner = try XCTUnwrap(autocorrect.workingPartner)
+        XCTAssertEqual(autocorrect.contextModel?.language, "de")
+
+        for number in ["9.30", "3.14"] {
+            let prefix = "Wir treffen uns um \(number) "
+            rig.reset(prefix)
+            rig.typeText("im Park ")
+            XCTAssertEqual(Self.plain(rig.target.text), prefix + "im Park ")
+        }
+
+        rig.reset("Wir gehen. ")
+        rig.typeText("Im here ")
+        XCTAssertEqual(Self.plain(rig.target.text), "Wir gehen. I'm here ")
+        XCTAssertEqual(autocorrect.languageLean(partner, before: "Wir gehen."), 0)
+        XCTAssertEqual(autocorrect.languageLean(partner, before: ""), 0)
+    }
+
+    func testSwipedFirstWordCanReviseAfterTappingWithNoNeuralModel() throws {
+        let rig = try makeRig()
+        defer { rig.cleanup() }
+        XCTAssertNil(rig.engine.autocorrect.typingLM)
+
+        for (tapped, expected) in [("better ", "It's better "), ("name ", "Its name ")] {
+            rig.reset()
+            rig.tapKey(.shift)
+            let firstKey = try XCTUnwrap(rig.engine.layout.key(.character("i"))).frame
+            rig.engine.touchBegan(id: 1, at: CGPoint(x: firstKey.midX, y: firstKey.midY))
+            rig.engine.beginSwipe(touchID: 1)
+            rig.engine.endSwipe(typing: ["its"], points: 10, decodeTime: nil)
+            XCTAssertEqual(rig.target.text, "Its")
+            rig.typeText(tapped)
+            XCTAssertEqual(Self.plain(rig.target.text), expected)
+        }
+    }
+
+    func testSwipeStripChoiceIsNotRevisedAfterTapping() throws {
+        let rig = try makeRig()
+        defer { rig.cleanup() }
+
+        rig.tapKey(.shift)
+        let firstKey = try XCTUnwrap(rig.engine.layout.key(.character("i"))).frame
+        rig.engine.touchBegan(id: 1, at: CGPoint(x: firstKey.midX, y: firstKey.midY))
+        rig.engine.beginSwipe(touchID: 1)
+        rig.engine.endSwipe(typing: ["is", "its"], points: 10, decodeTime: nil)
+        let choice = try XCTUnwrap(rig.engine.suggestions.first { $0.kind == .swiped && $0.replacement == "Its" })
+        rig.engine.acceptSuggestion(choice)
+        XCTAssertEqual(rig.target.text, "Its")
+
+        rig.typeText("better ")
+        XCTAssertEqual(rig.target.text, "Its better ")
     }
 
     // MARK: - 1. Positive Recall + 100+ Clean-Trap Safety Corpus

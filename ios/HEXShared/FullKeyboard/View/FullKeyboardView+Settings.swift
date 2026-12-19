@@ -290,9 +290,13 @@ extension FullKeyboardView {
             engine.refreshSuggestions()
         }
         if let partner = engine.autocorrect.partner {
-            let theirs = settings.spatialAutocorrect ? settings.typingModel(for: partner.language) : nil
-            if partner.decoder?.model !== theirs {
-                partner.decoder = theirs.map { TypingDecoder(model: $0) }
+            let theirs = settings.typingModel(for: partner.language)
+            let partnerDecoder = settings.spatialAutocorrect ? theirs : nil
+            let contextChanged = partner.contextModel !== theirs
+            let decoderChanged = partner.decoder?.model !== partnerDecoder
+            if contextChanged { partner.contextModel = theirs }
+            if decoderChanged { partner.decoder = partnerDecoder.map { TypingDecoder(model: $0) } }
+            if contextChanged || decoderChanged {
                 engine.refreshSuggestions()
             }
         }

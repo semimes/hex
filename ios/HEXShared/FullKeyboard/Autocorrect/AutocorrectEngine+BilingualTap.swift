@@ -4,19 +4,32 @@ import Foundation
 extension AutocorrectEngine {
     /// Count at most four words in the current sentence. `commonFrom` is the minimum
     /// length at which model frequency can break a tie between the dictionaries.
-    func languageLean(_ partner: AutocorrectEngine, before: String, commonFrom: Int = 3) -> Int {
-        let sentence = before.suffix(120).reversed().prefix {
-            $0 != "." && $0 != "!" && $0 != "?" && !$0.isNewline
-        }.reversed()
+    /// The partner's model is Spatial's unless contextual English fixes ask for it separately.
+    func languageLean(
+        _ partner: AutocorrectEngine, before: String, commonFrom: Int = 3, usePartnerContextModel: Bool = false
+    ) -> Int {
+        let context = before.suffix(120)
+        let boundary = context.indices.reversed().first { index in
+            let character = context[index]
+            if character == "!" || character == "?" || character.isNewline { return true }
+            guard character == "." else { return false }
+            let next = context.index(after: index)
+            guard index != context.startIndex, next != context.endIndex else { return true }
+            let previous = context.index(before: index)
+            return context[previous].unicodeScalars.first?.properties.numericType != .decimal
+                || context[next].unicodeScalars.first?.properties.numericType != .decimal
+        }
+        let sentence = boundary.map { context.suffix(from: context.index(after: $0)) } ?? context
         var lean = 0
         for word in sentence.split(whereSeparator: { !$0.isLetter && $0 != "'" }).suffix(4) where word.count >= 2 {
             let text = String(word)
             let mine = checker.isWordValid(text), theirs = partner.checker.isWordValid(text)
             if mine != theirs {
                 lean += theirs ? 1 : -1
-            } else if mine, word.count >= commonFrom {
+            } else if mine, word.count >= commonFrom,
+                      (contextModel ?? decoder?.model)?.language == language.rawValue {
                 let myCommon = isCommon(text)
-                if myCommon != partner.isCommon(text) { lean += myCommon ? -1 : 1 }
+                if myCommon != partner.isCommon(text, useContextModel: usePartnerContextModel) { lean += myCommon ? -1 : 1 }
             }
         }
         return lean
