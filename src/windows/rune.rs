@@ -113,6 +113,8 @@ pub(crate) enum ShortcutTarget {
     ModelSwitch,
     /// Labs › Meeting shortcut: starts or stops recording a meeting.
     Meeting,
+    /// Labs › Screen recording shortcut: toggles the standalone recording.
+    ScreenshotRecord,
     /// Toggle mode's cancel shortcut.
     Cancel,
 }
@@ -667,8 +669,8 @@ impl crate::control::host::Host for WindowsControl {
         let format = |error: color_eyre::Report| format!("{error:#}");
         Some(match enabled {
             None => crate::windows::login_item::is_enabled().map_err(format),
-            Some(enabled) => crate::windows::login_item::set_enabled(enabled)
-                .and_then(|()| crate::windows::login_item::is_enabled())
+            Some(enabled) => crate::windows::login_item::set_status(enabled)
+                .map(|status| status == crate::desktop::login_item::LoginItemStatus::Enabled)
                 .map_err(format),
         })
     }
