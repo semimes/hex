@@ -10,6 +10,8 @@
 use std::collections::VecDeque;
 mod held_model;
 mod model_lease;
+#[cfg(not(target_os = "macos"))]
+mod ocr;
 pub(crate) mod pause_casing;
 mod pause_chunks;
 mod pause_seams;
@@ -182,7 +184,6 @@ pub(crate) enum Command {
     /// silence, so its weights are back on the device before the clip
     /// arrives (#3718). A parked model stays parked, and a model that ran
     /// recently skips it.
-    #[cfg(not(target_os = "macos"))]
     Prewarm,
     /// Work that needs the model itself, such as loading or switching it.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -284,6 +285,8 @@ pub struct Transcribed {
     pub text: String,
     /// The language every piece of the clip was heard in; none for a stream.
     pub language: Option<String>,
+    /// The local OCR text that prompted this transcription, when one did.
+    pub ocr_prompt: Option<String>,
     pub source: Source,
     /// Time from the finish request to the final text.
     pub finish_ms: u64,
@@ -355,7 +358,6 @@ pub struct TranscriptionEngine {
     live_text: fn() -> bool,
     /// Whether a dictation's start warms an idle model; tests that read the
     /// commands leave it off.
-    #[cfg_attr(target_os = "macos", allow(dead_code))]
     prewarms: bool,
     held: Held,
     /// Whether the worker is running a dictation stream or finish.
@@ -588,7 +590,7 @@ impl TranscriptionEngine {
     }
 
     /// Sends [`Command::Prewarm`] as a running engine does.
-    #[cfg(all(test, not(target_os = "macos")))]
+    #[cfg(test)]
     pub(crate) fn with_prewarm(mut self) -> Self {
         self.prewarms = true;
         self
@@ -835,7 +837,6 @@ impl TranscriptionEngine {
 
     /// Warms an idle loaded model before a dictation's audio reaches it; see
     /// [`Command::Prewarm`]. Commands sent after it run once it is done.
-    #[cfg(not(target_os = "macos"))]
     pub fn prewarm(&self) {
         if self.prewarms {
             let _ = self.commands.send(Command::Prewarm);
@@ -1230,7 +1231,6 @@ impl Worker {
                         }
                     }
                 }
-                #[cfg(not(target_os = "macos"))]
                 Command::Prewarm => {
                     if let Some(model) = self.slot.model_mut()
                         && let Err(error) = model.prewarm()
@@ -1470,6 +1470,7 @@ impl Worker {
                         model: model_id(model),
                         text,
                         language: None,
+                        ocr_prompt: None,
                         source: Source::Stream,
                         finish_ms: started.elapsed().as_millis() as u64,
                     })),
@@ -1553,6 +1554,7 @@ impl Worker {
             model: model_id(model),
             text: heard.text.trim().to_string(),
             language: heard.language,
+            ocr_prompt: heard.ocr_prompt,
             source,
             finish_ms: started.elapsed().as_millis() as u64,
         });
@@ -1714,6 +1716,7 @@ mod tests {
         job.finish(Ok(Transcribed {
             text: "streamed 8".into(),
             language: None,
+            ocr_prompt: None,
             source: Source::Stream,
             finish_ms: 0,
             model: None,
@@ -2966,6 +2969,7 @@ mod tests {
             job.finish(Ok(Transcribed {
                 text: "late but fine".into(),
                 language: None,
+                ocr_prompt: None,
                 source: Source::Offline,
                 finish_ms: 0,
                 model: None,
