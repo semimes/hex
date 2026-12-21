@@ -104,6 +104,7 @@ internal val HoldDelay.label get() = when (this) {
     HoldDelay.Short -> R.string.hold_delay_short
     HoldDelay.Default -> R.string.hold_delay_default
     HoldDelay.Long -> R.string.hold_delay_long
+    HoldDelay.Custom -> R.string.hold_delay_custom
 }
 
 /** A Labs › Keyboard › Hold space choice's name. */
@@ -162,8 +163,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val selectedLanguage = remember(revision) { speech.language }
     val listening = selectedLanguage == null && automaticChoices.size > 1
     val languageList = automaticChoices.joinToString(stringResource(R.string.language_list_separator)) { it.label }
-    val selectedLayout = remember(revision) { typing.layout?.takeIf { !it.labs || (it == Spoken.Arabic && typing.arabicLayout) } }
+    val selectedLayout = remember(revision) { typing.pinnedLayout }
     val height = remember(revision) { typing.height }
+    // Labs › Keyboard › Custom height: its percent stands in for Height's step while it is on.
+    val customHeight = remember(revision) { if (typing.customHeight) typing.customHeightPercent else null }
     val style = remember(revision) { speech.style }
     val translate = remember(revision) { speech.translation }
     val translatable = remember(revision, LocalConfiguration.current) { speech.translatable }
@@ -216,6 +219,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val compactGerman = remember(revision) { typing.compactGerman }
     val hungarianQwerty = remember(revision) { typing.hungarianQwerty }
     val arabicLayout = remember(revision) { typing.arabicLayout }
+    val koreanLayout = remember(revision) { typing.koreanLayout }
     val learnWords = remember(revision) { typing.learnWords }
     val adaptiveTouch = remember(revision) { typing.adaptiveTouch }
     val fastTaps = remember(revision) { typing.fastTaps }
@@ -445,7 +449,9 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             Entry(stringResource(R.string.settings_keyboard_layout),
                                 if (selectedLayout == null) stringResource(R.string.settings_layout_follows, automatic.label) else null,
                                 selectedLayout?.label ?: stringResource(R.string.settings_automatic), { open(Page.Layout) })
-                            Rule(); Entry(stringResource(R.string.settings_keyboard_height), value = stringResource(height.label), action = { open(Page.Height) })
+                            Rule(); Entry(stringResource(R.string.settings_keyboard_height),
+                                value = if (customHeight != null) stringResource(R.string.custom_height_percent, customHeight) else stringResource(height.label),
+                                action = { open(Page.Height) })
                             Rule(); Toggle(stringResource(R.string.settings_auto_capitalisation), stringResource(R.string.settings_auto_capitalisation_detail),
                                 autoCapitalize) { typing.autoCapitalize = it }
                             Rule(); Toggle(stringResource(R.string.settings_autocorrect), stringResource(R.string.settings_autocorrect_detail), autocorrect) { typing.autocorrect = it }
@@ -683,7 +689,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Rule()
                                 // Labs › Keyboard › Hold delay: Default is today's timing, so it is the lab off.
                                 Entry(stringResource(R.string.hold_delay), stringResource(R.string.hold_delay_detail),
-                                    value = stringResource(holdDelay.label), action = { open(Page.HoldDelays) })
+                                    value = if (holdDelay == HoldDelay.Custom) stringResource(R.string.hold_delay_millis, typing.holdKeysMillis)
+                                        else stringResource(holdDelay.label), action = { open(Page.HoldDelays) })
                                 Rule()
                                 // Labs › Keyboard › Hold space: Change language is what a hold has always done, so it is the lab off.
                                 Entry(stringResource(R.string.hold_space), stringResource(R.string.hold_space_detail),
@@ -718,6 +725,11 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // and a layout chosen before is kept until the lab is on again.
                                 Toggle(stringResource(R.string.arabic_layout), stringResource(R.string.arabic_layout_detail),
                                     arabicLayout, noteLines = Int.MAX_VALUE) { typing.arabicLayout = it }
+                                Rule()
+                                // Labs › Keyboard › Korean layout (#4252): off, 한국어 is not listed in Keyboard › Keyboard
+                                // layout, and a layout chosen before is kept until the lab is on again.
+                                Toggle(stringResource(R.string.korean_layout), stringResource(R.string.korean_layout_detail),
+                                    koreanLayout, noteLines = Int.MAX_VALUE) { typing.koreanLayout = it }
                                 Rule()
                                 Toggle(stringResource(R.string.learn_words), stringResource(R.string.learn_words_detail),
                                     learnWords) { typing.learnWords = it }
@@ -811,6 +823,9 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Keypress vibration strength: off, typing taps are the phone's usual tap.
                                 KeyVibrationRows(typing, revision)
                                 Rule()
+                                // Labs › Keyboard › Custom height: off, the keys are Settings › Keyboard › Height's step.
+                                CustomHeightRows(typing, revision)
+                                Rule()
                                 // Labs › Keyboard › Key colors: iPhone Hex's key themes, the keys only. Off, the keys are
                                 // Automatic's whatever Color says; the choice is kept for the next time it is on.
                                 Toggle(stringResource(R.string.key_colors), null, keyColors) { typing.keyColors = it }
@@ -834,11 +849,17 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             }
                         }
                     }
-                    // Gboard's list of heights, Normal in the middle; the keyboard changes the next time it opens.
+                    // Gboard's list of heights, Normal in the middle; the keyboard changes the next time it opens. With Labs ›
+                    // Keyboard › Custom height on, a step moves its slider there, and the step at its percent is ticked.
                     Page.Height -> Card {
                         KeyboardHeight.entries.forEachIndexed { i, it ->
                             if (i != 0) Rule()
-                            Entry(stringResource(it.label), value = if (it == height) "✓" else "", action = { typing.height = it; open(Page.Keyboard) })
+                            val ticked = if (customHeight != null) it.percent == customHeight else it == height
+                            Entry(stringResource(it.label), value = if (ticked) "✓" else "", action = {
+                                typing.height = it
+                                if (customHeight != null) typing.customHeightPercent = it.percent
+                                open(Page.Keyboard)
+                            })
                         }
                     }
                     Page.KeyColors -> Card {
@@ -847,13 +868,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             Entry(stringResource(it.label), value = if (it == keyColor) "✓" else "", action = { typing.keyColor = it; open(Page.Labs) })
                         }
                     }
-                    Page.HoldDelays -> Card {
-                        HoldDelay.entries.forEachIndexed { i, it ->
-                            if (i != 0) Rule()
-                            Entry(stringResource(it.label), stringResource(R.string.hold_delay_millis, it.millis),
-                                value = if (it == holdDelay) "✓" else "", action = { typing.holdDelay = it; open(Page.Labs) })
-                        }
-                    }
+                    Page.HoldDelays -> HoldDelayPage(typing, revision, holdDelay) { open(Page.Labs) }
                     Page.Holds -> Card {
                         HoldSpace.entries.forEachIndexed { i, it ->
                             if (i != 0) Rule()
@@ -872,7 +887,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         val layout = page == Page.Layout
                         // Layouts and dictation languages are separate lists that happen to match today.
                         val choices: List<Triple<String?, Boolean, () -> Unit>> =
-                            if (layout) (listOf(null) + Spoken.available(arabicLayout)).map { Triple(it?.label, it == selectedLayout, { typing.layout = it }) }
+                            if (layout) (listOf(null) + Spoken.available(arabicLayout, koreanLayout)).map { Triple(it?.label, it == selectedLayout, { typing.layout = it }) }
                             else (listOf(null) + DictationLanguage.entries).map { Triple(it?.label, it == selectedLanguage, { speech.language = it }) }
                         choices.forEachIndexed { i, (label, chosen, pick) ->
                             if (i != 0) Rule()

@@ -122,15 +122,13 @@ class HexKeyboard : InputMethodService() {
     internal var nextEnglish: Boolean? = null
     /** The options the dictation in flight started with: its language decides mid-sentence case. */
     internal val feedback by lazy { TypingPreferences(this) }
-    /** The layout the keys draw: the pinned one, unless it is العربية's while Labs › Keyboard › Arabic layout is off
+    /** The layout the keys draw: the pinned one, unless it is a Labs layout (العربية, 한국어) whose switch is off
      * (it stays pinned, so turning the lab back on restores it), else the dictation language's own, else English's. */
-    internal val layoutLanguage get() = feedback.layout?.takeIf { !it.labs || feedback.arabicLayout }
-        ?: preferences.spoken.layout ?: Spoken.English
+    internal val layoutLanguage get() = feedback.pinnedLayout ?: preferences.spoken.layout ?: Spoken.English
     /** The keys' typing model, or none when the layout is only English's stand-in for a dictation language
      * without one: English keys and accents, but no English next words or autocorrections for its text. A pinned
-     * العربية reads like Русский: no model of its own, and nothing English in its place. */
-    internal val typingLanguage get() = typingLayout(feedback.layout?.takeIf { !it.labs || feedback.arabicLayout },
-        preferences.spoken)?.layoutCode
+     * العربية or 한국어 reads like Русский: no model of its own, and nothing English in its place. */
+    internal val typingLanguage get() = typingLayout(feedback.pinnedLayout, preferences.spoken)?.layoutCode
     // Android's personal dictionary is read off the main thread, and again whenever it changes.
     private val words = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue(),
         { Thread(it, "Hex personal words") }, ThreadPoolExecutor.DiscardPolicy())
@@ -164,7 +162,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.COMPACT_GERMAN) engine.compactGermanChanged()
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.
-        if (key == TypingPreferences.ARABIC_LAYOUT) engine.configureTyping()
+        if (key == TypingPreferences.ARABIC_LAYOUT || key == TypingPreferences.KOREAN_LAYOUT) engine.configureTyping()
         if (key == TypingPreferences.LOCAL_CURRENCY) engine.localCurrencyChanged()
         if (key == TypingPreferences.EMOJI_SUGGESTIONS) engine.emojiSuggestionsChanged()
         if (key == TypingPreferences.KEYBOARD_TOOLS) { engine.keyboardToolsChanged(); watchClipboard() }
@@ -174,7 +172,8 @@ class HexKeyboard : InputMethodService() {
             collapsed = opensCollapsed(); modeChanged(keepDictation = true)
         }
         if (key == TypingPreferences.PASSWORD_MANAGER_SUGGESTIONS) clearInline()
-        if (key == TypingPreferences.HEIGHT) resize()
+        if (key == TypingPreferences.HEIGHT || key == TypingPreferences.CUSTOM_HEIGHT ||
+            key == TypingPreferences.CUSTOM_HEIGHT_PERCENT) resize()
         if (key == TypingPreferences.ADAPTIVE_TOUCH) engine.adaptiveTouchChanged()
         if (key == TypingPreferences.FAST_TAPS) engine.fastTapsChanged()
         if (key == TypingPreferences.FAST_TAPS_GAIN) engine.fastTapsGainChanged(feedback.fastTapsGain)
@@ -442,7 +441,7 @@ class HexKeyboard : InputMethodService() {
         }
         // Settings › Keyboard › Height or Labs › Keyboard › Key colors changed while a dictation ran: the new keys
         // now, before they show. Labs › Keyboard › Hardware keyboard's lab may have changed too: the strip or the keys.
-        if (view?.sized(feedback.height) == false || view?.colored(feedback.drawnKeyColor) == false ||
+        if (view?.sized(feedback.heightShare) == false || view?.colored(feedback.drawnKeyColor) == false ||
             (view != null && view?.compact != hardwareStrip())) setInputView(inputView())
         view?.cancelGestures()
         // Another type in the same box: back to its keys, as a new field opens (configureTyping draws them).
@@ -538,11 +537,11 @@ class HexKeyboard : InputMethodService() {
         .putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_KEYBOARD)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
-    /** Settings › Keyboard › Height changed: the keys are built again at the new size, at once unless a
+    /** Settings › Keyboard › Height or Labs › Keyboard › Custom height changed: the keys are built again at the new size, at once unless a
      * dictation is running (its bar stays until it ends; the next time the keyboard opens has them). */
     private fun resize() {
         val old = view ?: return
-        if (old.sized(feedback.height) || capture.phase != SpeechPhase.Idle) return
+        if (old.sized(feedback.heightShare) || capture.phase != SpeechPhase.Idle) return
         old.cancelGestures(); old.reset()
         setInputView(inputView())
         if (isInputViewShown) { engine.configureTyping(keepWord = true); view?.status(capture.phase, idleHint()) }
@@ -584,7 +583,7 @@ class HexKeyboard : InputMethodService() {
     /** A swipe in a dictation language without a typing model types nothing: the strip names the language until typing
      * starts, a tap or its ✕ (in place of Hex Preview's update line, which comes back in the next field). */
     private fun swipeUnavailable() {
-        val language = swipeUnreadableIn(feedback.layout, preferences.spoken) ?: return
+        val language = swipeUnreadableIn(feedback.pinnedLayout, preferences.spoken) ?: return
         view?.notice(StripNotice(getString(R.string.keyboard_note_swipe, language), getString(R.string.keyboard_note_dismiss),
             tap = {}, dismiss = {}))
     }

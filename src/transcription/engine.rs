@@ -9,7 +9,10 @@
 
 use std::collections::VecDeque;
 mod held_model;
+mod idle;
 mod model_lease;
+#[cfg(not(target_os = "macos"))]
+mod ocr;
 pub(crate) mod pause_casing;
 mod pause_chunks;
 mod pause_seams;
@@ -85,8 +88,6 @@ const JOB_SECONDS_PER_AUDIO_SECOND: u32 = 8;
 /// How often a waiter whose job has not started checks whether the job ahead
 /// of it timed out, leaving the engine wedged.
 const QUEUE_POLL: Duration = Duration::from_millis(250);
-/// How often an idle engine looks again at Labs › Free memory when idle.
-const IDLE_RECHECK: Duration = Duration::from_secs(30);
 /// How long dropping the engine waits for its thread. A native run that cannot
 /// be aborted is left to finish on its own.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(10);
@@ -182,7 +183,6 @@ pub(crate) enum Command {
     /// silence, so its weights are back on the device before the clip
     /// arrives (#3718). A parked model stays parked, and a model that ran
     /// recently skips it.
-    #[cfg(not(target_os = "macos"))]
     Prewarm,
     /// Work that needs the model itself, such as loading or switching it.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -284,6 +284,8 @@ pub struct Transcribed {
     pub text: String,
     /// The language every piece of the clip was heard in; none for a stream.
     pub language: Option<String>,
+    /// The local OCR text that prompted this transcription, when one did.
+    pub ocr_prompt: Option<String>,
     pub source: Source,
     /// Time from the finish request to the final text.
     pub finish_ms: u64,
@@ -355,7 +357,6 @@ pub struct TranscriptionEngine {
     live_text: fn() -> bool,
     /// Whether a dictation's start warms an idle model; tests that read the
     /// commands leave it off.
-    #[cfg_attr(target_os = "macos", allow(dead_code))]
     prewarms: bool,
     held: Held,
     /// Whether the worker is running a dictation stream or finish.
@@ -588,7 +589,7 @@ impl TranscriptionEngine {
     }
 
     /// Sends [`Command::Prewarm`] as a running engine does.
-    #[cfg(all(test, not(target_os = "macos")))]
+    #[cfg(test)]
     pub(crate) fn with_prewarm(mut self) -> Self {
         self.prewarms = true;
         self
@@ -835,7 +836,6 @@ impl TranscriptionEngine {
 
     /// Warms an idle loaded model before a dictation's audio reaches it; see
     /// [`Command::Prewarm`]. Commands sent after it run once it is done.
-    #[cfg(not(target_os = "macos"))]
     pub fn prewarm(&self) {
         if self.prewarms {
             let _ = self.commands.send(Command::Prewarm);
@@ -1230,7 +1230,6 @@ impl Worker {
                         }
                     }
                 }
-                #[cfg(not(target_os = "macos"))]
                 Command::Prewarm => {
                     if let Some(model) = self.slot.model_mut()
                         && let Err(error) = model.prewarm()
@@ -1285,56 +1284,6 @@ impl Worker {
             self.publish_slot();
             self.idle_since = Instant::now();
         }
-    }
-
-    /// The next command. With Labs › Free memory when idle on, it unloads
-    /// the model once nothing has used it for the chosen time and nothing
-    /// records (a dictation or a meeting); between commands no request runs.
-    fn wait(&mut self, commands: &Receiver<Command>) -> Option<Command> {
-        loop {
-            let Some(after) = crate::labs::unload_idle() else {
-                // Settings may turn it on meanwhile.
-                match commands.recv_timeout(IDLE_RECHECK) {
-                    Ok(command) => return Some(command),
-                    Err(RecvTimeoutError::Timeout) => {
-                        // An idle tick, so a toggle change while nothing
-                        // records reaches the model before a capture opens.
-                        if !recording() {
-                            self.refresh_stream();
-                        }
-                        continue;
-                    }
-                    Err(RecvTimeoutError::Disconnected) => return None,
-                }
-            };
-            let idle = self.idle_since.elapsed();
-            let wait = after
-                .saturating_sub(idle)
-                .clamp(Duration::from_millis(1), IDLE_RECHECK);
-            match commands.recv_timeout(wait) {
-                Ok(command) => return Some(command),
-                Err(RecvTimeoutError::Disconnected) => return None,
-                Err(RecvTimeoutError::Timeout) => {
-                    if !recording() {
-                        self.refresh_stream();
-                        if self.idle_since.elapsed() >= after {
-                            self.park();
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Unloads a loaded GGUF model, freeing its memory, and keeps its
-    /// selection to reload. Apple Speech stays: it holds no model of Hex's.
-    fn park(&mut self) {
-        let Some(selection) = self.slot.park() else {
-            return;
-        };
-        tracing::info!(model = ?selection.model, "unloaded the idle speech model");
-        // The device goes with the model: `hex status` must not keep naming it.
-        self.publish_slot();
     }
 
     /// Adopts a changed Labs › Faster live text or env geometry while
@@ -1470,6 +1419,7 @@ impl Worker {
                         model: model_id(model),
                         text,
                         language: None,
+                        ocr_prompt: None,
                         source: Source::Stream,
                         finish_ms: started.elapsed().as_millis() as u64,
                     })),
@@ -1553,6 +1503,7 @@ impl Worker {
             model: model_id(model),
             text: heard.text.trim().to_string(),
             language: heard.language,
+            ocr_prompt: heard.ocr_prompt,
             source,
             finish_ms: started.elapsed().as_millis() as u64,
         });
@@ -1714,6 +1665,7 @@ mod tests {
         job.finish(Ok(Transcribed {
             text: "streamed 8".into(),
             language: None,
+            ocr_prompt: None,
             source: Source::Stream,
             finish_ms: 0,
             model: None,
@@ -2966,6 +2918,7 @@ mod tests {
             job.finish(Ok(Transcribed {
                 text: "late but fine".into(),
                 language: None,
+                ocr_prompt: None,
                 source: Source::Offline,
                 finish_ms: 0,
                 model: None,
