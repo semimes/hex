@@ -59,6 +59,49 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(LiveDictationMode.read(from: settings), .typeIntoField)
     }
 
+    func testForcedPreviewPreservesIntoFieldAndReselectingIntoFieldNormalizesLegacyFlags() {
+        let settings = LiveDictationSettings(defaults: defaults)
+        settings.showsPreview = true
+        settings.typesIntoField = true
+
+        LiveDictationMode.preview.select(translating: true, settings: settings)
+        XCTAssertTrue(settings.showsPreview)
+        XCTAssertTrue(settings.typesIntoField)
+
+        LiveDictationMode.typeIntoField.select(translating: false, settings: settings)
+        XCTAssertFalse(settings.showsPreview)
+        XCTAssertTrue(settings.typesIntoField)
+    }
+
+    @MainActor
+    func testSteadierKeyHapticsMigrationTurnsOnStoredFalseOnlyOnce() {
+        let key = "experiments.coreHapticsKeyTicks"
+        defaults.set(false, forKey: key)
+
+        let settings = FullKeyboardSettings(defaults: defaults)
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertTrue(settings.coreHapticsKeyTicks)
+        XCTAssertEqual(defaults.object(forKey: key) as? Bool, true)
+
+        settings.coreHapticsKeyTicks = false
+        let reopened = FullKeyboardSettings(defaults: UserDefaults(suiteName: suiteName)!)
+        reopened.enableSteadierKeyHapticsOnce()
+        XCTAssertFalse(reopened.coreHapticsKeyTicks)
+    }
+
+    @MainActor
+    func testSteadierKeyHapticsMigrationKeepsUnsetDefaultOn() {
+        let key = "experiments.coreHapticsKeyTicks"
+        let settings = FullKeyboardSettings(defaults: defaults)
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertTrue(settings.coreHapticsKeyTicks)
+        XCTAssertNil(defaults.object(forKey: key))
+
+        settings.coreHapticsKeyTicks = false
+        settings.enableSteadierKeyHapticsOnce()
+        XCTAssertFalse(settings.coreHapticsKeyTicks)
+    }
+
     // MARK: - Labs › Smart context autocorrect
 
     @MainActor

@@ -31,14 +31,19 @@ nonisolated extension KeyboardLayout {
         to drawn: inout [(kind: KeyKind, row: Int, frame: CGRect, label: String, shifted: String?)],
         keyWidth: CGFloat,
         gap: CGFloat,
-        comma: Bool = true
+        comma: Bool = true,
+        fit: Bool = false
     ) {
-        guard let i = drawn.firstIndex(where: { $0.kind == .space && $0.row == 3 }),
-              let period = spaceBar(drawn[i].frame, takingPunctuation: true, keyWidth: keyWidth, gap: gap)
+        guard let i = drawn.firstIndex(where: { $0.kind == .space && $0.row == 3 }) else { return }
+        let space = drawn[i].frame
+        let count: CGFloat = comma ? 2 : 1
+        let width = fit ? min(keyWidth, ((space.width - count * gap) / (count + 1)).rounded(.down)) : keyWidth
+        guard width > 0,
+              let period = spaceBar(space, takingPunctuation: true, keyWidth: width, gap: gap)
         else { return }
         if comma {
             // Both or neither, as before: a bar with room for one and not the other keeps as it was.
-            guard let carved = spaceBar(period.space, takingPunctuation: false, keyWidth: keyWidth, gap: gap) else { return }
+            guard let carved = spaceBar(period.space, takingPunctuation: false, keyWidth: width, gap: gap) else { return }
             drawn[i] = (.space, 3, carved.space, "space", nil)
             drawn.append((.character(","), 3, carved.key, ",", nil))
         } else {

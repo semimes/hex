@@ -12,7 +12,7 @@ import SwiftUI
 /// Apple for the pair's packs at once, with its own download sheet; opening the page only
 /// shows where the pair stands, with the download button.
 struct TranslateDictationRow: View {
-    @State private var enabled = DictationTranslationSettings().isEnabled
+    @Binding var enabled: Bool
     @State private var target = DictationTranslationSettings().targetLanguage
     @State private var lastFailure = DictationTranslationSettings().lastFailure
     @State private var languages: [Locale.Language] = []

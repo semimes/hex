@@ -83,6 +83,12 @@ struct DictationLanguageRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
+            Text("Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+                .font(.footnote)
+                .foregroundStyle(HexTheme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
             if listsOnDeviceLanguages {
                 Text("To add a language, turn on its keyboard and dictation in Settings › General › Keyboard.")
                     .font(.footnote)
@@ -250,7 +256,7 @@ struct KeyboardLanguagesPage: View {
             Section {
                 LanguageChoiceRow(
                     title: String(localized: "Automatic"),
-                    detail: String(localized: "\(automatic.displayName), same as dictation"),
+                    detail: String(localized: "One typing language, based on dictation: \(automatic.displayName)"),
                     isChosen: chosen.isEmpty
                 ) {
                     choose([])
@@ -270,7 +276,11 @@ struct KeyboardLanguagesPage: View {
                     // A row added in edit mode gets no drag handle until its rows are rebuilt.
                     .id(chosen.map(\.rawValue).joined(separator: ","))
                 } footer: {
-                    if chosen.count > 1 {
+                    if chosen.count == 2 && chosen.contains(.english) && chosen.contains(.romanian) {
+                        Text("Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Vox menu.")
+                            .font(.footnote)
+                            .foregroundStyle(HexTheme.textMuted)
+                    } else if chosen.count > 1 {
                         Text("Slide the space bar to switch. Hold it first to move the cursor.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
@@ -319,7 +329,7 @@ struct KeyboardLanguagesPage: View {
                             Text("Switch dictation too")
                                 .font(.body)
                                 .foregroundStyle(HexTheme.textBase)
-                            Text("Dictate in the keyboard's language")
+                            Text("When Dictation language is Automatic, follow the primary keyboard language.")
                                 .font(.footnote)
                                 .foregroundStyle(HexTheme.textMuted)
                         }

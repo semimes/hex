@@ -32,12 +32,30 @@ extension FullKeyboardEngine {
     func commitFlick(_ touch: ActiveTouch) -> Bool {
         guard let progress = touch.flick, progress >= KeyboardFlicks.commitProgress, let character = touch.key.flick else { return false }
         typingLog?.ui("flick", [TypingLogField("key", .string(touch.key.label)), TypingLogField("chosen", .string(character))])
+        typeSecondary(character, source: "flick")
+        return true
+    }
+
+    func commitAccentSelection(_ chosen: String, hint: String?) {
+        if chosen == hint {
+            typeSecondary(chosen, source: "hint")
+            return
+        }
+        spaceBeforeNextWord(chosen)
+        if layerState.layer == .letters {
+            shift.didType()
+        }
+        if layerState.layer == .letters, typeHeldMark(chosen) { return }
+        insert(chosen, source: "accent")
+        logState("typed")
+    }
+
+    private func typeSecondary(_ character: String, source: String) {
         if dropsSuggestionSpace(before: character) || !correctWord(endingWith: character) {
-            insert(character, source: "flick")
+            insert(character, source: source)
         }
         if layerState.layer == .letters { shift.didType() }
         refreshAutoCapitalization()
         logState("typed")
-        return true
     }
 }

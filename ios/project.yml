@@ -95,7 +95,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: HEXMobile/HEXMobile.entitlements
-        CURRENT_PROJECT_VERSION: 4
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
@@ -114,6 +114,7 @@ targets:
       gatherCoverageData: false
       testTargets:
         - HEXMobileTests
+        - HEXMobileUITests
   HEXKeyboard:
     type: app-extension
     platform: iOS
@@ -148,7 +149,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: HEXKeyboard/HEXKeyboard.entitlements
         COREML_CODEGEN_LANGUAGE: None
         CODE_SIGN_STYLE: Automatic
-        CURRENT_PROJECT_VERSION: 4
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
@@ -174,7 +175,7 @@ targets:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_STYLE: Automatic
-        CURRENT_PROJECT_VERSION: 4
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
@@ -205,6 +206,19 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/HEX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HEX
+  HEXMobileUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - HEXMobileUITests
+    dependencies:
+      - target: HEXMobile
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.uitests
+        TEST_TARGET_NAME: HEXMobile
   # Internal-only host. Neither public target includes HEXResearch sources or its flag.
   HEXMobileResearch:
     type: application

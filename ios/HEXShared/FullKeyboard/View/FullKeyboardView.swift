@@ -534,7 +534,7 @@ final class FullKeyboardView: UIView {
     /// The language this keyboard last switched to, ahead of the App Group's copy, which an
     /// iPhone may not let a keyboard without Full Access write.
     private var switchedLanguage: KeyboardLanguage?
-    private static let spellCheckLanguages = UITextChecker.availableLanguages
+    static let spellCheckLanguages = UITextChecker.availableLanguages
 
     /// The iPhone's keyboards and preferred languages, read when the keyboard appears, for
     /// Automatic before any dictation language is known.
@@ -576,7 +576,6 @@ final class FullKeyboardView: UIView {
         engine.layoutLanguage = list.layout == list.current ? nil : list.layout
         engine.letterLayout = letters
         engine.language = list.current
-        engine.partnerLanguage = list.partner(available: Self.spellCheckLanguages)
         syncSpatialAutocorrect()
         refreshSpaceLabel()
         syncSwipeTyping()
@@ -773,7 +772,6 @@ final class FullKeyboardView: UIView {
         hexKey.cornerRadius = layout.metrics.cornerRadius
         if let hex = layout.key(.hex) {
             hexKey.inStrip = hex.row < 0
-            hexKey.inSpace = hex.row == 3 && layout.hexPlacement == .inSpace
             // Bounds and centre: the key may be mid-scale as the recording bar comes and goes.
             let hit = hex.hitFrame.offsetBy(dx: 0, dy: lift)
             hexKey.bounds = CGRect(origin: .zero, size: hit.size)
@@ -1122,14 +1120,17 @@ final class FullKeyboardView: UIView {
     /// A key went down (or delete repeated): its click, and its tick while haptics are allowed.
     func keyFeedback() {
         playInputClick()
-        if allowsHaptics() {
-            if usesCoreHapticsKeyTicks {
-                activeCoreHapticsTicks().tick(feel: hapticFeel)
-            } else {
-                keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticFeel))
-                keyTicks.prepare()
-            }
+        guard allowsHaptics() else { return }
+        if usesCoreHapticsKeyTicks {
+            activeCoreHapticsTicks().tick(feel: hapticFeel, fallback: playUIKitKeyTick)
+        } else {
+            playUIKitKeyTick()
         }
+    }
+
+    private func playUIKitKeyTick() {
+        keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticFeel))
+        keyTicks.prepare()
     }
 
     func selectionFeedback() {

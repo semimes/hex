@@ -238,13 +238,63 @@ extension AutocorrectEngine {
         let isAllCaps = word == word.uppercased() && word != word.lowercased() && !word.hasPrefix("I'")
         guard !isAllCaps, let nextWord = next.split(separator: " ").first.map(String.init) else { return nil }
         let previous = Self.previousWord(before, token: word)
+        let startsSentence = Self.startsSentence(before: before, token: word)
         lastRevisionLanguage = language
         if let fixed = bilingualRevision(of: word, before: before, next: nextWord) { return fixed }
         if let (fixed, into) = accentRevision(of: word, before: before, next: nextWord) { lastRevisionLanguage = into; return fixed }
+        if isEnabled, !language.usesEnglishFixes, let partner = workingPartner, partner.language.usesEnglishFixes {
+            let rest = String(before.hasSuffix(word) ? before.dropLast(word.count) : Substring(before))
+            if languageLean(partner, before: rest, usePartnerContextModel: true) >= 0,
+               languageLean(partner, before: nextWord, commonFrom: 2, usePartnerContextModel: true) > 0 {
+                if let fixed = partner.unambiguousRevisionFix(for: word, after: previous),
+                   let cased = withoutAddedCapitals(Self.matchCase(of: word, onto: fixed), typed: word) {
+                    lastRevisionLanguage = partner.language
+                    return cased
+                }
+                if let choice = partner.contextChoice(for: word, previous: previous, next: nextWord.lowercased(), startsSentence: startsSentence),
+                   partner.mayOffer(choice, after: previous) {
+                    lastRevisionLanguage = partner.language
+                    return addsCapitals || word.first?.isUppercase == true ? choice : choice.lowercased()
+                }
+            }
+        }
         guard let choice = contextChoice(
             for: word, previous: previous, next: nextWord.lowercased(),
-            startsSentence: Self.startsSentence(before: before, token: word)
+            startsSentence: startsSentence
         ), mayOffer(choice, after: previous) else { return nil }
         return addsCapitals || word.first?.isUppercase == true ? choice : choice.lowercased()
+    }
+
+    /// At a sentence's start the partner's dictionary may keep "Im" or "Dont".
+    /// Revise once the next word leans English, but leave German "Im Haus" alone.
+    private func bilingualRevision(of word: String, before: String, next: String) -> String? {
+        guard language.usesEnglishFixes, !word.contains("'"),
+              let fixed = unambiguousRevisionFix(for: word, after: Self.previousWord(before, token: word)),
+              let partner = workingPartner, partner.knowsAsTyped(word),
+              next.count >= 2, languageLean(partner, before: next, commonFrom: 2) < 0 else { return nil }
+        let rest = before.hasSuffix(word) ? String(before.dropLast(word.count)) : before
+        guard languageLean(partner, before: rest) == 0 else { return nil }
+        return withoutAddedCapitals(Self.matchCase(of: word, onto: fixed), typed: word)
+    }
+
+    private func unambiguousRevisionFix(for word: String, after previous: String?) -> String? {
+        let lower = word.lowercased()
+        guard !suppressedInSession.contains(lower), !learning.rejected.contains(lower), !learnedWords.contains(lower),
+              let fixed = Self.unambiguousFixes[lower], mayOffer(fixed, after: previous) else { return nil }
+        return fixed
+    }
+
+    func partnerContextReplacement(for token: String, partner: AutocorrectEngine) -> String? {
+        guard isEnabled, !language.usesEnglishFixes, partner.language.usesEnglishFixes,
+              Self.contextGroupOf[token.lowercased()] != nil, !token.contains("'"),
+              !token.dropFirst().contains(where: \.isUppercase) else { return nil }
+        let before = beforeInput ?? token
+        let rest = String(before.hasSuffix(token) ? before.dropLast(token.count) : Substring(before))
+        guard languageLean(partner, before: rest, usePartnerContextModel: true) > 0 else { return nil }
+        let previous = Self.previousWord(before, token: token)
+        guard let choice = partner.contextChoice(
+            for: token, previous: previous, next: nil, startsSentence: Self.startsSentence(before: before, token: token)
+        ), partner.mayOffer(choice, after: previous) else { return nil }
+        return withoutAddedCapitals(choice, typed: token)
     }
 }

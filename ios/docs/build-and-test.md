@@ -36,6 +36,20 @@ compiles it, loads it and asks it a word boundary and a clause. `scripts/typing-
 replay types with the switch on when `TEST_RUNNER_HEX_TYPING_GATE_SMART_CONTEXT=1` is set
 beside `HEX_TYPING_LM_DIR`.
 
+For private English–Romanian builds, the keyboard extension also recognizes two
+optional local resources. Convert the verified English `en-840` dictionary with
+Jex's `convert-gboard-lm.py` to obtain `jex-lm.bin`. From the checkout root,
+convert the verified language-ID model with
+`python3 ios/scripts/convert-gboard-langid.py tflite_langid.tflite gboard-langid.bin`.
+Copy these files to the root of the built
+`HEXKeyboard.appex` before packaging and signing; do not add the weights or
+source packs to Git. Without them the keyboard uses its regular typing models.
+The private resources run only for eligible autocorrect fields, entirely on device.
+The English model ranks tap candidates and predicts next words; the classifier
+adds a bounded preference when the two tap models disagree.
+The string projection is adapted from TensorFlow Models' `seq_flow_lite`
+([Apache 2.0](LICENSE-TensorFlow-Models.txt)).
+
 ### Replaying real typing
 
 `TypingReplayTests` runs converted swipe or tap recordings through the live key plane,

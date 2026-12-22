@@ -25,6 +25,7 @@ extension FullKeyboardEngine {
         var rawWord: String = ""
         /// True when Shift or sentence-start auto-cap capitalised the swipe (vs proper-noun casing).
         var capital: Bool = false
+        var pickedFromStrip: Bool = false
         /// Active `.hextm` language weight from the swipe's decode, for scaling `deltaTouch`.
         var lmWeight: Double = 1.45
         /// Top runner-up geometric swipe candidates for retroactive `t-1` neural repair (empty when LM is off).
@@ -416,6 +417,7 @@ extension FullKeyboardEngine {
         swiped.alternatives = Array(([swiped.word] + swiped.alternatives.filter { $0 != text }).prefix(3))
         swiped.word = text
         swiped.rawWord = rendered
+        swiped.pickedFromStrip = true
         swiped.repairCandidates = []
         swiped.before = replaced
         swiped.after = target.documentContextAfterInput
@@ -446,18 +448,14 @@ extension FullKeyboardEngine {
         if shift.state == .off { refreshAutoCapitalization() }
     }
 
-    /// Promotes a just-swiped word followed by a space into `finishedWord` for retroactive neural
-    /// repair once the next word completes. Leaves `finishedWord` nil when Smart context is off.
+    /// Promotes a just-swiped word followed by a space into `finishedWord` for retroactive
+    /// repair once the next word completes.
     func rememberFinishedSwipedWord(_ swiped: SwipedWord, rawBeforeWordEnd: String? = nil) {
-        guard autocorrect.typingLMReadsField, autocorrect.typingLM != nil else {
-            finishedWord = nil
-            return
-        }
         finishedWord = finishedWord(from: swiped, rawBeforeWordEnd: rawBeforeWordEnd)
     }
 
     private func finishedWord(from swiped: SwipedWord, rawBeforeWordEnd: String?) -> FinishedWord? {
-        guard let beforeWord = swiped.before, beforeWord.hasSuffix(swiped.word),
+        guard !swiped.pickedFromStrip, let beforeWord = swiped.before, beforeWord.hasSuffix(swiped.word),
               !swiped.word.isEmpty else { return nil }
         let before = beforeWord + " "
         let rawWord = swiped.rawWord.isEmpty ? swiped.word : swiped.rawWord

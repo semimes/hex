@@ -18,7 +18,7 @@ extension TextChecking {
 final class SystemTextChecker: TextChecking {
     private static let maxCachedWords = 2_048
     private var checker: UITextChecker?
-    private var language: String
+    private var language: String?
     private var validityCache: [String: Bool] = [:]
 
     init(language: String = "en_US") {
@@ -36,6 +36,10 @@ final class SystemTextChecker: TextChecking {
     }
 
     func useLanguage(_ code: String) {
+        setSystemLanguage(code)
+    }
+
+    func setSystemLanguage(_ code: String?) {
         if language != code {
             language = code
             validityCache.removeAll(keepingCapacity: true)
@@ -44,7 +48,7 @@ final class SystemTextChecker: TextChecking {
 
     /// Warms `UITextChecker` after the keyboard's first frame commits so cold open stays < 12 ms.
     func warmUp() {
-        guard checker == nil else { return }
+        guard checker == nil, let language else { return }
         let instance = UITextChecker()
         _ = instance.rangeOfMisspelledWord(
             in: "hello",
@@ -96,6 +100,7 @@ final class SystemTextChecker: TextChecking {
     /// Whether `UITextChecker`'s dictionary for its language tells words from other letters, once
     /// per language (the iOS 27.2 simulator's `nb_NO` and `pl_PL` take "qzxjvkq").
     private var systemIsSound: Bool {
+        guard let language else { return false }
         if let known = soundness[language] { return known }
         let sound = !systemKnows("qzxjvkq")
         soundness[language] = sound
@@ -105,6 +110,7 @@ final class SystemTextChecker: TextChecking {
     private var soundness: [String: Bool] = [:]
 
     private func systemKnows(_ word: String) -> Bool {
+        guard let language else { return false }
         let ns = word as NSString
         let range = NSRange(location: 0, length: ns.length)
         guard range.length > 0 else { return true }
@@ -119,11 +125,12 @@ final class SystemTextChecker: TextChecking {
     }
 
     private var speaksOwnLanguage: Bool {
-        ownWords.map { language.hasPrefix($0.language) } ?? true
+        guard let language else { return false }
+        return ownWords.map { language.hasPrefix($0.language) } ?? true
     }
 
     func guesses(for word: String) -> [String] {
-        guard speaksOwnLanguage else { return [] }
+        guard speaksOwnLanguage, let language else { return [] }
         let ns = word as NSString
         let range = NSRange(location: 0, length: ns.length)
         guard range.length > 0 else { return [] }
@@ -131,7 +138,7 @@ final class SystemTextChecker: TextChecking {
     }
 
     func completions(for prefix: String) -> [String] {
-        guard speaksOwnLanguage else { return [] }
+        guard speaksOwnLanguage, let language else { return [] }
         let ns = prefix as NSString
         let range = NSRange(location: 0, length: ns.length)
         guard range.length > 0 else { return [] }

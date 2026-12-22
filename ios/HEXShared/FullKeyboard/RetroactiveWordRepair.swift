@@ -513,7 +513,7 @@ extension FullKeyboardEngine {
         ending: String,
         before: String
     ) -> (from: String, to: String, rawBefore: String, oldRawSpan: String, charBeforeSpan: Character?)? {
-        guard let verified = canRewriteFinishedWord(
+        guard !finished.isSwipe || autocorrect.isEnabled, let verified = canRewriteFinishedWord(
             finished, plainToken: plainToken, ending: ending, before: before
         ) else {
             return nil
@@ -521,10 +521,9 @@ extension FullKeyboardEngine {
         // Labs › Smart context autocorrect: the neural model is asked about this word once the
         // keys' edit is in, unless one of the fixes below takes it first.
         stageNeuralRepair(of: finished, next: nextWord, ending: ending)
-        if finished.isSwipe { return nil }
 
         let beforeFirstWord = String(finished.before.dropLast())
-        if ending == " ", let pronoun = autocorrect.shiftedPronounRepair(
+        if !finished.isSwipe, ending == " ", let pronoun = autocorrect.shiftedPronounRepair(
             finished.text, next: nextWord, taps: finished.taps,
             keys: autocorrect.decoderBaselineKeys ?? autocorrect.decoderKeys
         ) {
@@ -539,7 +538,7 @@ extension FullKeyboardEngine {
         }
 
         // Spatial / transposition runner-up candidates from `t-1`'s actual tap sequence.
-        guard !finished.candidates.isEmpty,
+        guard !finished.isSwipe, !finished.candidates.isEmpty,
               let model = autocorrect.decoder?.model ?? autocorrect.contextModel ?? letterOdds,
               model.language == autocorrect.language.rawValue else {
             return nil

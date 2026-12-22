@@ -638,7 +638,9 @@ centre; tapping one puts it in the word's place. Until anything else changes the
 text, delete takes the whole word back (with the space it added), unless Settings ›
 Labs › Delete swiped words letter by letter is on
 (`experiments.swipeDeleteLetterByLetter`, off by default), which makes delete act as
-anywhere else and take one letter at a time; space never autocorrects it. As on Apple's
+anywhere else and take one letter at a time. Space does not correct the swiped word on
+its own, but finishing a tapped word after it can revise it in context ("Its better" →
+"It’s better"). As on Apple's
 keyboard (watched on iOS 27.2), a space stays pending
 after the word: a tapped letter, digit, opening mark or symbol goes in after a space
 ("hello" then w-o-r-l-d types "hello world", "(" types "hello ("), while
@@ -808,9 +810,13 @@ the keyboard's language as a pick, which stayed after Spanish was unticked or th
 turned off). Before iOS 26, where the switch isn't offered, Automatic still follows the
 keyboard, except where the iPhone's own language has no layout (Hebrew), as dictating is
 how that language gets written. **Bilingual autocorrect:**
-the first other chosen language with Latin letters and
-an iOS dictionary (`KeyboardLanguageList.partner`: English beside French, French beside
-English; none for Русский, Українська, Ελληνικά, Srpski, or two French layouts) is checked on the same keys,
+English and Romanian are selected by default until you choose other languages or Automatic.
+With Both languages on the space bar enabled, the label names both, with the primary language first.
+Romanian autocorrect also restores common clitic hyphens as you finish the second word
+(`l am` → `l-am`, `ti am` → `ți-am`). In bilingual typing it leaves English `I am` alone.
+The first other chosen language with Latin letters and an iOS dictionary (or Hex's Romanian
+model, which works without one) is checked beside the primary language (`KeyboardLanguageList.partner`: English beside French, French beside
+English; none for Русский, Українська, Ελληνικά, Srpski, or two French layouts) on the same keys,
 with its Spatial model where it has one, as Apple's "Français et English" keyboard does: a
 word either language knows as typed is never changed, a typo only one can fix gets that
 fix ("teh" → "the" while French types), and when both can, the language of the last words
@@ -834,7 +840,11 @@ a vowel never counts as the other's ("dk", "tkm" are abbreviations there); the o
 name guesses ("Zuri" for "Ziri") are never fixes; Spatial autocorrect may still read the
 taps as another word, counting the other's word as one it changes only on its valid-word
 margin; and at a sentence's start, "Im" and "Dont" are revised to "I'm" and "Don't" once
-the next word leans English (`bilingualRevision`; German "Im Haus" stays). A word kept
+the next word leans English (`bilingualRevision`; German "Im Haus" stays). When English
+is the partner, it can also revise "Its better" once "better" is finished, provided the
+words before "Its" don't lean toward the primary language. If they already lean English,
+they can decide a contraction at the first boundary ("I think its" → "I think it’s").
+This uses the bundled context model even with Spatial autocorrect off. A word kept
 because only one language knows it as typed takes the other's accents once the next word
 leans that one, as Apple's keyboard puts "nao sei" right at "sei" (TestFlight build 56,
 English and Português): "voce esta" becomes "você esta" ("voce" is an English word), only
@@ -1185,10 +1195,13 @@ Turned, the bottom row leaves Apple's letter columns for the same widths. The iP
 keep Apple's rows. Its first version took Gboard's sizes too (45 pt keys, 5 pt gaps, 6 pt
 corners); iOS's look with Gboard's rows read better beside the rest of iOS.
 
+On Gboard's 123 and #+= pages, comma and period flank the space bar. The letter pages
+show long-press hints on QWERTY: holding a hinted key offers its symbol first and still
+offers the letter's accents. Digit hints are hidden when the number row is visible.
+
 The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
-default, iPhone only) drops the suggestion strip and the number row and puts the Hex key in
-the space bar's trailing end, a letter wide, drawn as one keycap with it
-(`KeyboardLayout+Compact.swift`). Tap, hold and drag work on it as they do on the strip's Hex
+default, iPhone only) drops the suggestion strip and the number row. The Hex key moves beside
+the space bar on its usual side, with its own keycap. Tap, hold and drag work on it as they do on the strip's Hex
 key. Dictation, the emoji panel and the clipboard live in the strip, so it comes back while
 they show, at the compact keyboard's height: the keys shrink to make room
 (`KeyboardMetrics.fitted`). A number pad keeps its strip and Hex key the same way.
@@ -1651,7 +1664,7 @@ Feedback › Sound, with no setting of Hex's. Apple's keyboard has other sounds 
 the modifier keys, but the click is the only keyboard sound a keyboard may play, so every key
 gets it. In the iOS 27.2 simulator each press reaches the system click (system sound 1104,
 in the keyboard's log) with Full Access or without, and none with the Sound switch off; on
-an iPhone, Apple's guide says it needs Allow Full Access. Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, off by default) drives key ticks through `CHHapticEngine` instead of `UIImpactFeedbackGenerator`.
+an iPhone, Apple's guide says it needs Allow Full Access. Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, on by default) drives key ticks through `CHHapticEngine` instead of `UIImpactFeedbackGenerator`. The update turns it on once for existing installs; turning it off afterwards sticks.
 
 ## Slides from 123, #+= and shift (full keyboard)
 

@@ -132,14 +132,15 @@ struct SettingsDivider: View {
 struct SettingsRowLabel: View {
     let title: String
     var detail: String?
+    var overrideReason: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.body)
-                .foregroundStyle(HexTheme.textBase)
+                .foregroundStyle(overrideReason == nil ? HexTheme.textBase : HexTheme.textMuted)
                 .settingsRowTitle()
-            if let detail {
+            if let detail = overrideReason ?? detail {
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(HexTheme.textMuted)
@@ -153,14 +154,17 @@ struct SettingsRowLabel: View {
 struct SettingsToggleRow: View {
     let title: String
     var detail: String?
+    var overrideReason: String?
+    var allowsTurningOffWhenOverridden = false
     @Binding var isOn: Bool
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 54
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            SettingsRowLabel(title: title, detail: detail)
+            SettingsRowLabel(title: title, detail: detail, overrideReason: overrideReason)
         }
-        .tint(HexTheme.success)
+        .disabled(overrideReason != nil && !(allowsTurningOffWhenOverridden && isOn))
+        .tint(overrideReason == nil ? HexTheme.success : HexTheme.textMuted)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: minHeight)
@@ -336,7 +340,9 @@ struct SettingsSegments<Item: Hashable>: View {
     let items: [Item]
     let selected: Item
     let label: KeyPath<Item, String>
+    var disabledItems: Set<Item> = []
     let onSelect: (Item) -> Void
+    @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .subheadline) private var segmentHeight: CGFloat = 30
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.settingsSegmentsFill) private var fillsRow
@@ -363,6 +369,7 @@ struct SettingsSegments<Item: Hashable>: View {
     private func segments(fill: Bool, wraps: Bool) -> some View {
         ForEach(items, id: \.self) { item in
             let isSelected = item == selected
+            let isDisabled = !isEnabled || disabledItems.contains(item)
             Button {
                 onSelect(item)
             } label: {
@@ -381,6 +388,8 @@ struct SettingsSegments<Item: Hashable>: View {
                     .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }
             .buttonStyle(.plain)
+            .opacity(isDisabled ? 0.45 : 1)
+            .disabled(isDisabled)
         }
     }
 }
@@ -457,7 +466,7 @@ enum SettingsSnapshotFixture {
             .flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } == "left"
         keyboard.numberRow = on
         keyboard.gboardLayout = on
-        keyboard.compactKeyboard = false
+        keyboard.compactKeyboard = scene == "settings-keyboard-compact-on"
         keyboard.spaceSwipeSwitchesLanguage = false
         keyboard.autocorrect = true
         keyboard.spatialAutocorrect = true
