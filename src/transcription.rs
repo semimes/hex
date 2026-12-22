@@ -28,6 +28,7 @@ pub(crate) mod local_transcriber;
 pub(crate) mod model_benchmarks;
 pub(crate) mod model_details;
 pub(crate) mod models;
+pub(crate) mod noisy_speech;
 pub(crate) mod other_model;
 pub(crate) mod pause_segmenter;
 pub(crate) mod pieces;
@@ -316,6 +317,12 @@ impl WarmTranscriber {
                 "the active transcriber cannot stream".into(),
             )),
         }
+    }
+
+    /// Brings the loaded model's weights back before a dictation's audio
+    /// arrives (see [`Transcriber::prewarm`]); nothing loaded, nothing to warm.
+    pub(crate) fn prewarm(&mut self) -> Result<()> {
+        self.active.as_mut().map_or(Ok(()), Transcriber::prewarm)
     }
 
     /// The loaded model, without switching or loading one.
