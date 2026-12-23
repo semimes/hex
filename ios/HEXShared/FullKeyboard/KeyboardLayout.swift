@@ -406,6 +406,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// `windowInset` is how far iOS set the keyboard in from each side of the screen (the Duo).
     /// `pad` is the iPad keyboard to draw, nil on an iPhone. `numberRow` adds Settings ›
     /// Keyboard › Number row's band above row 1, on an iPhone only (the iPad keeps Apple's rows).
+    /// `keySize` is Settings › Keyboard › Key size, on an iPhone only too.
     /// `joinsUnfoldedKeyboard` is Settings › Labs › Join the keyboard when unfolded: the
     /// Duo unfolded upright draws its joined rows rather than the split keyboard's.
     static func `for`(
@@ -419,13 +420,15 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         joinsUnfoldedKeyboard: Bool = false,
         gboard: Bool = false,
         compact: Bool = false,
-        numberRowRatio: CGFloat = numberRowPitchRatio
+        numberRowRatio: CGFloat = numberRowPitchRatio,
+        keySize: KeyboardKeySize = .standard
     ) -> KeyboardMetrics {
         var rows = letterRows(
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset,
             phoneSize: phoneSize, pad: pad, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard
         )
         if gboard, pad == nil, posture == .phone { rows = rows.gboarded(orientation, phoneSize: phoneSize) }
+        if pad == nil, posture == .phone { rows = rows.sized(keySize, orientation) }
         if compact, pad == nil, posture == .phone { return rows.compacted() }
         return numberRow && pad == nil ? rows.withNumberRow(ratio: numberRowRatio) : rows
     }
@@ -554,11 +557,14 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     private func with(side: CGFloat) -> KeyboardMetrics { rebuilt(side: side) }
 
     /// These metrics with a field or two changed and the rest kept.
-    func rebuilt(side: CGFloat? = nil, stripHeight: CGFloat? = nil, stripBottom: CGFloat? = nil) -> KeyboardMetrics {
+    func rebuilt(
+        side: CGFloat? = nil, stripHeight: CGFloat? = nil, stripBottom: CGFloat? = nil,
+        gap: CGFloat? = nil, rowGap: CGFloat? = nil, keyHeight: CGFloat? = nil, cornerRadius: CGFloat? = nil
+    ) -> KeyboardMetrics {
         var m = KeyboardMetrics(
-            side: side ?? self.side, gap: gap, rowGap: rowGap, keyHeight: keyHeight,
+            side: side ?? self.side, gap: gap ?? self.gap, rowGap: rowGap ?? self.rowGap, keyHeight: keyHeight ?? self.keyHeight,
             stripTop: stripTop, stripHeight: stripHeight ?? self.stripHeight, stripBottom: stripBottom ?? self.stripBottom,
-            keysTop: keysTop, keysBottom: keysBottom, cornerRadius: cornerRadius,
+            keysTop: keysTop, keysBottom: keysBottom, cornerRadius: cornerRadius ?? self.cornerRadius,
             bottomRowTrim: bottomRowTrim, bottomRowReturnColumn: bottomRowReturnColumn,
             bottomRowLeadColumn: bottomRowLeadColumn,
             modifierLetterRatio: modifierLetterRatio, pad: pad, accentCellWidth: accentCellWidth,
@@ -708,6 +714,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         gboard: Bool = false,
         compact: Bool = false,
         numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio,
+        keySize: KeyboardKeySize = .standard,
         steadyBar: Bool = false,
         availableHeight: CGFloat? = nil
     ) {
@@ -739,7 +746,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             numberRow: numberRow, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard, gboard: gboard,
             // A number pad keeps the strip, where its Hex key is, and fits its keys under it.
             compact: compact && !field.isNumberPad,
-            numberRowRatio: numberRowRatio
+            numberRowRatio: numberRowRatio,
+            keySize: keySize
         )
         metrics.keepsStripHeight = steadyBar
         if let availableHeight { metrics = metrics.fitted(toHeight: availableHeight) }
@@ -859,11 +867,12 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         numberRow: Bool = false,
         gboard: Bool = false,
         compact: Bool = false,
-        numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio
+        numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio,
+        keySize: KeyboardKeySize = .standard
     ) -> CGFloat {
         KeyboardMetrics.for(
             orientation, posture: posture, phoneSize: phoneSize, pad: pad, numberRow: numberRow, gboard: gboard, compact: compact,
-            numberRowRatio: numberRowRatio
+            numberRowRatio: numberRowRatio, keySize: keySize
         ).totalHeight
     }
 

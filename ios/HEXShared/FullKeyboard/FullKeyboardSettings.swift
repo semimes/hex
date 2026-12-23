@@ -153,6 +153,10 @@ struct FullKeyboardSettings {
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
         static let compactKeyboardMenu = "experiments.compactKeyboard"
         static let numberRowHeight = "settings.keyboardNumberRowHeight"
+        static let keyHeight = "settings.keyboardKeyHeight"
+        static let keySpacing = "settings.keyboardKeySpacing"
+        static let keyRoundness = "settings.keyboardKeyRoundness"
+        static let landscapeKeyHeight = "settings.keyboardLandscapeKeyHeight"
         static let periodComma = "experiments.periodComma"
         static let gboardDelete = "experiments.gboardDelete"
         static let autocorrectStrength = "experiments.autocorrectStrength"
@@ -500,6 +504,24 @@ struct FullKeyboardSettings {
             return min(max(ratio, KeyboardMetrics.numberRowRatioRange.lowerBound), KeyboardMetrics.numberRowRatioRange.upperBound)
         }
         nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
+    }
+
+    /// Settings › Keyboard › Key size: the keys' height upright and turned, their spacing and
+    /// their roundness, each a share of Apple's (`KeyboardKeySize`); Apple's keys until changed.
+    var keySize: KeyboardKeySize {
+        get {
+            func value(_ key: String) -> CGFloat { (defaults?.object(forKey: key) as? Double).map { CGFloat($0) } ?? 1 }
+            return KeyboardKeySize(
+                height: value(Key.keyHeight), spacing: value(Key.keySpacing),
+                roundness: value(Key.keyRoundness), landscapeHeight: value(Key.landscapeKeyHeight)
+            )
+        }
+        nonmutating set {
+            defaults?.set(Double(newValue.height), forKey: Key.keyHeight)
+            defaults?.set(Double(newValue.spacing), forKey: Key.keySpacing)
+            defaults?.set(Double(newValue.roundness), forKey: Key.keyRoundness)
+            defaults?.set(Double(newValue.landscapeHeight), forKey: Key.landscapeKeyHeight)
+        }
     }
 
     /// Settings › Labs › Your tweaks › Steady suggestion bar (on by default): the bar keeps its

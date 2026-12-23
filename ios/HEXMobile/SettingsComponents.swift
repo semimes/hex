@@ -404,6 +404,8 @@ struct SettingsSegments<Item: Hashable>: View {
 /// - `settings-<page>` opens a page (`dictation`, `keyboard`, `privacy`, `experiments`) with
 ///   every switch at its default; `-on` turns the switches on, `-end` starts scrolled to the end.
 ///   `settings-keyboard-languages[-on]` opens Keyboard › Languages.
+///   `settings-keyboard-keys[-compact|-roomy][-turned]` opens Keyboard › Key size at that preset
+///   (Balanced without one), its preview turned with `-turned`.
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
@@ -451,6 +453,11 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-languages") == true
     }
 
+    /// `settings-keyboard-keys…`: Keyboard › Key size, open.
+    static var opensKeySize: Bool {
+        scene?.hasPrefix("settings-keyboard-keys") == true
+    }
+
     /// Writes the page's switches to the App Group so every run renders the same.
     @MainActor
     static func applyDefaults() {
@@ -458,14 +465,18 @@ enum SettingsSnapshotFixture {
         guard let scene, scene.hasPrefix("settings-") else { return }
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
-        keyboard.isEnabled = on || opensKeyboardLanguages
+        keyboard.isEnabled = on || opensKeyboardLanguages || opensKeySize
+        keyboard.keySize = !opensKeySize ? .standard
+            : scene.contains("-roomy") ? KeyboardKeySize.Preset.roomy.size
+            : scene.contains("-compact") ? KeyboardKeySize.Preset.compact.size : .standard
         keyboard.autoCapitalization = true
         // `--hex-key left` renders the page with the Hex key on the left.
         let args = ProcessInfo.processInfo.arguments
         keyboard.hexKeyOnLeft = args.firstIndex(of: FullKeyboardSettings.hexKeyLaunchArgument)
             .flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } == "left"
-        keyboard.numberRow = on
-        keyboard.gboardLayout = on
+        // Key size's preview shows the keyboard as it comes: number row and Gboard layout on.
+        keyboard.numberRow = on || opensKeySize
+        keyboard.gboardLayout = on || opensKeySize
         keyboard.compactKeyboard = scene == "settings-keyboard-compact-on"
         keyboard.spaceSwipeSwitchesLanguage = false
         keyboard.autocorrect = true
