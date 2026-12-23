@@ -52,7 +52,7 @@ nonisolated enum KeyboardFlicks {
     /// unmeasured), and rows 2 and 3 only where they have English's nine and seven letters.
     static func add(to keys: inout [KeyboardKey], layer: KeyboardLayer, language: KeyboardLanguage) {
         switch layer {
-        case .symbols:
+        case .symbols, .custom:
             return
         case .numbers:
             for i in keys.indices where keys[i].shifted == nil && keys[i].row > 0 {

@@ -196,6 +196,8 @@ struct KeyboardSettingsPage: View {
                 if fullKeyboard {
                     KeyboardLanguagesRow()
 
+                    KeyboardLayoutsRows()
+
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()

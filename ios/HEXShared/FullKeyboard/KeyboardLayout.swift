@@ -1,9 +1,12 @@
 import CoreGraphics
+import Foundation
 
 nonisolated enum KeyboardLayer: Equatable, Hashable, Sendable {
     case letters
     case numbers
     case symbols
+    /// A page of your own in a custom layout (`CustomKeyboardLayout.Page`), which a key opens.
+    case custom(UUID)
 }
 
 nonisolated enum KeyboardOrientation: Equatable, Sendable {
@@ -36,7 +39,8 @@ nonisolated struct KeyboardKey: Equatable, Sendable {
     var hitFrame: CGRect
     /// The space bar's band of the gap above it, under row 3's keys over it (`buildKeys`).
     var gapHitFrame: CGRect?
-    let label: String
+    /// What the keycap shows; a custom layout's key may show other text than it types.
+    var label: String
     /// What the key types with shift instead of its character: the docked iPad's two-symbol
     /// keys (, and !, . and ?), which show both (`KeyboardLayout.padPairs`), and the Dvorak
     /// punctuation keys (<, > and :).
@@ -45,6 +49,8 @@ nonisolated struct KeyboardKey: Equatable, Sendable {
     /// docked iPad (`KeyboardFlicks`); nil elsewhere.
     var flick: String?
     var hint: String?
+    /// A custom layout key's action, which a tap runs instead of typing (`KeyAction`).
+    var action: KeyAction?
 
     var character: String? {
         if case .character(let text) = kind { return text }
@@ -655,6 +661,11 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
     /// The letters' arrangement (Settings › Keyboard › Languages › Layout): `language`'s own
     /// unless it offers the one asked for.
     let letters: KeyboardLetterLayout
+    /// Settings › Keyboard › Layouts: the custom layout whose rows the letters page shows in
+    /// place of `letters`' (which is then the layout it was copied from), and whose extra top row
+    /// fills the number row's band on that page. Nil on a docked iPad and a number pad, and when it
+    /// types another language than the keys'.
+    let custom: CustomKeyboardLayout?
     let posture: KeyboardPosture
     /// Settings › Labs › Join the keyboard when unfolded: the Duo unfolded upright
     /// draws one keyboard rather than Apple's split one.
@@ -698,6 +709,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         horizontalInset: CGFloat = 0,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
+        custom: CustomKeyboardLayout? = nil,
         posture: KeyboardPosture = .phone,
         windowInset: CGFloat = 0,
         hexPlacement: HexKeyPlacement = .stripTrailing,
@@ -717,7 +729,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         self.width = width
         // Apple's docked iPad German is QWERTZ without ü, ö and ä, which it holds on u, o and a
         // (iPad mini, iPadOS 27.2), as Hex's plain QWERTZ does.
-        let offered = language.offered(letters)
+        let custom = custom.flatMap { $0.language == language && !field.isNumberPad ? $0 : nil }
+        self.custom = custom
+        let offered = language.offered(custom?.base ?? letters)
         let letters = pad?.isDocked == true && language == .german && offered == .own ? .qwertz : offered
         self.letters = letters
         self.orientation = orientation
@@ -730,7 +744,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         self.posture = posture
         self.joinsUnfoldedKeyboard = joinsUnfoldedKeyboard
         // Apple's own keys stand in for these on every other arrangement, and docked on an iPad.
-        self.dvorakPunctuation = dvorakPunctuation && pad?.isDocked != true && letters == .dvorak
+        self.dvorakPunctuation = dvorakPunctuation && pad?.isDocked != true && letters == .dvorak && custom == nil
         // An iPhone's letters page in a text field only (not web search, whose `.` is Apple's),
         // and not where Dvorak punctuation already puts comma and period on row 1.
         self.commaPeriodKeys = commaPeriodKeys && pad == nil && layer == .letters && field == .text
@@ -765,11 +779,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         }
         // An iPad's number fields keep the 123 page without an ABC escape key.
         if metrics.pad?.isDocked == true {
-            padLetterWidth = Self.padLetterWidth(innerWidth: innerWidth, metrics: metrics, layer: layer, language: language, letters: letters)
-            self.keys = Self.buildPadKeys(
+            padLetterWidth = Self.padLetterWidth(innerWidth: innerWidth, metrics: metrics, layer: layer, language: language, letters: letters, custom: custom)
+            let keys = Self.buildPadKeys(
                 width: width, metrics: metrics, orientation: orientation, layer: layer, field: field,
-                showsGlobe: showsGlobe, showsEmoji: showsEmoji, inset: self.horizontalInset, language: language, letters: letters
+                showsGlobe: showsGlobe, showsEmoji: showsEmoji, inset: self.horizontalInset, language: language, letters: letters,
+                custom: custom
             )
+            self.keys = Self.customKeys(keys, custom: custom, layer: layer)
             self.split = nil
             return
         }
@@ -786,12 +802,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 inset: self.horizontalInset,
                 language: language,
                 letters: letters,
+                custom: custom,
                 hexPlacement: placement,
                 dvorakPunctuation: self.dvorakPunctuation,
                 commaPeriodKeys: self.commaPeriodKeys,
                 noCommaKey: self.noCommaKey
             )
-            self.keys = built.keys
+            self.keys = Self.customKeys(built.keys, custom: custom, layer: layer)
             self.split = built.split
         } else {
             var built = Self.buildKeys(
@@ -804,6 +821,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 inset: self.horizontalInset,
                 language: language,
                 letters: letters,
+                custom: custom,
                 hexPlacement: placement,
                 posture: posture,
                 joinedUnfoldedWide: joinsUnfoldedKeyboard && posture == .unfoldedWide && orientation == .portrait,
@@ -816,7 +834,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             if posture == .phone, metrics.pad == nil, orientation == .portrait, KeyboardFlicks.onPhone {
                 KeyboardFlicks.addPhoneDigits(to: &built, layer: layer)
             }
-            self.keys = built
+            self.keys = Self.customKeys(built, custom: custom, layer: layer)
             self.split = nil
         }
     }
@@ -980,13 +998,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
     var characterWidth: CGFloat {
         if isSplit { return SplitGeometry.keyWidth }
         if let padLetterWidth { return padLetterWidth }
-        if layer == .letters, letters == .dvorak {
+        if layer == .letters, letters == .dvorak, custom == nil {
             return Self.dvorakLetterWidth(innerWidth: width - 2 * horizontalInset, metrics: metrics)
         }
         return Self.letterWidth(
             innerWidth: width - 2 * horizontalInset,
             metrics: metrics,
-            columns: Self.columns(Self.characterRows(for: layer, language: language, letters: letters, gboard: metrics.gboard))
+            columns: Self.columns(Self.characterRows(for: layer, language: language, letters: letters, custom: custom, gboard: metrics.gboard), custom: custom)
         )
     }
 
@@ -1037,9 +1055,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         return (innerWidth - 2 * metrics.side - modifier) / 9 - metrics.gap
     }
 
-    /// Keys across the widest of rows 1 and 2, never fewer than 10.
-    static func columns(_ rows: [[String]]) -> Int {
-        max(10, rows.prefix(2).map(\.count).max() ?? 10)
+    /// Keys across the widest of rows 1 and 2, never fewer than 10. A custom layout's row 3
+    /// counts too, with room for shift and delete beside it.
+    static func columns(_ rows: [[String]], custom: CustomKeyboardLayout? = nil) -> Int {
+        let widest = max(10, rows.prefix(2).map(\.count).max() ?? 10)
+        guard custom != nil, rows.count > 2 else { return widest }
+        // Row 3 sits between two modifiers about a key and a half wide each.
+        return max(widest, rows[2].count + 2)
     }
 
     /// `noComma: true` is Settings › Labs › No comma key: the punctuation row keeps its head, the
@@ -1048,6 +1070,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         for layer: KeyboardLayer,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
+        custom: CustomKeyboardLayout? = nil,
         noComma: Bool = false,
         gboard: Bool = false
     ) -> [[String]] {
@@ -1058,6 +1081,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // keyboard (iOS 26.2 to 27.2 simulators), holding ʼ's options (`letterHolds`).
         let question = greek ? ";" : "?"
         let apostrophe = language == .ukrainian ? "\u{02BC}" : "'"
+        if let rows = custom?.rows(for: layer) { return rows }
         if gboard && layer != .letters {
             return gboardSymbolRows(for: layer, question: question, apostrophe: apostrophe)
         }
@@ -1065,6 +1089,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         switch layer {
         case .letters:
             return language.letterRows(language.offered(letters))
+        case .custom:
+            return [[], [], []]
         case .numbers:
             return [
                 "1234567890".map(String.init),
@@ -1095,6 +1121,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         inset: CGFloat,
         language: KeyboardLanguage,
         letters: KeyboardLetterLayout,
+        custom: CustomKeyboardLayout? = nil,
         hexPlacement placement: HexKeyPlacement,
         posture: KeyboardPosture,
         joinedUnfoldedWide: Bool,
@@ -1103,8 +1130,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         noCommaKey: Bool = false
     ) -> [KeyboardKey] {
         let innerWidth = width - 2 * inset
-        let rows = characterRows(for: layer, language: language, letters: letters, noComma: noCommaKey, gboard: m.gboard)
-        let dvorak = layer == .letters && letters == .dvorak
+        let rows = characterRows(for: layer, language: language, letters: letters, custom: custom, noComma: noCommaKey, gboard: m.gboard)
+        let dvorak = layer == .letters && letters == .dvorak && custom == nil
         // Settings › Labs › Dvorak punctuation: on the joined keyboard, row 1 keeps `,` and `.`
         // across plain text, web search, URL and email fields so `.` never jumps between row 1
         // and space, while URL keeps `/` and email keeps `@` beside space.
@@ -1115,7 +1142,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let referenceW = letterWidth(innerWidth: innerWidth, metrics: m)
         let lw = dvorak
             ? dvorakLetterWidth(innerWidth: innerWidth, metrics: m)
-            : letterWidth(innerWidth: innerWidth, metrics: m, columns: columns(rows))
+            : letterWidth(innerWidth: innerWidth, metrics: m, columns: columns(rows, custom: custom))
         let modW = modifierWidth(letterWidth: referenceW, gap: m.gap, metrics: m)
         let left = inset + m.side
         let right = width - inset - m.side
@@ -1170,7 +1197,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // The number row on the 123 page's digit columns, whatever the letters.
         let numberRow = drawsNumberRow(m)
         if numberRow {
-            addCharacters(numberRowKeys(for: layer, language: language, gboard: m.gboard), row: numberRowIndex, startX: centredStart(count: 10, keyWidth: referenceW), keyWidth: referenceW)
+            let band = numberRowKeys(for: layer, language: language, gboard: m.gboard, custom: custom)
+            let bandW = min(referenceW, (innerWidth - 2 * m.side - CGFloat(band.count - 1) * m.gap) / CGFloat(max(1, band.count)))
+            addCharacters(band, row: numberRowIndex, startX: centredStart(count: band.count, keyWidth: bandW), keyWidth: bandW)
         }
 
         // Rows 1 and 2.
@@ -1192,7 +1221,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 add(.shift, row: 2, x: left, w: row3ModW, label: "shift")
             case .numbers:
                 add(.layerSwitch(.symbols), row: 2, x: left, w: modW, label: "#+=")
-            case .symbols:
+            case .symbols, .custom:
                 add(.layerSwitch(.numbers), row: 2, x: left, w: modW, label: "123")
             }
             if layer == .letters {

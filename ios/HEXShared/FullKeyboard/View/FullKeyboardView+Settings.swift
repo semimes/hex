@@ -55,6 +55,22 @@ extension FullKeyboardView {
         syncNumberRow()
     }
 
+    /// The Hex menu's Profile page: the profile's setup is written to the App Group and the keys
+    /// take it now, as Hex's own sync would on the keyboard's next showing.
+    func switchProfile(to id: UUID) {
+        let store = KeyboardProfileStore(defaults: languageSettings.storage)
+        guard let profile = store.profiles.first(where: { $0.id == id }) else { return }
+        typingLog?.ui("keyboard_profile", [])
+        store.apply(profile)
+        dismissStyleMenu()
+        selectionFeedback()
+        onProfileApplied?()
+        syncSettings()
+        syncHexPlacement()
+        syncNumberRow()
+        onPreferredHeightChange?()
+    }
+
     /// The space bar's two languages while bilingual autocorrect types both ("EN · RO", the
     /// current one first), with Settings › Labs › Your tweaks › Both languages on the space bar;
     /// otherwise nil, and the space bar keeps its one name.

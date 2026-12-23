@@ -1,0 +1,38 @@
+import Foundation
+
+/// Settings › Keyboard › Layouts on the keys: a custom layout's held options and its keys' actions.
+@MainActor
+extension FullKeyboardEngine {
+    /// Whether the keys have the number row's band: its switch is on, or a custom layout's page
+    /// has a top row (`CustomKeyboardLayout.hasTopRow`), and this is an iPhone (the iPad keeps
+    /// Apple's rows; `KeyboardMetrics.for`).
+    var hasNumberRow: Bool { (showsNumberRow || customLayout?.hasTopRow == true) && pad == nil && !compact }
+
+    /// The new custom layout drawn; a page of your own it doesn't have goes back to the letters.
+    func customLayoutChanged() {
+        cancelAllTouches()
+        if case .custom = layerState.layer, customLayout?.page(layerState.layer) == nil { layerState.switchTo(.letters) }
+        rebuildLayout(cause: "letters")
+    }
+
+    /// A custom layout key's own held options, or nil for `own`, the language's: alternates it
+    /// copied unchanged keep the language's callout, arranged as Apple's.
+    func customHeldOptions(for base: String, own: [String]?) -> [String]? {
+        let layer = layerState.layer
+        return layout.custom?.alternates(for: base, on: layer, uppercase: isUppercase && layer == .letters)
+            .flatMap { $0 == own ? nil : $0 }
+    }
+
+    /// Runs a custom layout key's action instead of typing it: a page key opens its page, as 123
+    /// and #+= do. False for a key without one, or with one this Hex doesn't know, which types.
+    func runAction(of key: KeyboardKey) -> Bool {
+        guard let page = key.action?.page,
+              page == .letters || page == .numbers || page == .symbols || layout.custom?.page(page) != nil else { return false }
+        commitHangulComposition()
+        layerState.switchTo(page)
+        if page == .letters, shift.state != .locked { shift.reset() }
+        rebuildLayout(cause: "layer_key")
+        if page == .letters { refreshAutoCapitalization() }
+        return true
+    }
+}

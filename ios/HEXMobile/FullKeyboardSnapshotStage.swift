@@ -364,6 +364,10 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         view.languageOverride = FullKeyboardSnapshotStage.layout
         view.letterLayoutOverride = FullKeyboardSnapshotStage.argument(after: "--keyboard-letters")
             .flatMap(KeyboardLetterLayout.init(rawValue:)) ?? FullKeyboardSnapshotStage.layout.defaultLetterLayout
+        if FullKeyboardSnapshotStage.argument(after: "--keyboard-custom") != nil || state == "profiles" {
+            LayoutEditorFixture.seed()
+            view.customLayoutOverride = CustomLayoutStore().layouts.first
+        }
         view.appearanceOverride = darkKeyboard
         view.orientationOverride = .portrait
         view.drawsBackdrop = true
@@ -497,6 +501,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                     RunLoop.main.add(timer, forMode: .common)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3.5 + 4.6 * slow) { MotionTrace.shared.finish() }
+            case "profiles":
+                view.debugShowStyleMenu(page: .profiles)
             case "morph":
                 // Loops idle → starting → recording → idle so the strip morph can be
                 // screen-recorded; with the tools in the bar, from their open rail.

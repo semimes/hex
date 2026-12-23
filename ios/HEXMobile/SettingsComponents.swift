@@ -407,6 +407,47 @@ struct SettingsSegments<Item: Hashable>: View {
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
+/// A layout and three profiles for the layout and profile scenes: English QWERTY with a top row
+/// of symbols, € on a held e, and a starred A key, in use; Everyday, Work and Romanian.
+enum LayoutEditorFixture {
+    static let layoutID = UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D11")!
+    /// The layout's page of its own, Code, which a key after M opens.
+    static let pageLayer = KeyboardLayer.custom(UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D12")!)
+
+    @MainActor
+    static func seed() {
+        #if DEBUG
+        var layout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty, name: "My QWERTY")
+        layout.id = layoutID
+        layout.pages[0].topRow = ["!", "?", "@", "#", "&", "(", ")", "-", "'", "\""].map { .init(output: $0) }
+        if var rows = layout.pages[0].rows, let e = rows[0].firstIndex(where: { $0.output == "e" }) {
+            rows[0][e].alternates = ["€", "é", "è", "ə"]
+            rows[2].append(.init(output: "{}", label: "{}", action: .page(pageLayer)))
+            layout.pages[0].rows = rows
+        }
+        layout.pages.append(.init(id: pageLayer, name: "Code", rows: [
+            ["{", "}", "[", "]", "(", ")", "<", ">", "=", ";"].map { .init(output: $0) },
+            ["func", "let", "var", "if", "else", "return"].map { .init(output: $0) },
+            [.init(output: "=>"), .init(output: "->"), .init(output: "//"), .init(output: "ABC", action: .page(.letters))],
+        ]))
+        let store = CustomLayoutStore()
+        store.layouts.forEach { store.delete(id: $0.id) }
+        store.save(layout)
+        LanguageSettings().keyboardLanguages = [.english, .romanian]
+        FullKeyboardSettings().customLayouts = true
+        FullKeyboardSettings().keyboardProfiles = true
+        LanguageSettings().setCustomLayout(layout)
+        let profiles = KeyboardProfileStore()
+        profiles.profiles.forEach { profiles.delete(id: $0.id) }
+        for (index, name) in ["Everyday", "Work", "Romanian"].enumerated() {
+            let id = UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D2\(index)")!
+            profiles.save(profiles.capture(name: name, id: id))
+        }
+        profiles.apply(profiles.profiles[0])
+        #endif
+    }
+}
+
 enum SettingsSnapshotFixture {
     static let scene: String? = {
         #if DEBUG
@@ -451,6 +492,13 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-languages") == true
     }
 
+    /// `settings-keyboard-layouts`, `-layout-editor`, `-layout-key` and `-profiles`: Keyboard ›
+    /// Layouts (or Profiles) open, on a seeded layout and three profiles (`LayoutEditorFixture`).
+    static var opensKeyboardLayouts: String? {
+        guard let scene, scene.hasPrefix("settings-keyboard-layout") || scene == "settings-keyboard-profiles" else { return nil }
+        return String(scene.dropFirst("settings-keyboard-".count))
+    }
+
     /// Writes the page's switches to the App Group so every run renders the same.
     @MainActor
     static func applyDefaults() {
@@ -458,7 +506,7 @@ enum SettingsSnapshotFixture {
         guard let scene, scene.hasPrefix("settings-") else { return }
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
-        keyboard.isEnabled = on || opensKeyboardLanguages
+        keyboard.isEnabled = on || opensKeyboardLanguages || opensKeyboardLayouts != nil
         keyboard.autoCapitalization = true
         // `--hex-key left` renders the page with the Hex key on the left.
         let args = ProcessInfo.processInfo.arguments
@@ -533,6 +581,9 @@ enum SettingsSnapshotFixture {
             )
             UserDefaults.standard.removeObject(forKey: ReviewPrompt.promptedVersionKey)
         }
+        keyboard.customLayouts = opensKeyboardLayouts != nil
+        keyboard.keyboardProfiles = opensKeyboardLayouts != nil
+        if opensKeyboardLayouts != nil { LayoutEditorFixture.seed() }
         #endif
     }
 }

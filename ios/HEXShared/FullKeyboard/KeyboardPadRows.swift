@@ -18,6 +18,8 @@ extension KeyboardLayout {
             return ["%", "-", "+", "=", "/", ";", ":"].map { ($0, nil) } + [(",", "!"), (".", "?")]
         case .symbols:
             return ["§", "|", "~", "…", "\\", "<", ">", "!", "?"].map { ($0, nil) }
+        case .custom:
+            return []
         case .letters:
             switch rowThree.count {
             // English, German, QWERTY and QWERTZ: , and ! then . and ?
@@ -29,8 +31,17 @@ extension KeyboardLayout {
         }
     }
 
-    static func padRows(layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout) -> (top: [String], middle: [String], bottom: [(String, String?)]) {
+    static func padRows(
+        layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout, custom: CustomKeyboardLayout? = nil
+    ) -> (top: [String], middle: [String], bottom: [(String, String?)]) {
         let digits = "1234567890".map(String.init)
+        // A custom layout's page: its rows, and on the letters page Apple's two-symbol keys after
+        // row 3 (AZERTY's three after six letters, else , ! and . ?).
+        if let rows = custom?.rows(for: layer) {
+            let pairs: [(String, String?)] = layer != .letters ? []
+                : rows[2].count == 6 ? [(",", "?"), (".", "!"), ("'", ":")] : [(",", "!"), (".", "?")]
+            return (rows[0], rows[1], rows[2].map { ($0, nil) } + pairs)
+        }
         switch layer {
         case .letters:
             // The iPhone's French apostrophe key is the iPad's ' and : pair key (`padPairs`).
@@ -40,6 +51,8 @@ extension KeyboardLayout {
             return (digits, ["@", "#", "$", "&", "*", "(", ")", "'", "\""], padPairs(letters: [], layer: .numbers))
         case .symbols:
             return (digits, ["€", "£", "¥", "_", "^", "[", "]", "{", "}"], padPairs(letters: [], layer: .symbols))
+        case .custom:
+            return ([], [], [])
         }
     }
 
@@ -48,8 +61,11 @@ extension KeyboardLayout {
     static let padReturnRatio: CGFloat = 1.24
 
     /// The letter key's width on a docked iPad for these rows across `innerWidth`.
-    static func padLetterWidth(innerWidth: CGFloat, metrics m: KeyboardMetrics, layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout) -> CGFloat {
-        let rows = padRows(layer: layer, language: language, letters: letters)
+    static func padLetterWidth(
+        innerWidth: CGFloat, metrics m: KeyboardMetrics, layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout,
+        custom: CustomKeyboardLayout? = nil
+    ) -> CGFloat {
+        let rows = padRows(layer: layer, language: language, letters: letters, custom: custom)
         let available = innerWidth - 2 * m.side
         let g = m.gap
         let n1 = CGFloat(rows.top.count), n2 = CGFloat(rows.middle.count), n3 = CGFloat(rows.bottom.count)
@@ -79,11 +95,12 @@ extension KeyboardLayout {
         showsEmoji: Bool,
         inset: CGFloat,
         language: KeyboardLanguage,
-        letters: KeyboardLetterLayout
+        letters: KeyboardLetterLayout,
+        custom: CustomKeyboardLayout? = nil
     ) -> [KeyboardKey] {
         let innerWidth = width - 2 * inset
-        let rows = padRows(layer: layer, language: language, letters: letters)
-        let lw = padLetterWidth(innerWidth: innerWidth, metrics: m, layer: layer, language: language, letters: letters)
+        let rows = padRows(layer: layer, language: language, letters: letters, custom: custom)
+        let lw = padLetterWidth(innerWidth: innerWidth, metrics: m, layer: layer, language: language, letters: letters, custom: custom)
         let g = m.gap, pitch = lw + g
         let left = inset + m.side, right = width - inset - m.side
 
@@ -106,7 +123,7 @@ extension KeyboardLayout {
         let page: (KeyKind, String) = switch layer {
         case .letters: (.shift, "shift")
         case .numbers: (.layerSwitch(.symbols), "#+=")
-        case .symbols: (.layerSwitch(.numbers), "123")
+        case .symbols, .custom: (.layerSwitch(.numbers), "123")
         }
         add(page.0, 2, left, shiftW, page.1)
         x = left + shiftW + g

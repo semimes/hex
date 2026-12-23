@@ -77,6 +77,9 @@ final class AutocorrectEngine {
     /// partner's primary's, in `layoutLetters`'s arrangement (`setKeys`).
     private(set) var layoutLanguage: KeyboardLanguage = .english
     private(set) var layoutLetters: KeyboardLetterLayout?
+    /// A custom layout's letter positions (`CustomKeyboardLayout.keyCoordinates`), which the
+    /// neighbouring-key cost reads instead of `layoutLetters`'; nil on a built-in layout.
+    private(set) var layoutCoordinates: [Character: (Double, Double)]?
     private var lexiconShortcuts: [String: String] = [:]
     /// Your `UILexicon` terms, then your vocabulary's words (`AutocorrectEngine+Vocabulary`).
     private(set) var lexiconTerms: [String] = []
@@ -412,11 +415,13 @@ final class AutocorrectEngine {
 
     /// The keys the letters are typed on now (`KeyboardLayout.language` and `letters`), for the
     /// neighbouring-key cost; the partner types on the same ones.
-    func setKeys(_ language: KeyboardLanguage, letters: KeyboardLetterLayout) {
+    func setKeys(_ language: KeyboardLanguage, letters: KeyboardLetterLayout, custom: [Character: (Double, Double)]? = nil) {
         layoutLanguage = language
         layoutLetters = letters
+        layoutCoordinates = custom
         partner?.layoutLanguage = language
         partner?.layoutLetters = letters
+        partner?.layoutCoordinates = custom
     }
 
     /// A partner shares these keys and learned words unless learning is per language.
@@ -439,6 +444,7 @@ final class AutocorrectEngine {
         engine.contextModel = settings.typingModel(for: other)
         engine.layoutLanguage = layoutLanguage
         engine.layoutLetters = layoutLetters
+        engine.layoutCoordinates = layoutCoordinates
         engine.lexiconShortcuts = lexiconShortcuts
         engine.systemLexiconTerms = systemLexiconTerms
         engine.vocabulary = vocabulary
@@ -1181,7 +1187,7 @@ final class AutocorrectEngine {
                   !token.contains("'") || rawGuess.contains("'"),
                   mayOffer(rawGuess, replacing: token) else { continue }
             let normalizedGuess = rawGuess.replacingOccurrences(of: "'", with: "").lowercased()
-            guard let editCost = Self.singleEditKeyboardCost(from: strippedLower, to: normalizedGuess, language: layoutLanguage, letters: layoutLetters) else { continue }
+            guard let editCost = Self.singleEditKeyboardCost(from: strippedLower, to: normalizedGuess, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates) else { continue }
             let totalScore = editCost + Double(rank) * 0.08
             if totalScore < bestScore {
                 bestScore = totalScore
@@ -1237,7 +1243,7 @@ final class AutocorrectEngine {
     private func commonTwoLetterFix(for lower: String) -> String? {
         var best: (word: String, cost: Double)?
         for word in language.commonTwoLetterWords {
-            guard let cost = Self.singleEditKeyboardCost(from: lower, to: word, language: layoutLanguage, letters: layoutLetters),
+            guard let cost = Self.singleEditKeyboardCost(from: lower, to: word, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates),
                   cost > 0, cost <= 0.65 else { continue }
             if best == nil || cost < best!.cost { best = (word, cost) }
         }
@@ -1461,6 +1467,7 @@ final class AutocorrectEngine {
         let requiresApostrophe = token.contains("'")
         let language = layoutLanguage
         let letters = layoutLetters
+        let coordinates = layoutCoordinates
         let guesses = spellingGuesses.flatMap { $0.token == token ? $0.guesses : nil } ?? checker.guesses(for: token)
         return guesses
             .compactMap { usableGuess($0, typed: token, among: guesses) }
@@ -1472,13 +1479,15 @@ final class AutocorrectEngine {
                     from: strippedLower,
                     to: a.element.replacingOccurrences(of: "'", with: "").lowercased(),
                     language: language,
-                    letters: letters
+                    letters: letters,
+                    coordinates: coordinates
                 ) ?? (2.0 + Double(abs(a.element.count - token.count)) * 0.3)
                 let costB = Self.singleEditKeyboardCost(
                     from: strippedLower,
                     to: b.element.replacingOccurrences(of: "'", with: "").lowercased(),
                     language: language,
-                    letters: letters
+                    letters: letters,
+                    coordinates: coordinates
                 ) ?? (2.0 + Double(abs(b.element.count - token.count)) * 0.3)
                 return (costA + Double(a.offset) * 0.08) < (costB + Double(b.offset) * 0.08)
             }

@@ -995,6 +995,45 @@ swipe typing, next-key growth and the neighbouring-key cost read the keys as dra
 Adaptive touch learns each arrangement as its own key plane; typing logs' `layout` lines
 name it (`letters`).
 
+## Custom layouts and profiles (Settings › Labs › Custom layouts, Keyboard profiles)
+
+Both are off by default (`experiments.customLayouts`, `experiments.keyboardProfiles`). Off,
+the keys type on the built-in layout the custom one was copied from, and nothing you made is
+deleted; on again, it comes back.
+
+**Layouts** (Settings › Keyboard › Layouts): New layout copies any language's built-in layout
+(`CustomKeyboardLayout.duplicate`). The editor shows Hex's own keyboard on the layout as you
+edit it, typing into a line above it with autocorrect, and the page's rows as tiles: tap one to
+set what it types, what it shows, its long-press alternates (empty keeps the language's), and
+whether it opens a page instead; move it along its row or to another; + adds a key. Every page
+is editable: the letters, 123 and #+=, and up to eight pages of your own (Add page), which a
+key opens (`KeyAction.page`). The 123 and #+= pages stay built in, as each device draws them
+(an iPad's differs from an iPhone's), until a key on them is edited. Any page can have a top
+row in the number row's band; the band then shows on every page so the keyboard keeps its height
+(iPhone and the Duo; the docked iPad has no band). Shift, delete, 123/ABC, space and return stay
+where they are. Languages › Layout lists your layouts for each language under its built-in
+ones; the choice is saved as `custom:<id>` beside them, which a build without custom layouts
+reads as the copy's own layout. The keyboard draws custom pages on an iPhone, the Duo folded
+and split, and a docked iPad (letters with Apple's two-symbol keys after row 3). The language
+still sets the dictionary, autocorrect and bilingual typing; the neighbouring-key cost, the touch
+decoder and Adaptive touch read the keys where you put them. A key typing several letters
+capitalizes only its first with shift (".com", "Th"); text wider than its key shrinks to fit.
+
+**Profiles** (Settings › Keyboard › Profiles): a named snapshot of the keyboard's setup
+(`KeyboardProfileSettings.keys`: languages, each language's layout, number row, Gboard layout,
+compact, Hex key side, key flicks, key size, haptics, key popups, theme, and the typing
+switches), never what Hex learned, privacy or dictation. Tap one to switch; the Hex key's menu
+has a Profile page that switches from the keyboard. A setting unset when saved goes back to its
+default when applied; one a later build adds is left alone by older profiles.
+
+**Files**: Export layout, a profile's Export and Export all share a `.json` file
+(`KeyboardSetupFile`, `"format": "hex.keyboard-setup"`, version 1) holding layouts and
+profiles, a profile with the layouts it types on; Import from file adds them beside yours (same
+id replaces). A file from a newer version is refused with a note to update Hex, and one entry
+Hex can't read is skipped without losing the rest. Imported layouts are cleaned before they
+can reach the keys (`CustomKeyboardLayout.sanitized`). A key's action is a type and values, so
+later actions (macros) need no new format; an action this Hex doesn't know types the key's text.
+
 ## Keyboard layouts (each language's letters)
 
 English,

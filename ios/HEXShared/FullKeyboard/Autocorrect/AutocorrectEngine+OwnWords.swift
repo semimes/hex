@@ -81,7 +81,7 @@ extension AutocorrectEngine {
             let plain = SmartPunctuation.plain(guess).lowercased().replacingOccurrences(of: "'", with: "")
             guard plain != stripped, plain.allSatisfy(\.isLetter) else { continue }
             let word = bare(plain)
-            if word == typed || Self.singleEditKeyboardCost(from: typed, to: word, language: layoutLanguage, letters: layoutLetters) != nil {
+            if word == typed || Self.singleEditKeyboardCost(from: typed, to: word, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates) != nil {
                 return true
             }
         }

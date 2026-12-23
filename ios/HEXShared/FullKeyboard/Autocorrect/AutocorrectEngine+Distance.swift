@@ -94,7 +94,8 @@ extension AutocorrectEngine {
         from source: String,
         to target: String,
         language: KeyboardLanguage = .english,
-        letters: KeyboardLetterLayout? = nil
+        letters: KeyboardLetterLayout? = nil,
+        coordinates: [Character: (Double, Double)]? = nil
     ) -> Double? {
         if source == target { return 0 }
         let s = Array(source)
@@ -141,7 +142,7 @@ extension AutocorrectEngine {
                 // An accent or tilde you didn't add ("aqui" -> "aquí", "manana" -> "mañana")
                 // is the cheapest fix there is, not a far-away key.
                 if sameLetterIgnoringAccents(s[i], t[i]) { return 0.15 }
-                return areAdjacentKeys(s[i], t[i], language: language, letters: letters) ? 0.65 : 1.15
+                return areAdjacentKeys(s[i], t[i], language: language, letters: letters, coordinates: coordinates) ? 0.65 : 1.15
             }
             if diffs.count == 2, diffs[1] == diffs[0] + 1,
                s[diffs[0]] == t[diffs[1]], s[diffs[1]] == t[diffs[0]] {
@@ -168,8 +169,8 @@ extension AutocorrectEngine {
         }
         let extraIdx = skippedIndex ?? (longer.count - 1)
         let extraChar = longer[extraIdx]
-        let leftAdj = extraIdx > 0 && areAdjacentKeys(extraChar, longer[extraIdx - 1], language: language, letters: letters)
-        let rightAdj = extraIdx + 1 < longer.count && areAdjacentKeys(extraChar, longer[extraIdx + 1], language: language, letters: letters)
+        let leftAdj = extraIdx > 0 && areAdjacentKeys(extraChar, longer[extraIdx - 1], language: language, letters: letters, coordinates: coordinates)
+        let rightAdj = extraIdx + 1 < longer.count && areAdjacentKeys(extraChar, longer[extraIdx + 1], language: language, letters: letters, coordinates: coordinates)
         return (leftAdj || rightAdj) ? 0.70 : 0.90
     }
 
@@ -207,10 +208,11 @@ extension AutocorrectEngine {
         _ a: Character,
         _ b: Character,
         language: KeyboardLanguage = .english,
-        letters: KeyboardLetterLayout? = nil
+        letters: KeyboardLetterLayout? = nil,
+        coordinates: [Character: (Double, Double)]? = nil
     ) -> Bool {
         let key = LayoutKey(language: language, letters: language.offered(letters))
-        guard let keys = keyCoordinates[key], let pa = keys[a], let pb = keys[b] else { return false }
+        guard let keys = coordinates ?? keyCoordinates[key], let pa = keys[a], let pb = keys[b] else { return false }
         let dx = pa.1 - pb.1
         let dy = pa.0 - pb.0
         return (dx * dx + dy * dy).squareRoot() <= 1.6
