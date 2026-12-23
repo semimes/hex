@@ -38,7 +38,7 @@ extension AutocorrectEngine {
         let candidate = raw.lowercased()
         guard candidate.count == lower.count, candidate.first == lower.first, let index = model.index(of: candidate),
               model.unigramCost(index) <= Self.spellingFixCost,
-              Self.singleEditKeyboardCost(from: lower, to: candidate, language: layoutLanguage, letters: layoutLetters) != nil,
+              Self.singleEditKeyboardCost(from: lower, to: candidate, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates) != nil,
               mayOffer(raw, after: Self.previousWord(before, token: token)) else { return nil }
         return cased(raw, typed: token)
     }

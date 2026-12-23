@@ -189,6 +189,8 @@ struct FullKeyboardSettings {
         static let quickAccents = "experiments.quickAccents"
         static let emojiShortcodes = "experiments.emojiShortcodes"
         static let smartContextAutocorrect = "experiments.smartContextAutocorrect"
+        static let customLayouts = CustomLayoutStore.labKey
+        static let keyboardProfiles = "experiments.keyboardProfiles"
     }
 
     private let defaults: UserDefaults?
@@ -900,5 +902,20 @@ struct FullKeyboardSettings {
             default: break
             }
         }
+    }
+
+    /// Settings › Labs › Custom layouts: Settings › Keyboard › Layouts, and the keys typing on a
+    /// layout you made. Off by default; off, every language types on its built-in layout and the
+    /// layouts you made stay saved.
+    var customLayouts: Bool {
+        get { defaults?.bool(forKey: Key.customLayouts) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.customLayouts) }
+    }
+
+    /// Settings › Labs › Keyboard profiles: Settings › Keyboard › Profiles and the Hex menu's
+    /// Profile page. Off by default; off, profiles stay saved and the setup stays as it is.
+    var keyboardProfiles: Bool {
+        get { defaults?.bool(forKey: Key.keyboardProfiles) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.keyboardProfiles) }
     }
 }

@@ -83,7 +83,7 @@ extension AutocorrectEngine {
         let lower = token.lowercased()
         func cost(_ fix: String) -> Double {
             let normalized = fix.replacingOccurrences(of: "'", with: "").lowercased()
-            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters) ?? 1.0
+            return Self.singleEditKeyboardCost(from: lower, to: normalized, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates) ?? 1.0
         }
         let bonus = bilingualTap ? Self.bilingualLeanBonus(contextualLean) : 0
         return cost(theirs) + 0.2 < cost(own) + bonus

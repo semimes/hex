@@ -15,6 +15,7 @@ extension KeyboardLayout {
         inset: CGFloat,
         language: KeyboardLanguage,
         letters: KeyboardLetterLayout = .own,
+        custom: CustomKeyboardLayout? = nil,
         hexPlacement placement: HexKeyPlacement,
         dvorakPunctuation: Bool = false,
         commaPeriodKeys: Bool = false,
@@ -22,7 +23,7 @@ extension KeyboardLayout {
     ) -> (keys: [KeyboardKey], split: SplitGeometry) {
         typealias G = SplitGeometry
         // Dvorak splits like the other layouts, delete ending row 3 (Apple's split Dvorak unobserved).
-        let rows = characterRows(for: layer, language: language, letters: letters, noComma: noCommaKey)
+        let rows = characterRows(for: layer, language: language, letters: letters, custom: custom, noComma: noCommaKey)
         // Settings › Labs › Dvorak punctuation: on the split keyboard, a URL, email or web search
         // field keeps its field-specific punctuation beside space, so its row 1 stays Apple's.
         let punctuation = layer == .letters && letters == .dvorak && dvorakPunctuation
@@ -55,7 +56,7 @@ extension KeyboardLayout {
         // The number row over row 1's halves: 1 to 5 and 6 to 0 (the 123 page's symbols alike).
         let numberRow = drawsNumberRow(m)
         if numberRow {
-            _ = addRow(numberRowKeys(for: layer, language: language), row: numberRowIndex, leftStart: left, rightEnd: right)
+            _ = addRow(numberRowKeys(for: layer, language: language, custom: custom), row: numberRowIndex, leftStart: left, rightEnd: right)
         }
 
         // Rows 1 and 2: row 2 sits half a key in from each side. With the experiment, comma and
@@ -92,7 +93,7 @@ extension KeyboardLayout {
         switch layer {
         case .letters: add(.shift, row: 2, x: left, w: G.modifierWidth, label: "shift", rightHalf: false)
         case .numbers: add(.layerSwitch(.symbols), row: 2, x: left, w: G.modifierWidth, label: "#+=", rightHalf: false)
-        case .symbols: add(.layerSwitch(.numbers), row: 2, x: left, w: G.modifierWidth, label: "123", rightHalf: false)
+        case .symbols, .custom: add(.layerSwitch(.numbers), row: 2, x: left, w: G.modifierWidth, label: "123", rightHalf: false)
         }
         _ = addRow(rows[2], row: 2, leftStart: left + 1.5 * p, rightEnd: right - 1.5 * p)
         add(.delete, row: 2, x: right - G.modifierWidth, w: G.modifierWidth, label: "delete", rightHalf: true)

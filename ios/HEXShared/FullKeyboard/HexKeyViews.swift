@@ -604,7 +604,7 @@ final class PanelKeyButton: UIControl {
 /// languages….
 @MainActor
 final class HexStyleMenuView: UIView {
-    enum Page { case styles, languages, moreLanguages, translation }
+    enum Page { case styles, languages, moreLanguages, translation, profiles }
     /// The whole menu from the Hex key, or one part of it from its tool in the bar.
     enum Scope { case all, style, translation }
 
@@ -637,6 +637,11 @@ final class HexStyleMenuView: UIView {
     /// Compact keyboard, on or off; nil hides its row (an iPad, the Duo).
     var compactKeyboard: Bool? { didSet { if compactKeyboard != oldValue { rebuild() } } }
     var onCompactToggle: ((Bool) -> Void)?
+    /// Settings › Keyboard › Profiles, by id and name, and the one applied; with none the menu
+    /// has no Profile row.
+    var profiles: [(id: UUID, name: String)] = [] { didSet { rebuild() } }
+    var activeProfile: UUID? { didSet { if activeProfile != oldValue { rebuild() } } }
+    var onProfile: ((UUID) -> Void)?
     var onStyle: ((DictationStyle) -> Void)?
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
@@ -773,6 +778,12 @@ final class HexStyleMenuView: UIView {
                     self?.onNextKeyboardLanguage?()
                 })
             }
+            if !profiles.isEmpty {
+                let current = profiles.first { $0.id == activeProfile }?.name
+                rows.append(makeRow(title: String(localized: "Profile"), detail: current, chevron: true, selected: false, showsTopDivider: true) { [weak self] in
+                    self?.show(page: .profiles)
+                })
+            }
             if let compact = compactKeyboard {
                 // A switch, lit with a checkmark while on, as Translate's is.
                 let toggle = makeRow(title: String(localized: "Compact keyboard"), selected: compact, showsTopDivider: true) { [weak self] in
@@ -838,6 +849,12 @@ final class HexStyleMenuView: UIView {
             for id in moreLanguages {
                 rows.append(makeRow(title: names[id] ?? id, selected: false) { [weak self] in
                     self?.onLanguage?(id)
+                })
+            }
+        case .profiles:
+            for profile in profiles {
+                rows.append(makeRow(title: profile.name, selected: profile.id == activeProfile) { [weak self] in
+                    self?.onProfile?(profile.id)
                 })
             }
         case .translation:
