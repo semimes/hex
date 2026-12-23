@@ -253,8 +253,9 @@ private struct RepeatDeleteKey: View {
 
 /// The dictation bar's space bar, a cursor trackpad like the full keyboard's
 /// (`FullKeyboardEngine`): sliding `trackpadActivationDistance`, or holding still for
-/// `trackpadHoldDelay`, starts it, and each `trackpadPointsPerCharacter` along moves the cursor
-/// a character with a selection tick. Letting go of a trackpad types nothing; a tap types a space.
+/// `trackpadHoldDelay`, starts it, and each `trackpadPointsPerCharacter` along, times the
+/// finger's speed gain (`TrackpadCursor.gain(speed:)`), moves the cursor a character with a
+/// selection tick. Letting go of a trackpad types nothing; a tap types a space.
 private struct TrackpadSpaceKey: View {
     let palette: KeyboardChromePalette
     let minWidth: CGFloat
@@ -268,8 +269,9 @@ private struct TrackpadSpaceKey: View {
     @GestureState private var isTouching = false
     @State private var isPressing = false
     @State private var startX: CGFloat = 0
-    @State private var anchorX: CGFloat = 0
     @State private var lastX: CGFloat = 0
+    @State private var path: [TrackpadCursor.Sample] = []
+    @State private var travel: CGFloat = 0
     @State private var holdTask: Task<Void, Never>?
 
     var body: some View {
@@ -289,7 +291,7 @@ private struct TrackpadSpaceKey: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .updating($isTouching) { _, touching, _ in touching = true }
-                    .onChanged { value in moved(to: value.location.x, from: value.startLocation.x) }
+                    .onChanged { value in moved(to: value.location.x, from: value.startLocation.x, at: value.time) }
                     .onEnded { _ in finish(typesSpace: true) }
             )
             .onChange(of: isTouching) { _, touching in
@@ -302,7 +304,8 @@ private struct TrackpadSpaceKey: View {
             .accessibilityAction { onSpace() }
     }
 
-    private func moved(to x: CGFloat, from start: CGFloat) {
+    private func moved(to x: CGFloat, from start: CGFloat, at date: Date) {
+        let previousX = lastX
         lastX = x
         if !isPressing {
             isPressing = true
@@ -321,10 +324,12 @@ private struct TrackpadSpaceKey: View {
             }
             return
         }
+        path = path.suffix(7) + [TrackpadCursor.Sample(time: date.timeIntervalSinceReferenceDate, point: CGPoint(x: x, y: 0))]
+        travel += (x - previousX) * TrackpadCursor.gain(speed: TrackpadCursor.speed(along: path))
         let step = FullKeyboardEngine.trackpadPointsPerCharacter
-        let steps = Int(((x - anchorX) / step).rounded(.towardZero))
+        let steps = Int((travel / step).rounded(.towardZero))
         guard steps != 0 else { return }
-        anchorX += CGFloat(steps) * step
+        travel -= CGFloat(steps) * step
         onMove(steps)
         onStep()
     }
@@ -332,7 +337,8 @@ private struct TrackpadSpaceKey: View {
     private func begin(at x: CGFloat) {
         holdTask?.cancel()
         holdTask = nil
-        anchorX = x
+        travel = 0
+        path = []
         setTrackpad(true)
         onStep()
     }
