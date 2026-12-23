@@ -544,6 +544,9 @@ final class FullKeyboardEngine {
         if reapplyRetroactiveRepairIfNeeded(suggestion) {
             return
         }
+        if acceptRomanianSpellingSwapIfNeeded(suggestion) {
+            return
+        }
         if suggestion.kind == .revert {
             revertCorrection()
             return

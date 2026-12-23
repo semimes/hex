@@ -13,7 +13,7 @@ extension FullKeyboardEngine {
     /// space keeps anyway), while the cursor is right after the latest autocorrection or
     /// retroactive `t-1` repair.
     func offeringRevert(_ suggestions: [KeyboardSuggestion]) -> [KeyboardSuggestion] {
-        if let live = activeRetroactiveUndo {
+        if let live = activeRetroactiveUndo, !(isRomanianRespelling(live) && romanianSpellingSwap != nil) {
             let revert = KeyboardSuggestion(displayText: live.restoredPlain, replacement: live.restoredPlain, kind: .revert)
             let others = suggestions.filter {
                 $0.kind != .keepLiteral && $0.replacement.caseInsensitiveCompare(live.restoredPlain) != .orderedSame
@@ -34,7 +34,97 @@ extension FullKeyboardEngine {
             }
             return Array(filtered.prefix(2)) + [chip]
         }
+        if let swap = romanianSpellingSwap {
+            let chips = swap.offers.map { KeyboardSuggestion(displayText: $0, replacement: $0, kind: .secondary) }
+            let others = suggestions.filter { s in !swap.offers.contains { $0.caseInsensitiveCompare(s.replacement) == .orderedSame } }
+            return chips + others.prefix(3 - chips.count)
+        }
         return offeringTyped(suggestions)
+    }
+
+    /// Romanian you may write either way ("fata" or "fața"): spellings the strip offers for the
+    /// word just finished, or for the one before it once the next is in. What you typed comes
+    /// first where the keyboard put marks in it and it's a word too, then the likeliest other spelling while the words
+    /// around leave it likely enough (`AutocorrectEngine.romanianAlternative`). `current` is what
+    /// the word reads and `tail` the text after it to the cursor.
+    var romanianSpellingSwap: (current: String, offers: [String], tail: String)? {
+        guard autocorrect.isEnabled, field.takesWords, target.autocorrectionType != .no,
+              autocorrect.language == .romanian || autocorrect.workingPartner?.language == .romanian,
+              let before = typingContext else { return nil }
+        let held = spacePending
+        guard held ? before.last?.isLetter == true : before.hasSuffix(" ") && !before.hasSuffix("  ") else { return nil }
+        let ending = held ? "" : " "
+        let text = String(before.dropLast(ending.count))
+        let pieces = text.split(separator: " ", omittingEmptySubsequences: false)
+        let words = Array(pieces.reversed().prefix { !$0.isEmpty && $0.allSatisfy(\.isLetter) }.reversed()).map(String.init)
+        guard let last = words.last else { return nil }
+        let context = AutocorrectEngine.sentenceWords(text, limit: 4)
+        func offers(_ i: Int, typed: String?) -> [String] {
+            let word = words[i]
+            let other = autocorrect.romanianAlternative(
+                to: word, previous: i > 0 ? words[i - 1] : nil, next: i + 1 < words.count ? words[i + 1] : nil,
+                around: context.filter { $0 != word }
+            )
+            return [typed, other].compactMap { $0 }.reduce(into: [String]()) { list, offer in
+                if offer != word, !list.contains(offer) { list.append(offer) }
+            }
+        }
+        // What you typed, where the keyboard put marks in it (space just now, or the next word)
+        // and Romanian's dictionary knows it as a word too ("fata", "sa"; not "stiu").
+        let romanian = autocorrect.language == .romanian ? autocorrect : autocorrect.workingPartner
+        func typed(_ word: String, plain: String?) -> String? {
+            guard let plain, RomanianDiacritics.isPlain(plain.lowercased()), plain != word,
+                  RomanianDiacritics.fold(word.lowercased()) == plain.lowercased(),
+                  romanian?.knowsAsTyped(plain) == true else { return nil }
+            return plain
+        }
+        let lastTyped = finishedWord.flatMap { $0.text == last ? typed(last, plain: $0.typed) : nil }
+        let mine = offers(words.count - 1, typed: lastTyped)
+        if !mine.isEmpty { return (last, mine, ending) }
+        guard words.count >= 2 else { return nil }
+        let previous = words[words.count - 2]
+        let respelled = activeRetroactiveUndo.flatMap { $0.right == previous ? typed(previous, plain: RomanianDiacritics.fold($0.wrong)) : nil }
+        let theirs = offers(words.count - 2, typed: respelled)
+        return theirs.isEmpty ? nil : (previous, theirs, " " + last + ending)
+    }
+
+    /// A Romanian word the next word respelled with other marks: the strip offers what you typed
+    /// (`romanianSpellingSwap`) rather than the spelling space put in.
+    func isRomanianRespelling(_ unit: RetroactiveWordRepair.UndoUnit) -> Bool {
+        unit.wrong != unit.right && RomanianDiacritics.fold(unit.wrong.lowercased()) == RomanianDiacritics.fold(unit.right.lowercased())
+    }
+
+    /// The strip's other spelling picked: it takes that word's place, and the next word leaves it.
+    func acceptRomanianSpellingSwapIfNeeded(_ suggestion: KeyboardSuggestion) -> Bool {
+        guard suggestion.kind == .secondary, let swap = romanianSpellingSwap, swap.offers.contains(suggestion.replacement),
+              let before = typingContext else { return false }
+        let held = spacePending
+        if held { suggestionSpaceBefore = nil }
+        retroactiveRepair.clearTransient()
+        autocorrect.forgetCorrection()
+        tokenTaps.removeAll()
+        finishedWord = nil
+        lastSpaceAt = nil
+        typingLog?.edit("suggestion", [
+            TypingLogField("deleted", .string(swap.current)),
+            TypingLogField("inserted", .string(suggestion.replacement)),
+            TypingLogField("src", .string("other_spelling")),
+        ])
+        let old = swap.current + swap.tail
+        replaceRetroactiveSpan(
+            from: old, to: suggestion.replacement + swap.tail, plainInserted: suggestion.replacement + swap.tail,
+            prefixPlain: String(before.dropLast(old.count)),
+            prefixCap: min(swap.current.count, suggestion.replacement.count)
+        )
+        retroactiveRepair.suppress(wrong: suggestion.replacement, right: swap.current)
+        didEdit()
+        if held { holdSpaceAfterWord() }
+        typingLog?.context("suggestion")
+        return true
+    }
+
+    func isRomanianSpellingSwap(_ suggestion: KeyboardSuggestion) -> Bool {
+        suggestion.kind == .secondary && romanianSpellingSwap?.offers.contains(suggestion.replacement) == true
     }
 
     /// The strip's revert: what you typed back in place of the latest autocorrection, without

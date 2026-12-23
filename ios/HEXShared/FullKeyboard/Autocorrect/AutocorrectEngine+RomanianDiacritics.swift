@@ -32,16 +32,14 @@ nonisolated enum RomanianDiacritics {
         return stride(from: 0, to: parts.count, by: 2).compactMap { i in Double(parts[i + 1]).map { (String(parts[i]), $0) } }
     }
 
-    /// The spelling of `plain` (lowercase, no diacritics) the words around it favour over
-    /// `current`, or nil to keep `current`. `previous` and `next` are folded words, or nil.
-    static func choice(for plain: String, current: String, previous: String?, next: String?, in list: HexWordList) -> String? {
+    /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
+    /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil.
+    static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
         let family = spellings(list.text(of: plain))
-        guard !family.isEmpty else { return nil }
         let total = family.reduce(0) { $0 + $1.1 }
         let left = previous.map { spellings(list.text(of: plain + "<" + $0)) } ?? []
         let right = next.map { spellings(list.text(of: plain + ">" + $0)) } ?? []
-        func score(_ spelling: String) -> Double {
-            let n = family.first { $0.0 == spelling }?.1 ?? 0
+        return family.map { spelling, n in
             let prior = (n + 0.5) / (total + 0.5 * Double(family.count))
             var score = log(prior)
             for context in [left, right] where !context.isEmpty {
@@ -49,16 +47,33 @@ nonisolated enum RomanianDiacritics {
                 let here = context.first { $0.0 == spelling }?.1 ?? 0
                 score += log((here + contextWeight * prior) / (seen + contextWeight) / prior)
             }
-            return score
+            return (spelling, score)
         }
-        guard let best = family.map({ ($0.0, score($0.0)) }).max(by: { $0.1 < $1.1 }) else { return nil }
+    }
+
+    /// The spelling of `plain` the words around it favour over `current`, or nil to keep `current`.
+    static func choice(for plain: String, current: String, previous: String?, next: String?, in list: HexWordList) -> String? {
+        let scored = scores(for: plain, previous: previous, next: next, in: list)
+        guard let best = scored.max(by: { $0.1 < $1.1 }) else { return nil }
         // A marked spelling must beat the plain one, as typed, by `margin`; short of that the
         // plain one stays, or comes back once the next word is in ("fata mea", when the words
         // around can't tell "fata" from "fața"). A plain spelling the list never saw is
         // replaced outright.
-        let plainSeen = family.contains { $0.0 == plain }
-        let spelled = !plainSeen || best.1 - score(plain) >= margin ? best.0 : plain
+        let spelled = scored.first { $0.0 == plain }.map { best.1 - $0.1 >= margin ? best.0 : plain } ?? best.0
         return spelled == current ? nil : spelled
+    }
+
+    /// How likely, against the spelling in place, another must be for the strip to offer it.
+    static let alternativeOdds = 0.1
+
+    /// The likeliest other spelling of `current`'s plain word, when the words around leave it at
+    /// least `alternativeOdds` as likely as `current` ("fața" for "fata", "fata" for "fața").
+    static func alternative(to current: String, previous: String?, next: String?, in list: HexWordList) -> String? {
+        let scored = scores(for: fold(current), previous: previous, next: next, in: list)
+        guard let mine = scored.first(where: { $0.0 == current }),
+              let other = scored.filter({ $0.0 != current }).max(by: { $0.1 < $1.1 }),
+              other.1 - mine.1 >= log(alternativeOdds) else { return nil }
+        return other.0
     }
 
     /// The share of `plain`'s sightings written with a mark: 0 for a word the list lacks.
@@ -147,5 +162,21 @@ extension AutocorrectEngine {
                   next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
               ) else { return nil }
         return Self.matchCase(of: caseOf, onto: spelled)
+    }
+
+    /// The other spelling the strip offers for `word`, finished between `previous` and `next`
+    /// (`RomanianDiacritics.alternative`), where Romanian's spellings apply to it; nil for a
+    /// name (a capital mid-sentence, or one `ro.spellings` gives).
+    func romanianAlternative(to word: String, previous: String?, next: String?, around: [String]) -> String? {
+        let lower = word.lowercased()
+        guard !word.dropFirst().contains(where: \.isUppercase), previous == nil || word.first?.isUppercase != true,
+              modelSpelling(of: lower) == nil,
+              romanianDiacriticsApply(to: RomanianDiacritics.fold(lower), around: around),
+              let list = RomanianDiacritics.bundled,
+              let other = RomanianDiacritics.alternative(
+                  to: lower, previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
+                  next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
+              ) else { return nil }
+        return Self.matchCase(of: word, onto: other)
     }
 }

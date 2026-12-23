@@ -876,7 +876,12 @@ can't choose, as it counts text typed without diacritics as words ("sa" commoner
 ("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change
 again (`RetroactiveWordRepair`: "bun ca tine" keeps "ca"); a marked spelling must beat the plain
 one typed by `RomanianDiacritics.margin`, or the plain one stays, or comes back once the next word
-is in, as you may mean either (fata, fața). A word typed with a mark, a capital typed mid-sentence (a
+is in, as you may mean either (fata, fața). The strip's first slots then offer that word's other
+spellings (`FullKeyboardEngine.romanianSpellingSwap`): what you typed where the keyboard put marks
+in it and it is a word too ("fata", not "stiu"), and the likeliest other spelling while the words
+around leave it at least `RomanianDiacritics.alternativeOdds` as likely. Once the next word is in
+they are the earlier word's, in place of the revert, which would give back space's spelling. A
+tap puts the spelling in and the next word leaves it. A word typed with a mark, a capital typed mid-sentence (a
 name's), a word you put back, your text replacements and swiped words are left. With English
 keys and Romanian beside them, a word English lacks takes Romanian's marks, as does one the
 words around lean Romanian on (a word with ă â î ș ț, or one only Romanian knows; even, the

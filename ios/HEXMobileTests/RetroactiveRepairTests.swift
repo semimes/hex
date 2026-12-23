@@ -145,6 +145,47 @@ final class RetroactiveRepairTests: XCTestCase {
         func completions(for prefix: String) -> [String] { [] }
     }
 
+    /// Romanian you may write either way ("fata", "fața"): the strip offers the other spelling of
+    /// the word just finished, which the next word then leaves; a word the next one respelled is
+    /// one tap from what you typed; a word with no likely other spelling, whose plain one is no word,
+    /// gets no offer.
+    func testRomanianStripOffersTheOtherSpelling() throws {
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["fata", "mea", "nu"]))
+        defer { rig.cleanup() }
+        guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
+        rig.reset()
+        rig.typeText("fata ")
+        let spaced = Self.plain(rig.target.text)
+        let chip = try XCTUnwrap(rig.engine.suggestions.first { $0.kind == .secondary }, "\(spaced) \(rig.engine.suggestions)")
+        XCTAssertEqual(RomanianDiacritics.fold(chip.replacement), "fata")
+        XCTAssertNotEqual(chip.replacement + " ", spaced)
+        rig.engine.acceptSuggestion(chip)
+        XCTAssertEqual(Self.plain(rig.target.text), chip.replacement + " ")
+        rig.typeText("mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), chip.replacement + " mea ", "the next word leaves the spelling picked")
+
+        rig.reset()
+        rig.typeText("fata mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "fața mea ")
+        let revert = try XCTUnwrap(rig.engine.suggestions.first, "\(rig.engine.suggestions)")
+        XCTAssertEqual(revert.replacement, "fata")
+        rig.engine.acceptSuggestion(revert)
+        XCTAssertEqual(Self.plain(rig.target.text), "fata mea ")
+
+        rig.reset()
+        rig.typeText("nu stiu ")
+        XCTAssertEqual(Self.plain(rig.target.text), "nu știu ")
+        XCTAssertNil(rig.engine.romanianSpellingSwap, "\(rig.engine.suggestions)")
+
+        // Autocorrect off (Settings, or an adaptive rule for this field): no marks at space or
+        // from the next word, and no other spelling offered.
+        rig.engine.autocorrect.isEnabled = false
+        rig.reset()
+        rig.typeText("cred ca fata mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "cred ca fata mea ")
+        XCTAssertNil(rig.engine.romanianSpellingSwap, "\(rig.engine.suggestions)")
+    }
+
     func testEnglishPartnerRevisesUsingTheFollowingWordAtSpaceAndReturn() throws {
         let rig = try makeRig(language: .romanian, checker: WordListChecker(["cred", "ca", "aici", "cant", "im", "wont", "better"]))
         defer { rig.cleanup() }
