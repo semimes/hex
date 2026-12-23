@@ -65,6 +65,10 @@ python3 scripts/build-romanian-diacritics.py ../.local-corpus/ro/ro.full \
 python3 scripts/build-romanian-diacritics.py HEXKeyboard/TypingModel/ro.diacritics --prune ../.local-corpus/ro/ro.full
 ```
 
+`--prune` ships one line per word with its contexts, keeping those seen at least 6 times that move
+its odds: 2.7 MB, against 5.3 MB as one line per context with every context seen 3 times (0.90 MB
+gzipped, 1.35 MB before), at 4,229 rather than 4,243 of 4,757 plain-typed subtitle words restored.
+
 The dump is https://dumps.wikimedia.org/rowiki/latest/rowiki-latest-pages-articles.xml.bz2; the
 Tatoeba export is https://downloads.tatoeba.org/exports/per_language/ron/ron_sentences_detailed.tsv.bz2.
 
