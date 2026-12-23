@@ -183,7 +183,7 @@ struct ContentView: View {
     private var standaloneView: some View {
         NavigationStack(path: $settingsPath) {
             homeView
-                .navigationTitle("Hex")
+                .navigationTitle("Vox")
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: SettingsPage.self) { page in
                     settingsPage(page)
@@ -493,18 +493,18 @@ struct ContentView: View {
                 Button {
                     openURL(HexLinks.appStoreReview)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Rate Hex on the App Store"), icon: "star", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "Rate Vox on the App Store"), icon: "star", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
                 SettingsDivider(leading: 50)
 
-                // Desktop Hex, beside the App Store row, so iPhone users find the Mac,
-                // Windows and Linux app and its Meetings.
+                // The source on GitHub (Vox is built from semimes/hex, which also has the
+                // Mac, Windows and Linux app).
                 Button {
                     openURL(HexLinks.site)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Hex for Mac, Windows & Linux"), icon: "desktopcomputer", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "Source code on GitHub"), icon: "chevron.left.forwardslash.chevron.right", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
@@ -554,7 +554,7 @@ struct ContentView: View {
                 color: showRecordingPill ? HexTheme.warmPearl : HexTheme.textBase
             )
 
-            Text("Hex")
+            Text("Vox")
                 .font(.title3.weight(.semibold))
                 .tracking(-0.2)
                 .foregroundStyle(HexTheme.textBase)
@@ -820,7 +820,7 @@ struct ContentView: View {
                             color: showRecordingControls ? HexTheme.warmPearl : HexTheme.textBase
                         )
 
-                        Text("Hex")
+                        Text("Vox")
                             .font(.title3.weight(.semibold))
                             .tracking(-0.2)
                             .foregroundStyle(HexTheme.textBase)

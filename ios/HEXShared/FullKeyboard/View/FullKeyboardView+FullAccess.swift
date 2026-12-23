@@ -132,8 +132,8 @@ extension FullKeyboardView {
         }
         return KeyboardStripNotice(
             title: String(localized: "New speech model"),
-            detail: String(localized: "Downloads in Hex on Wi-Fi"),
-            button: String(localized: "Open Hex"),
+            detail: String(localized: "Downloads in Vox on Wi-Fi"),
+            button: String(localized: "Open Vox"),
             dismissible: true
         )
     }

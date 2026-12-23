@@ -572,7 +572,7 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertFalse(KeyboardBridge(defaults: defaults).isKeyboardShown(now: now))
     }
 
-    /// "Hex is ready" showed a Try again with nothing to retry (1.0.5 quality review).
+    /// "Vox is ready" showed a Try again with nothing to retry (1.0.5 quality review).
     func testOnboardingsLastPageOffersTryAgainOnlyWithSomethingLeft() {
         func left(model: Bool = true, mic: Bool = true, keyboard: Bool? = true, fullAccess: Bool = true) -> OnboardingLeft {
             OnboardingLeft.resolve(modelReady: model, microphoneGranted: mic, keyboardAdded: keyboard, fullAccessOn: fullAccess)
@@ -1094,7 +1094,7 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(group.integer(forKey: KeyboardParakeetNotice.shownKey), 0, "not counted where it didn't show")
 
         let view = keyboard(FixtureTextTarget(text: ""))
-        XCTAssertEqual(view.modelNotice, KeyboardStripNotice(title: "New speech model", detail: "Downloads in Hex on Wi-Fi", button: "Open Hex", dismissible: true))
+        XCTAssertEqual(view.modelNotice, KeyboardStripNotice(title: "New speech model", detail: "Downloads in Vox on Wi-Fi", button: "Open Vox", dismissible: true))
         view.stripView.onOpenNotice?()
         XCTAssertEqual(opened, [KeyboardParakeetNotice.opensHex])
         XCTAssertNil(KeyboardLaunchRequest(url: KeyboardParakeetNotice.opensHex), "Hex opens as it is: no page, no session")
@@ -1123,7 +1123,7 @@ final class KeyboardBridgeTests: XCTestCase {
         let dismiss = try XCTUnwrap(dismissControl(in: view.stripView), "the notice's ✕")
         XCTAssertGreaterThanOrEqual(dismiss.bounds.width, 34)
         XCTAssertGreaterThanOrEqual(dismiss.bounds.height, 28, "a real touch target")
-        let open = try XCTUnwrap(control(in: view.stripView, titled: "Open Hex"))
+        let open = try XCTUnwrap(control(in: view.stripView, titled: "Open Vox"))
         XCTAssertFalse(dismiss.convert(dismiss.bounds, to: view).intersects(open.convert(open.bounds, to: view)), "a miss on ✕ never hits Open Hex")
         dismiss.sendActions(for: .touchUpInside)
         XCTAssertNil(view.modelNotice, "gone at once")

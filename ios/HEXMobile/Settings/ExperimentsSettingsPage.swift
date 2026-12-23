@@ -179,7 +179,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Show what goes in"),
-                detail: String(localized: "The words over the keys are provisional: the text Hex inserts can read differently. This shows that text for a moment before it goes in."),
+                detail: String(localized: "The words over the keys are provisional: the text Vox inserts can read differently. This shows that text for a moment before it goes in."),
                 overrideReason: LiveDictationMode.read() == .off
                     ? String(localized: "Not used while Live words is off") : nil,
                 isOn: toggleBinding(
@@ -245,7 +245,7 @@ struct ExperimentsSettingsPage: View {
                 }
                 .accessibilityLabel(String(localized: "While dictating"))
             }
-            Text("Controls other apps’ audio when Hex records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
+            Text("Controls other apps’ audio when Vox records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -262,7 +262,7 @@ struct ExperimentsSettingsPage: View {
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Signature"),
-                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from Hex”"),
+                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from Vox”"),
                 isOn: toggleBinding(
                     { SignatureSettings().isEnabled },
                     { SignatureSettings().isEnabled = $0 }
@@ -417,7 +417,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Compact keyboard"),
-                detail: String(localized: "The Hex key's menu can hide the suggestions and number row"),
+                detail: String(localized: "The Vox key's menu can hide the suggestions and number row"),
                 isOn: keyboardBinding(\.compactKeyboardMenu)
             )
 
@@ -441,7 +441,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Swipe space bar to switch language"),
-                detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Hex key's menu."),
+                detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Vox key's menu."),
                 isOn: keyboardBinding(\.spaceSwipeSwitchesLanguage)
             )
 
@@ -533,8 +533,8 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             TweakInfoRow(
-                title: String(localized: "Keyboard language in the Hex menu"),
-                detail: String(localized: "With two or more languages, drag off the Hex key to switch"),
+                title: String(localized: "Keyboard language in the Vox menu"),
+                detail: String(localized: "With two or more languages, drag off the Vox key to switch"),
                 status: String(localized: "Always on")
             )
 

@@ -1,7 +1,7 @@
 name: HEXMobile
 options:
   minimumXcodeGenVersion: 2.46.0
-  bundleIdPrefix: anomaly.hex
+  bundleIdPrefix: com.semimes.hex
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "2660"
@@ -14,7 +14,7 @@ packages:
     traits: []
 settings:
   base:
-    DEVELOPMENT_TEAM: 5NZ4Q7NXJ4
+    DEVELOPMENT_TEAM: W3Q78RNLD6
     SWIFT_VERSION: 6.0
     # The compiler finds the interface's strings for the String Catalogs (Localizable.xcstrings).
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -27,7 +27,8 @@ targets:
       - HEXMobile
       - HEXShared
       - HEXActivity
-      - path: ../app/AppIcon.icon
+      # Vox's icon (the research app keeps upstream Hex's ../app/AppIcon.icon).
+      - path: Branding/AppIcon.icon
         buildPhase: resources
     dependencies:
       - package: FluidAudio
@@ -41,7 +42,7 @@ targets:
     info:
       path: HEXMobile/Info.plist
       properties:
-        CFBundleDisplayName: Hex
+        CFBundleDisplayName: Vox
         # Send feedback's report key, from the build setting (HEXMobile/Feedback.xcconfig).
         BellhopReportKey: $(BELLHOP_REPORT_KEY)
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -49,13 +50,13 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
-            CFBundleURLName: anomaly.hex.mobile.keyboard-session
+            CFBundleURLName: com.semimes.hex.keyboard-session
             CFBundleURLSchemes:
               - hex-dictation
         # Hex words files (docs/specs/hex-words.md): AirDrop, Files and Open in Hex copy them
         # into Documents/Inbox, and the review sheet reads them (HexInbox).
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Hex words file
+          - CFBundleTypeName: Vox words file
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes:
@@ -63,7 +64,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: anomaly.hex.words
-            UTTypeDescription: Hex words file
+            UTTypeDescription: Vox words file
             UTTypeConformsTo:
               - public.json
             UTTypeTagSpecification:
@@ -71,8 +72,8 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Hex turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Vox turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Vox uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -94,13 +95,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: HEXMobile/HEXMobile.entitlements
-        CURRENT_PROJECT_VERSION: 1
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 9.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex
         PRODUCT_NAME: HEX
     postBuildScripts:
       - name: Audit public privacy boundary
@@ -129,9 +130,9 @@ targets:
     info:
       path: HEXKeyboard/Info.plist
       properties:
-        CFBundleDisplayName: Hex Keyboard
-        NSMicrophoneUsageDescription: Hex turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
-        NSSpeechRecognitionUsageDescription: Hex uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        CFBundleDisplayName: Vox Keyboard
+        NSMicrophoneUsageDescription: Vox turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.
+        NSSpeechRecognitionUsageDescription: Vox uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -148,11 +149,11 @@ targets:
         CODE_SIGN_ENTITLEMENTS: HEXKeyboard/HEXKeyboard.entitlements
         COREML_CODEGEN_LANGUAGE: None
         CODE_SIGN_STYLE: Automatic
-        CURRENT_PROJECT_VERSION: 1
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 9.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.keyboard
         PRODUCT_NAME: HEXKeyboard
         SKIP_INSTALL: YES
   HEXWidgets:
@@ -165,7 +166,7 @@ targets:
     info:
       path: HEXWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Hex
+        CFBundleDisplayName: Vox
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -174,11 +175,11 @@ targets:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_STYLE: Automatic
-        CURRENT_PROJECT_VERSION: 1
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: 9.0.0
+        MARKETING_VERSION: 1.0.1
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.widgets
         PRODUCT_NAME: HEXWidgets
         SKIP_INSTALL: YES
   HEXMobileTests:
@@ -203,7 +204,7 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/HEX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HEX
   HEXMobileUITests:
     type: bundle.ui-testing
@@ -216,7 +217,7 @@ targets:
       base:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.uitests
         TEST_TARGET_NAME: HEXMobile
   # Internal-only host. Neither public target includes HEXResearch sources or its flag.
   HEXMobileResearch:
@@ -248,7 +249,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
-            CFBundleURLName: anomaly.hex.mobile.keyboard-session
+            CFBundleURLName: com.semimes.hex.keyboard-session
             CFBundleURLSchemes:
               - hex-research-dictation
         # Hex words files (docs/specs/hex-words.md): AirDrop, Files and Open in Hex copy them
@@ -299,7 +300,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
         OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.research
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.research
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HEX_RESEARCH
         PRODUCT_NAME: HEXResearch
         SWIFT_EMIT_LOC_STRINGS: NO
@@ -347,7 +348,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 9.0.0
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.research.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.research.keyboard
         PRODUCT_NAME: HEXKeyboardResearch
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HEX_RESEARCH
         SWIFT_EMIT_LOC_STRINGS: NO
@@ -364,7 +365,7 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.research.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.research.tests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HEX_RESEARCH
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/HEXResearch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HEXResearch
   HEXResearchUITests:
@@ -378,6 +379,6 @@ targets:
       base:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: anomaly.hex.mobile.research.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.semimes.hex.research.uitests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HEX_RESEARCH
         TEST_TARGET_NAME: HEXMobileResearch

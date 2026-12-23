@@ -4,6 +4,16 @@ Part of [Hex for iPhone](../README.md).
 
 Versions, tags and the Xcode Cloud workflow that ships Hex to TestFlight.
 
+**This fork (`semimes/hex`)** ships as its own App Store Connect app, **Vox: Private
+Dictation** (app 6846103866): bundle ID `com.semimes.hex` (keyboard `com.semimes.hex.keyboard`,
+widgets `com.semimes.hex.widgets`), App Group `group.com.semimes.hex`, team `W3Q78RNLD6`, the
+same `MARKETING_VERSION` on all three shipping targets, archived, signed and uploaded by hand.
+Raise `CURRENT_PROJECT_VERSION` (all three targets alike) before each upload. On screen it is
+called Vox (Vox Keyboard), with its own icon (`ios/Branding/AppIcon.icon`, the mark is `VoxMark`
+in `HEXShared/HexTheme.swift`); the research app keeps upstream's name and icon. When an upstream
+sync brings new text that says Hex, change it to Vox. The rest of this page describes upstream's
+app.
+
 [Hex Mobile in App Store Connect](https://appstoreconnect.apple.com/apps/6836837368/testflight/ios)
 uses Anomaly's signing team. The GitHub **Release Hex Mobile** workflow checks
 `dev` at noon and 6 p.m. Chicago time, or on manual dispatch, and cuts an

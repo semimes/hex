@@ -365,12 +365,12 @@ final class SettingsHierarchyTests: XCTestCase {
     }
 
     func testAppStoreReviewAndSiteLinksUseProductionURLs() {
-        XCTAssertEqual(HexLinks.site.absoluteString, "https://anoma.ly/hex")
-        XCTAssertEqual(HexLinks.privacyPolicy.absoluteString, "https://anoma.ly/hex/privacy")
-        XCTAssertEqual(HexLinks.support.absoluteString, "https://anoma.ly/hex/iphone")
+        XCTAssertEqual(HexLinks.site.absoluteString, "https://github.com/semimes/hex")
+        XCTAssertEqual(HexLinks.privacyPolicy.absoluteString, "https://github.com/semimes/hex/blob/dev/ios/PRIVACY.md")
+        XCTAssertEqual(HexLinks.support.absoluteString, "https://github.com/semimes/hex/issues")
         XCTAssertEqual(
             HexLinks.appStoreReview.absoluteString,
-            "itms-apps://itunes.apple.com/app/id6836837368?action=write-review"
+            "itms-apps://itunes.apple.com/app/id6846103866?action=write-review"
         )
     }
 }

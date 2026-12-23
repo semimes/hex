@@ -14,13 +14,14 @@ Dictate, and four rows that each open a short page, then **iOS Settings ↗**
 [What's new](#whats-new)), and last **Privacy
 policy**, **Support**, **Send feedback** (only in a build with a report key; see
 [Send feedback](#send-feedback)), **Rate Hex on the App Store** and **Hex for Mac, Windows &
-Linux** (the desktop app, at `https://anoma.ly/hex`), then **Acknowledgements**.
+Linux** (`https://github.com/semimes/hex` in this build), then **Acknowledgements**.
 After 10 completed dictations (counted silently in the App Group under
 `successful_dictation_count`), the container app invokes Apple's native StoreKit review
 prompt at most once per `CFBundleShortVersionString` on a calm Home open (never inside the
 keyboard extension, onboarding, a link handoff, or active dictation). Privacy policy (App Review
 5.1.1(i)) and Support open in Safari inside Hex (`HexLinks`, base URL
-`https://anoma.ly/hex`). Each row has a one-line description at most. While Home or its
+`https://github.com/semimes/hex` in this build; the privacy policy is `ios/PRIVACY.md` on
+`dev` and Support is the repo's GitHub issues). Each row has a one-line description at most. While Home or its
 setup sheet shows (and Hex is active), Home reads the setup state once a second
 (`KeyboardSetupMonitor.refresh`), as well as when Hex comes to the foreground and when the
 keyboard reports Full Access, so a change made with Hex still in front (the keyboard's Allow
@@ -238,7 +239,9 @@ Send feedback (row)
   `android/gradle.properties`). It reaches the app as Info.plist's `BellhopReportKey`; no Swift
   file holds it. A gitignored `HEXMobile/Feedback.local.xcconfig`, included after it, overrides
   it: written locally, or by `ci_scripts/ci_post_clone.sh` from an Xcode Cloud
-  `BELLHOP_REPORT_KEY` secret if one is set. An empty key means no Send feedback row. To rotate
+  `BELLHOP_REPORT_KEY` secret if one is set. An empty key means no Send feedback row (Home,
+  Labs and the Privacy page's Feedback note all hide); the `com.semimes.hex` build ships empty,
+  since upstream's key filed into Anomaly's workspace. To rotate
   it, make a new key and revoke the old one in Bellhop › Settings › Report keys, change the
   xcconfig (or set the override), and ship a build: builds with the old key then say feedback
   is unavailable. Each send that works logs `feedback sent as #<number>` (subsystem
