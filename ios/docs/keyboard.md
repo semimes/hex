@@ -1560,6 +1560,33 @@ a row with a word, a day with none yet today keeping yesterday's), the last seve
 bars, today's keys and the best day's speed, and Reset statistics. Scene:
 `settings-experiments-on-stats`, with example counts.
 
+## Sidekick (full keyboard, Settings › Labs › Sidekick)
+
+Off until turned on (`experiments.sidekick`, `--experiment-sidekick`), and only with Tools in the
+bar on, whose rail gets a Sidekick tool after Macros. Off, the keyboard is held by `SidekickHost` at
+its full size and nothing else changes.
+
+`SidekickHost` holds the keyboard and puts the Sidekick column beside it (`SidekickLayout`), by the
+width inside the safe area alone, never the device model:
+
+- **Side by side** (Automatic from 600 pt: an iPad, the unfolded Duo, a turned iPhone): the keys
+  narrow to make room for a column of about a third of the width, 180 to 300 pt. The Sidekick tool
+  hides and shows it, and that's kept (`keyboard.sidekick.hiddenBesideKeys`).
+- **Slide aside** (Automatic under 600 pt: an upright iPhone, the folded Duo, a narrow iPad window):
+  the Sidekick tool slides the keys away at their own size, leaving their last 52 pt as an edge
+  that takes them back. It always opens on the keys.
+- Placement in the Labs card picks Automatic, Slide aside or Side by side. The keyboard's height
+  never changes, and touches under way are cancelled as the keys move.
+
+The column holds the rail's tools that act at once (Clipboard, Macros, Undo, Hide keyboard,
+Settings) and a button that moves it to the other side (`keyboard.sidekick.side`), then up to 8
+recent clips while Clipboard history is on and the macros while Macros is on, never in a password
+field. A clip or macro goes in as from its panel; a slid Sidekick then gives the keys back. With
+one-handed mode (#36), the Sidekick host holds the one-handed host (`SidekickHost(content:keyboard:)`).
+
+Scenes: `full-keyboard-sidekick[-dark]`, `-sidekick-closed` and `-sidekick-beside` (Side by side at
+any width), with `--experiment-bar-tools --experiment-macros --experiment-sidekick`.
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so

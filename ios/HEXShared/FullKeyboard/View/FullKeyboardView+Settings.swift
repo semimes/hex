@@ -235,6 +235,7 @@ extension FullKeyboardView {
             syncNoCommaKey()
             syncRowOneNumbers()
             syncBarTools()
+            sidekickHost?.refresh()
             refreshEmojiKey()
             let wantsAutocorrect = kbSettings.autocorrect
             if engine.autocorrect.isEnabled != wantsAutocorrect {
