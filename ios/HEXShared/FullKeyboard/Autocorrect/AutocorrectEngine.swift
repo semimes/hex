@@ -1392,13 +1392,38 @@ final class AutocorrectEngine {
     /// where only the capital is a word ("abbas" -> "Abbas", "heute abend" -> "heute Abend").
     /// `typed` is what you typed, which finds the word before it when a correction changed
     /// `word`. Words the list doesn't know, and every other language, keep the dictionary's
-    /// rule.
+    /// rule. A common lowercase word of your other language is that word, not a name: beside
+    /// Romanian, English's dictionary knows "pe", "fata" and "sus" only as names, and beside
+    /// English, Romanian's knows "she" and "times" only so (Rares: "it capitalizes some words in
+    /// Romanian randomly").
     private func nounCapitalised(for word: String, typed token: String) -> String? {
         guard language == .german, let capitals = germanNouns,
               let capitalise = capitals.capitalises(word, after: Self.previousWord(beforeInput ?? "", token: token)),
               capitalise, let first = word.first
-        else { return modelSpelling(of: word) ?? properNoun(for: word) }
+        else {
+            if word == word.lowercased(), let partner = workingPartner, partner.isCommon(word),
+               !partner.writesAsName(word), !(language == .english && namesShare(of: word) >= 90) {
+                return nil
+            }
+            return modelSpelling(of: word) ?? properNoun(for: word)
+        }
         return first.uppercased() + word.dropFirst()
+    }
+
+    /// How often, in percent, English's books capitalise `word` (`en.names`); 0 when unlisted.
+    private func namesShare(of word: String) -> Int {
+        HexWordList.bundled("en", "names")?.value(of: word) ?? 0
+    }
+
+    /// Whether this language writes lowercase `word` as a name: its spellings list gives it, or
+    /// in Romanian its spelling with diacritics, a capital ("cluj" -> "Cluj", "bucuresti" ->
+    /// "București", "iphone" -> "iPhone"), English's books mostly capitalise it, or its dictionary
+    /// knows it only capitalised (`isName`).
+    func writesAsName(_ word: String) -> Bool {
+        let spellings = HexWordList.bundled(language.rawValue, "spellings")
+        let forms = [word] + (language == .romanian ? Self.romanianAccentedForms(of: word) : [])
+        return forms.contains { spellings?.text(of: $0)?.contains(where: \.isUppercase) == true }
+            || (language == .english && namesShare(of: word) >= 50) || isName(word)
     }
 
     /// One word in place of `first`, a space tapped near the letter row's edge (`space`) and
