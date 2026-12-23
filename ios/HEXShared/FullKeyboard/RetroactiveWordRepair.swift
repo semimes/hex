@@ -523,6 +523,15 @@ extension FullKeyboardEngine {
         stageNeuralRepair(of: finished, next: nextWord, ending: ending)
 
         let beforeFirstWord = String(finished.before.dropLast())
+        // Romanian typed without diacritics: the word after helps choose them ("ca tine", "să vii").
+        if !finished.isSwipe, RomanianDiacritics.isPlain(finished.typed.lowercased()), let spelled = autocorrect.romanianSpelling(
+            of: finished.text, typed: finished.typed, previous: finished.previous, next: nextWord,
+            startsSentence: finished.startsSentence,
+            around: AutocorrectEngine.sentenceWords(String(finished.before.dropLast().dropLast(finished.text.count)), limit: 3) + [nextWord]
+        ), spelled != finished.text, !retroactiveRepair.isSuppressed(wrong: finished.text, right: spelled) {
+            autocorrect.lastRevisionLanguage = .romanian
+            return (finished.text, spelled, verified.rawBefore, verified.oldRawSpan, verified.charBeforeSpan)
+        }
         if !finished.isSwipe, ending == " ", let pronoun = autocorrect.shiftedPronounRepair(
             finished.text, next: nextWord, taps: finished.taps,
             keys: autocorrect.decoderBaselineKeys ?? autocorrect.decoderKeys
@@ -560,6 +569,13 @@ extension FullKeyboardEngine {
         guard let finalChoice = autocorrect.withoutAddedCapitals(cased, typed: finished.typed),
               finalChoice != finished.text,
               !retroactiveRepair.isSuppressed(wrong: finished.text, right: finalChoice) else {
+            return nil
+        }
+        // Romanian's model counts text typed without diacritics, so its pairs can't choose
+        // between two words that differ only in them ("vreau ca tu", which it reads as "că"):
+        // a word the dictionary knows keeps the spelling it has (`knownAccentsNeedPair`).
+        if autocorrect.language == .romanian, autocorrect.knowsAsTyped(finished.text),
+           AutocorrectEngine.differsInAccentsAlone(finalChoice, finished.text) {
             return nil
         }
         autocorrect.lastRevisionLanguage = autocorrect.language

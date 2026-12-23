@@ -50,6 +50,24 @@ adds a bounded preference when the two tap models disagree.
 The string projection is adapted from TensorFlow Models' `seq_flow_lite`
 ([Apache 2.0](LICENSE-TensorFlow-Models.txt)).
 
+### Romanian diacritics list
+
+`HEXKeyboard/TypingModel/ro.diacritics` is counted from the Romanian Wikipedia's articles and
+Tatoeba's Romanian sentences, leaving out the typing gate's held-out set and the 300 development
+sentences the choice was tuned on (`android/benchmark/typing/romanian_set.py` writes both). Keep
+the downloads in `.local-corpus/` (ignored); the full list needs about 2 GB of memory and 20
+minutes:
+
+```sh
+python3 scripts/build-romanian-diacritics.py ../.local-corpus/ro/ro.full \
+  ../.local-corpus/ro/rowiki-latest-pages-articles.xml.bz2 ron_sentences_detailed.tsv.bz2 \
+  --exclude ../android/benchmark/typing/held-out/ro.tsv.gz ro-dev.jsonl
+python3 scripts/build-romanian-diacritics.py HEXKeyboard/TypingModel/ro.diacritics --prune ../.local-corpus/ro/ro.full
+```
+
+The dump is https://dumps.wikimedia.org/rowiki/latest/rowiki-latest-pages-articles.xml.bz2; the
+Tatoeba export is https://downloads.tatoeba.org/exports/per_language/ron/ron_sentences_detailed.tsv.bz2.
+
 ### Replaying real typing
 
 `TypingReplayTests` runs converted swipe or tap recordings through the live key plane,

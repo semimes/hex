@@ -68,6 +68,7 @@ extension FullKeyboardEngine {
         guard spacePending,
               suggestion.kind != .revert,
               !isRetroactiveReapplySuggestion(suggestion),
+              !isRomanianSpellingSwap(suggestion),
               suggestions.contains(suggestion) else { return }
         suggestionSpaceBefore = nil
         typingLog?.edit("insert", [

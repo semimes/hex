@@ -11,7 +11,24 @@ extension AutocorrectEngine {
     func modelSpelling(of word: String) -> String? {
         guard word == word.lowercased(), let model = contextModel ?? decoder?.model,
               model.language == language.rawValue else { return nil }
-        return HexWordList.bundled(model.language, "spellings")?.text(of: word)
+        guard let spelled = HexWordList.bundled(model.language, "spellings")?.text(of: word) else { return nil }
+        return language == .romanian && Self.romanianAccentedForms(of: word).contains(where: { model.index(of: $0) != nil })
+            ? nil : spelled
+    }
+
+    /// Romanian written without diacritics: the list's "si" (SI), "rau" (RAU), "maine"
+    /// (Maine) and "usa" (USA) are how people type și, rău, mâine and ușa, so a spelling whose
+    /// plain word has an accented form in the model is never put in. Up to 64 forms of `word`
+    /// with ă or â for a, î for i, ș for s and ț for t, the word itself left out.
+    nonisolated static func romanianAccentedForms(of word: String) -> [String] {
+        let marks: [Character: [Character]] = ["a": ["ă", "â"], "i": ["î"], "s": ["ș"], "t": ["ț"]]
+        var forms: [String] = [""]
+        for letter in word {
+            let options = [letter] + (marks[letter] ?? [])
+            forms = forms.flatMap { form in options.map { form + String($0) } }
+            if forms.count > 64 { return [] }
+        }
+        return forms.filter { $0 != word }
     }
 
     /// A model word (lowercase) as the strip offers it before it is cased like what you typed:

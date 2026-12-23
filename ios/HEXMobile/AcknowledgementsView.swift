@@ -63,6 +63,18 @@ struct AcknowledgementsView: View {
             """
         ),
         Entry(
+            title: "Romanian Wikipedia and Tatoeba",
+            body: """
+            Romanian's diacritics list (ro.diacritics), how each word typed without diacritics is \
+            spelled with them and which words around it choose the spelling, is counted from the \
+            Romanian Wikipedia (https://ro.wikipedia.org), text licensed under Creative Commons \
+            Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and \
+            Tatoeba's Romanian sentences (https://tatoeba.org), licensed under Creative Commons \
+            Attribution 2.0 France (https://creativecommons.org/licenses/by/2.0/fr/), by their \
+            contributors. Hex keeps only word counts, not the text.
+            """
+        ),
+        Entry(
             title: "SCOWL",
             body: """
             English words are checked against SCOWL (Spell Checker Oriented Word Lists) and \

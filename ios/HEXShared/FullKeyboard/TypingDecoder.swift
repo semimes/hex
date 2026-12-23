@@ -484,6 +484,13 @@ nonisolated struct TypingDecoder: Sendable {
         /// The margin when the best reading only adds or moves accents on what you typed
         /// ("esta" -> "está"); ñ for n isn't one ("ano", "año").
         var accentMargin = 2.0
+        /// Romanian: a word the dictionary knows is never given accents on the model's odds alone
+        /// ("ca" and "că", "sa" and "să", "fata" and "fața" are all words, and the model counts
+        /// text typed without diacritics, so it rates "sa" above "să"). Only where the word before
+        /// is seen more often with the accented one (`pairFavoursAccents`); else it stays, and the
+        /// strip offers the other. A plain spelling only the model knows ("rau", "maine") still
+        /// takes its accents as before.
+        var knownAccentsNeedPair = false
         /// Extra nats required to rewrite a lowercase typed token into a strongly capitalised
         /// proper noun (`en.names` share >= 90), unless the word is in `userWords`.
         var properNounPenalty = 3.5
@@ -499,6 +506,7 @@ nonisolated struct TypingDecoder: Sendable {
             // Spanish's many one- and two-letter words ("a", "es", "va") make a letter read as
             // a space too cheap a split ("vaxes" -> "va es"): there, only below the row's centre.
             if language == "es" { p.spaceTapCost = .infinity }
+            if language == "ro" { p.knownAccentsNeedPair = true }
             return p
         }
     }
@@ -734,6 +742,8 @@ nonisolated struct TypingDecoder: Sendable {
                                           literalLM: literalLM, costs: costs, taps: taps, keys: keys)
             }
             if accentOnly {
+                if literalIsValid || literalIsYours, parameters.knownAccentsNeedPair,
+                   !pairFavoursAccents(best.text, over: literalIndex, after: prev) { return nil }
                 margin = min(margin, parameters.accentMargin)
             } else if isKnownWord, list.count >= 2, list[1].cost - best.cost < 0.75 {
                 // Two nearly tied rewrites of an already-valid word need slightly clearer evidence.
@@ -826,6 +836,15 @@ nonisolated struct TypingDecoder: Sendable {
         let scalars = text.decomposedStringWithCanonicalMapping.unicodeScalars
             .filter { !(marks.contains($0.value) && $0.value != 0x303) && $0.value != 0x326 }
         return String(String.UnicodeScalarView(scalars)).precomposedStringWithCanonicalMapping
+    }
+
+    /// Whether the word before is seen with `reading` (its accented spelling) and more often
+    /// than with what was typed: "vreau ca" stays, "cred ca" becomes "cred că".
+    private func pairFavoursAccents(_ reading: String, over literal: Int?, after prev: Int?) -> Bool {
+        guard let prev, let index = model.index(of: reading.lowercased()),
+              let accented = model.bigramCost(prev, index) else { return false }
+        guard let literal, let plain = model.bigramCost(prev, literal) else { return true }
+        return accented < plain
     }
 
     /// -ln P(word | previous) with stupid backoff (0.4) to the unigram.
@@ -1318,6 +1337,8 @@ extension TypingDecoder {
                                       literalLM: literalLM, costs: costs, taps: taps, keys: keys)
         }
         let accentOnly = Self.withoutAccents(reading.lowercased()) == Self.withoutAccents(typed)
+        if accentOnly, literalIsValid || literalIsYours, parameters.knownAccentsNeedPair,
+           !pairFavoursAccents(reading, over: literalIndex, after: prev) { return false }
         if margin > parameters.accentMargin, accentOnly {
             margin = parameters.accentMargin
         }

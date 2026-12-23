@@ -867,6 +867,38 @@ keyboard, except where the iPhone's own language has no layout (Hebrew), as dict
 how that language gets written. **Bilingual autocorrect:**
 English and Romanian are selected by default until you choose other languages or Automatic.
 With Both languages on the space bar enabled, the label names both, with the primary language first.
+Romanian typed without diacritics gets them from `ro.diacritics` (`AutocorrectEngine+RomanianDiacritics.swift`,
+built by `scripts/build-romanian-diacritics.py` from the Romanian Wikipedia and Tatoeba, the typing
+gate's held-out and development sentences left out): how often each plain word is written with
+each spelling, and which word before and after it chooses one. The typing model (`ro.hextm`)
+can't choose, as it counts text typed without diacritics as words ("sa" commoner than "să",
+"vreau că tu" likelier than "vreau ca tu"). Space spells the word as the word before favours
+("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change
+again (`RetroactiveWordRepair`: "bun ca tine" keeps "ca"); a marked spelling must beat the plain
+one typed by `RomanianDiacritics.margin`, or the plain one stays, or comes back once the next word
+is in, as you may mean either (fata, fața). The strip's first slots then offer that word's other
+spellings (`FullKeyboardEngine.romanianSpellingSwap`): what you typed where the keyboard put marks
+in it and it is a word too ("fata", not "stiu"), and the likeliest other spelling while the words
+around leave it at least `RomanianDiacritics.alternativeOdds` as likely. Once the next word is in
+they are the earlier word's, in place of the revert, which would give back space's spelling. A
+tap puts the spelling in and the next word leaves it. A word typed with a mark, a capital typed mid-sentence (a
+name's), a word you put back, your text replacements and swiped words are left. With English
+keys and Romanian beside them, a word English lacks takes Romanian's marks, as does one the
+words around lean Romanian on (a word with ă â î ș ț, or one only Romanian knows; even, the
+bilingual lean), or, with nothing either way and English leaving it, one rare in English that
+Romanian writes with marks at least 95% of the time ("si" is "și"); after English words nothing
+does ("the cat" stays). With Romanian keys and English beside them, a word English knows after
+English words stays. `ro.spellings` gives no capital to a plain spelling whose marked form is a
+model word ("si", "rau", "maine" and "usa" stay, not SI, RAU, Maine and USA), and a capitalised
+word no dictionary knows, typed squarely on its letters, is kept as a name in every language, not
+only English (beside English, Romanian read the typing gate's "Ziri" as "zori"); a name it
+capitalises keeps the marks the decoder gave it ("la bucuresti" → "la București"). On the
+Romanian set (`ios/scripts/typing-gate.py … ro`, iOS 27.3 simulator), noisy word errors fell
+from 15.00% to 5.77%, plain-typed words whose reference has marks got the right ones in 93.4%
+of the ambiguous cases (24.8% before) and 96.5% of the rest (95.3%), and all five critical
+cases pass (four before); correct words changed rose from 0.60% to 0.82% and swaps between two
+valid spellings from 1.52% to 3.18%. Romanian on English keys, Romanian beside: 21.46% to 8.76%.
+English beside Romanian: correct words changed 0.58% before, 0.12% now.
 Romanian autocorrect also restores common clitic hyphens as you finish the second word
 (`l am` → `l-am`, `ti am` → `ți-am`). In bilingual typing it leaves English `I am` alone.
 The first other chosen language with Latin letters and an iOS dictionary (or Hex's Romanian

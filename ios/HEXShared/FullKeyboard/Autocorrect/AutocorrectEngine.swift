@@ -910,6 +910,21 @@ final class AutocorrectEngine {
     /// keys, else the keyboard's own language's. Held-out English benchmark, French beside it:
     /// 7.56% WER before, 5.79% now, against 5.75% alone.
     func cautiousReplacement(for token: String) -> String? {
+        let fix = replacementBeforeDiacritics(for: token)
+        // Romanian typed without diacritics gets them from the word before (`ro.diacritics`);
+        // the next word may still change them (`RetroactiveWordRepair`).
+        guard shortcut(for: token) == nil, vocabularyTerm(for: token) == nil else { return fix }
+        let before = beforeInput ?? ""
+        guard let spelled = romanianSpelling(
+            of: fix ?? token, typed: token, previous: Self.previousWord(before, token: token), next: nil,
+            startsSentence: Self.startsSentence(before: before, token: token),
+            around: Self.sentenceWords(before.hasSuffix(token) ? String(before.dropLast(token.count)) : before)
+        ) else { return fix }
+        lastFixLanguage = .romanian
+        return spelled
+    }
+
+    private func replacementBeforeDiacritics(for token: String) -> String? {
         lastFixNeuralDiagnostic = nil
         if let shortcut = shortcut(for: token) {
             lastFixLanguage = nil
@@ -1110,9 +1125,8 @@ final class AutocorrectEngine {
         if let possessive = properNamePossessive(token) { return possessive }
         // With no spatial evidence of a slip, an unknown title-case name is intentional.
         // Deterministic spelling fixes and explicit Shift/possessive evidence above still work.
-        if language == .english, token.first?.isUppercase == true, !knowsAsTyped(token),
-           let keys = decoderBaselineKeys ?? decoderKeys,
-           let taps = decoderTaps, TypingDecoder.areCentered(taps, on: token, keys: keys) {
+        let centredName = isCentredName(token)
+        if language == .english, centredName {
             return addsCapitals ? nounCapitalised(for: token, typed: token) : nil
         }
 
@@ -1120,7 +1134,8 @@ final class AutocorrectEngine {
         if let umlauts = umlautDigraphFix(for: token) { return umlauts }
         // Spatial autocorrect, when on, decides alone: your taps, the word before, and a margin.
         if let decision = decoderDecision(for: token) {
-            if let replacement = decision.replacement, mayOffer(replacement, replacing: token) {
+            if let replacement = decision.replacement, mayOffer(replacement, replacing: token),
+               !centredName || Self.differsInAccentsAlone(replacement, token) {
                 // A precise initial letter may be an identifier's prefix, not an accidental
                 // insertion. Preserve it rather than deleting it to make a familiar word.
                 if language == .english, replacement == String(token.dropFirst()), !knowsAsTyped(token),
@@ -1194,8 +1209,22 @@ final class AutocorrectEngine {
                 bestGuess = rawGuess
             }
         }
-        guard let bestGuess, bestScore <= 1.35 else { return nil }
+        guard let bestGuess, bestScore <= 1.35, !centredName || Self.differsInAccentsAlone(bestGuess, token) else { return nil }
         return withoutAddedCapitals(cased(bestGuess, typed: token), typed: token)
+    }
+
+    /// A capitalised word this language doesn't know, every tap squarely on its letter: a name
+    /// typed as meant. English keeps it whole; other languages may only add its accents
+    /// ("Paine" -> "Pâine" at a sentence's start). Beside English, Romanian's decoder read the
+    /// typing gate's "Ziri" as "zori" 53 times and "Skura" as "sakura" 9 times.
+    private func isCentredName(_ token: String) -> Bool {
+        guard token.first?.isUppercase == true, !knowsAsTyped(token),
+              let keys = decoderBaselineKeys ?? decoderKeys, let taps = decoderTaps else { return false }
+        return TypingDecoder.areCentered(taps, on: token, keys: keys)
+    }
+
+    static func differsInAccentsAlone(_ fix: String, _ token: String) -> Bool {
+        TypingDecoder.withoutAccents(fix.lowercased()) == TypingDecoder.withoutAccents(token.lowercased())
     }
 
     /// The language's own accented spelling of `token`, where the plain spelling is no word
