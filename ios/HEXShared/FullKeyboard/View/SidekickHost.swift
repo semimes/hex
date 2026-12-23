@@ -176,6 +176,7 @@ final class SidekickView: UIView {
         // bar, so they stay there.
         let settings = FullKeyboardSettings()
         var tools: [StripTool] = [.clipboard, .undo, .hideKeyboard, .settings]
+        if KeyboardPanelStore().isEnabled { tools.insert(.panels, at: 1) }
         if settings.macros { tools.insert(.macros, at: 1) }
         toolButtons = tools.map { tool in
             let button = makeToolButton(symbol: tool.symbol, label: keyboard.sidekickLabel(for: tool))

@@ -1610,6 +1610,45 @@ setting comes back once no rule changes it, and the app's Settings always shows 
 
 Scenes: `settings-experiments-on-rules[-edit]` (two sample rules, the editor open).
 
+## Panels (full keyboard, Settings › Labs › Panels)
+
+Off until turned on (`experiments.panels`, `--experiment-panels`), and only with Tools in the bar
+on, whose rail gets a Panels tool after Macros (Sidekick's column gets it too). After Clink's
+panels, each panel (`KeyboardPanel`, up to 20, as JSON in the App Group at `settings.panels`) is a
+short JavaScript program run in JavaScriptCore:
+
+- `view(state, context)` returns the panel as nodes (`KeyboardPanelNode`): `text` (`text`,
+  `size: "large"`, `align: "right"`), `button` (`label`, `action`, `insert`, `style`: `key`,
+  `accent` or `plain`), `row`, `column` and `grid` (`columns`), each with `children`; `flex`
+  weights a row's children. An array is a column and a string a line of text. At most 400
+  nodes, 8 deep.
+- A button's `insert` types its text without running the script; its `action` calls
+  `action(state, id, context)`, whose result is the next state (none keeps it). `insert(text)`
+  types from a script. `initial(context)` gives the first state. `context` has `selection`,
+  `before`, `after`, `language` and `date`, never the clipboard.
+
+The Panels tool shows the last panel used over the bar and the keys, with a pill per panel and
+the way back (`KeyboardPanelView`). Buttons share the height text leaves, 32 to 54 pt, so the
+calculator fills an iPhone's keyboard and stays the same size on an iPad; past that it scrolls.
+One JavaScript context (`KeyboardPanelRuntime`) lives on its own queue while a panel shows and
+ends when it closes, another panel is picked, or memory runs low. Each call gets a second; a
+script past it is given up on, as a macro's is, and the panel says so with the way back to the keys
+still there. JavaScriptCore can't stop a script, so its thread keeps a CPU core busy until iOS ends
+the keyboard; a script that was stopped isn't run again in that process (the panel says it was
+stopped earlier) until its text changes, so reopening it never starts another. A script that
+throws shows its error under the bar and keeps the panel as it was. The state is kept as JSON (`keyboard.panelState`,
+up to 16,000 characters each) between openings.
+
+Starters: Calculator (types its result with Type) and Symbols (arrows, maths, money and marks).
+Labs' editor shows the panel live with the keyboard's own view and runtime, keeping no state.
+
+Memory, in the real keyboard in Safari (iPhone 17 Pro simulator, iOS 27.3): 32.3 MB with the rail
+open, 35.7 MB with the Calculator showing, 36.2 MB at most while using it, 34.4 MB once closed
+(JavaScriptCore's one-time setup), and 34.4 MB again after a second opening and closing.
+
+Scenes: `full-keyboard-panels[-dark]` and `-panels-symbols` with `--experiment-bar-tools
+--experiment-panels`; `settings-experiments-on-panels[-edit]`.
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so

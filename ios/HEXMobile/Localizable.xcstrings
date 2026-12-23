@@ -9696,6 +9696,146 @@
           }
         }
       }
+    },
+    "A Panels tool in the bar shows small tools in place of the keys, such as a calculator, each a short script you can change or write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "栏中的“面板”工具会在按键位置显示小工具（例如计算器），每个都是可修改或自行编写的简短脚本"
+          }
+        }
+      }
+    },
+    "Add panel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加面板"
+          }
+        }
+      }
+    },
+    "Calculator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计算器"
+          }
+        }
+      }
+    },
+    "Delete panel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除面板"
+          }
+        }
+      }
+    },
+    "Edit panel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑面板"
+          }
+        }
+      }
+    },
+    "New panel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新面板"
+          }
+        }
+      }
+    },
+    "Panels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
+          }
+        }
+      }
+    },
+    "Run preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行预览"
+          }
+        }
+      }
+    },
+    "Script" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脚本"
+          }
+        }
+      }
+    },
+    "Typed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已输入：%@"
+          }
+        }
+      }
+    },
+    "What the panel types shows here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板输入的内容会显示在这里。"
+          }
+        }
+      }
+    },
+    "JavaScript. view(state, context) returns the panel: text, button, row, column and grid nodes. A button's action calls action(state, id, context), which returns the next state; insert: types its text. insert(text) types too. initial() gives the first state. Each call stops after a second." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript。view(state, context) 返回面板：text、button、row、column 和 grid 节点。按钮的 action 会调用 action(state, id, context)，返回下一个状态；insert: 会输入其文本。insert(text) 也会输入。initial() 给出初始状态。每次调用一秒后停止。"
+          }
+        }
+      }
+    },
+    "%@ was stopped for taking longer than a second. Change its script in Hex to run it again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 因运行超过一秒已被停止。在 Hex 中修改其脚本后可再次运行。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

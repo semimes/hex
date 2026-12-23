@@ -446,6 +446,11 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-experiments-on-rules") == true
     }
 
+    /// `settings-experiments-on-panels[-edit]`: Labs scrolled to Panels, on, with the starters.
+    static var opensAtPanels: Bool {
+        scene?.hasPrefix("settings-experiments-on-panels") == true
+    }
+
     /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
     static var opensAtClipboardHistory: Bool {
         scene == "settings-experiments-on-clipboard"
@@ -579,6 +584,19 @@ enum SettingsSnapshotFixture {
             AdaptiveRule(name: "Unfolded", width: .wide, swipeTyping: false, numberRow: true, sidekickPlacement: "side-by-side"),
             AdaptiveRule(name: "Romanian", language: "ro", autocorrect: false),
         ] : []
+        KeyboardPanelStore().isEnabled = opensAtPanels
+        if opensAtPanels {
+            KeyboardPanelStore().lastPanel = nil
+            // `settings-experiments-on-panels-broken[-edit]`: a panel whose buttons throw or
+            // never finish, and one whose view never finishes (its editor open with `-edit`).
+            KeyboardPanelStore().panels = KeyboardPanel.starters + (scene.contains("-panels-broken") ? [
+                KeyboardPanel(name: "Broken", script: """
+                function view() { return [{ type: "button", label: "Throw", action: "throw" }, { type: "button", label: "Spin", action: "spin" }] }
+                function action(s, id) { if (id === "throw") throw new Error("Broke on purpose"); while (true) {} }
+                """),
+                KeyboardPanel(name: "Loop", script: "function view() { while (true) {} }"),
+            ] : [])
+        }
         let stats = TypingStatsSettings()
         stats.isEnabled = opensAtTypingStats
         // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.

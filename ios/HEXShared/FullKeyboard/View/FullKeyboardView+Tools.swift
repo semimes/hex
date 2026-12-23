@@ -8,9 +8,11 @@ extension FullKeyboardView {
     func syncBarTools() {
         let settings = FullKeyboardSettings()
         let on = settings.barTools
-        let rail = StripTool.rail(macros: settings.macros, sidekick: SidekickSettings().isEnabled)
+        let panels = KeyboardPanelStore().isEnabled
+        let rail = StripTool.rail(macros: settings.macros, sidekick: SidekickSettings().isEnabled, panels: panels)
         guard on != (stripView.tools != nil) || (on && stripView.tools?.rail != rail) else { return }
         if !settings.macros { closeMacroPanel() }
+        if !panels { closePanels() }
         dismissStyleMenu()
         startUndo()
         engine.stripToolsWidth = on ? StripToolsView.cellWidth : 0
@@ -75,6 +77,7 @@ extension FullKeyboardView {
             ),
             .undo: StripToolsView.Offer(label: String(localized: "Undo"), isEnabled: canUndo),
             .macros: StripToolsView.Offer(label: String(localized: "Macros"), isEnabled: engine.target.isSecureTextEntry != true),
+            .panels: StripToolsView.Offer(label: String(localized: "Panels"), isEnabled: engine.target.isSecureTextEntry != true),
             .sidekick: StripToolsView.Offer(label: String(localized: "Sidekick"), isEnabled: sidekickHost != nil),
             .hideKeyboard: StripToolsView.Offer(label: String(localized: "Hide keyboard")),
             .settings: StripToolsView.Offer(label: String(localized: "Keyboard settings")),
@@ -113,6 +116,9 @@ extension FullKeyboardView {
             undo()
         case .macros:
             openMacroPanel()
+            closeTools(animated: false)
+        case .panels:
+            openPanels()
             closeTools(animated: false)
         case .sidekick:
             closeTools()
@@ -220,6 +226,7 @@ extension FullKeyboardView {
         case .clipboard: showsClipboardHistoryInStrip ? String(localized: "Clipboard history") : String(localized: "Paste")
         case .undo: String(localized: "Undo")
         case .macros: String(localized: "Macros")
+        case .panels: String(localized: "Panels")
         case .hideKeyboard: String(localized: "Hide keyboard")
         case .settings: String(localized: "Keyboard settings")
         case .style: String(localized: "Style")
@@ -232,7 +239,7 @@ extension FullKeyboardView {
         switch tool {
         case .clipboard: showsClipboardHistoryInStrip || (model.hasFullAccess && !hidesPasteInPasswordField && clipboard.holdsText)
         case .undo: canUndo
-        case .macros: engine.target.isSecureTextEntry != true
+        case .macros, .panels: engine.target.isSecureTextEntry != true
         default: true
         }
     }
