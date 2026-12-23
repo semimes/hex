@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds the combined iOS keyboard branch for TestFlight on a Mac (this fork's Vox app).
+# Builds the combined iOS keyboard branch for TestFlight on a Mac (this fork's com.semimes.hex app).
 # Usage: ios/scripts/testflight-integration.sh <build-number> [--upload]
 # Needs $ASC_KEY_ID, $ASC_ISSUER_ID, $ASC_KEY_PATH and $APPLE_TEAM_ID (Amp's mac_sidecar signing).
 set -euo pipefail
