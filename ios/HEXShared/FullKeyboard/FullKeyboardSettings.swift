@@ -215,13 +215,13 @@ struct FullKeyboardSettings {
     /// words lowercase ("i", "i'm", "monday") unless they're your own spelling. Dictation
     /// keeps its own Lowercase setting.
     var autoCapitalization: Bool {
-        get { defaults?.object(forKey: Key.autoCapitalization) as? Bool ?? true }
+        get { AdaptiveRules.active.autoCapitalization ?? defaults?.object(forKey: Key.autoCapitalization) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.autoCapitalization) }
     }
 
     /// Cautious autocorrect on space. On by default.
     var autocorrect: Bool {
-        get { defaults?.object(forKey: Key.autocorrect) as? Bool ?? true }
+        get { AdaptiveRules.active.autocorrect ?? defaults?.object(forKey: Key.autocorrect) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.autocorrect) }
     }
 
@@ -449,7 +449,7 @@ struct FullKeyboardSettings {
     /// `experiments.swipeTyping`, from when it was an experiment (off by default): unset or
     /// true is on and false off, so testers who turned it off keep it off.
     var swipeTyping: Bool {
-        get { defaults?.object(forKey: Key.swipeTyping) as? Bool ?? true }
+        get { AdaptiveRules.active.swipeTyping ?? defaults?.object(forKey: Key.swipeTyping) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.swipeTyping) }
     }
 
@@ -485,7 +485,7 @@ struct FullKeyboardSettings {
     /// iPhone, on every page but 123 (whose top row is the same digits). On by default;
     /// the keyboard grows upward by the row and every row below stays where it was.
     var numberRow: Bool {
-        get { defaults?.object(forKey: Key.numberRow) as? Bool ?? true }
+        get { AdaptiveRules.active.numberRow ?? defaults?.object(forKey: Key.numberRow) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.numberRow) }
     }
 
