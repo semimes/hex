@@ -13,6 +13,19 @@ struct ExperimentsSettingsPage: View {
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
     @State private var signatureDraft = SignatureSettings().signedText
+    /// The card the page opens at, taken once (`opensAt`).
+    @State private var startsAt = Self.takeOpensAt()
+
+    /// Where the next Labs page opens: Macros when the keyboard's Macros panel sent Hex here
+    /// (`KeyboardLaunchRequest.macroSettings`), or the `settings-experiments-on-macros[-edit]` scenes.
+    static var opensAt: String?
+
+    private static func takeOpensAt() -> String? {
+        defer { opensAt = nil }
+        if let opensAt { return opensAt }
+        if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
+        return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
+    }
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
         Binding(
@@ -94,13 +107,14 @@ struct ExperimentsSettingsPage: View {
     }
 
     var body: some View {
-        SettingsPageScaffold(title: "Labs", startsAt: SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil) {
+        SettingsPageScaffold(title: "Labs", startsAt: startsAt) {
             yourTweaksSection
             dictationSection
             outputSection
             languagesSection
             ClipboardHistorySettingsSection(revision: $revision)
                 .id("clipboardHistory")
+            MacrosSettingsSection(revision: $revision)
             layoutSection
             typingSection
 
@@ -577,6 +591,14 @@ struct ExperimentsSettingsPage: View {
                 title: String(localized: "ABC under the emoji key"),
                 detail: String(localized: "In the emoji panel, ABC takes the emoji key's place"),
                 isOn: keyboardBinding(\.emojiLettersUnderEmojiKey)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Key size"),
+                detail: String(localized: "Presets and sliders for the keys’ height, spacing and roundness, in Settings › Keyboard"),
+                isOn: keyboardBinding(\.keySizeLab)
             )
 
             SettingsDivider()

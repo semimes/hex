@@ -272,7 +272,9 @@ struct FullKeyboardSnapshotStage: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
             FullKeyboardFixture(state: state, draft: draft, darkKeyboard: darkApp || darkField)
-                .frame(height: KeyboardLayout.height(for: .portrait, numberRow: FullKeyboardSettings().numberRow)
+                .frame(height: KeyboardLayout.height(
+                    for: .portrait, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().activeKeySize
+                )
                     + (state == "emoji-search" || state == "clipboard-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
                     // `--short-by 20`: a view shorter than the keyboard asks for, as iOS gives in Spotlight.
                     - (Self.argument(after: "--short-by").flatMap(Double.init).map { CGFloat($0) } ?? 0))
@@ -478,6 +480,12 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 if state != "strip-tools-closed" { view.debugToggleTools() }
                 if state == "strip-tools-style" { view.debugUse(.style) }
                 if state == "strip-tools-translation" { view.debugUse(.translate) }
+            case "macros":
+                // Settings › Labs › Macros (with `--experiment-bar-tools --experiment-macros`):
+                // the rail's Macros tool opens its panel.
+                view.keyboardDidAppear()
+                view.debugToggleTools()
+                view.debugUse(.macros)
             case "clipboard", "clipboard-groups", "clipboard-group", "clipboard-search":
                 // Clipboard history with Settings › Labs › Clipboard search and groups on: the
                 // panel, a clip's actions with Group, a group's pill, and a search. In memory,

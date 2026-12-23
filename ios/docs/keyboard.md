@@ -1448,6 +1448,7 @@ a wide bar (a turned iPhone, an iPad) the tools stay together beside the arrow, 
 | Style | The Hex key menu's styles and dictation language, under the tool |
 | Translation | The languages to translate dictation to, and Off. Opens Settings › Dictation when none is chosen |
 | Undo | Takes back one step per tap, and leaves the tools open |
+| Macros | Only with Settings › Labs › Macros on: opens the macros over the keys (see Macros below). Dimmed in a password field |
 | Hide keyboard | Puts the keyboard away |
 | Settings | Opens Settings › Keyboard (`KeyboardLaunchRequest.keyboardSettings`) |
 
@@ -1472,6 +1473,50 @@ Scenes: `full-keyboard-strip-tools`, `-strip-tools-closed`, `-strip-tools-style`
 `-strip-tools-translation` and `-tools-sequence` (opens, closes and turns back midway, for
 `--motion-trace`), each with `--experiment-bar-tools`; `full-keyboard-morph` starts dictating from
 the open tools with it on.
+
+## Macros (full keyboard, Settings › Labs › Macros)
+
+Off until turned on (`experiments.macros`, `--experiment-macros`), and reached through Tools in
+the bar, so Labs greys the switch with "Requires Tools in the bar" while that's off. On, the rail
+gets a Macros tool between Undo and Hide keyboard, where #4370 left room for snippets
+(`StripTool.rail(macros:)`); off, the rail is the six tools as before.
+
+The tool swaps `MacroPanelView` over the bar and the keys at the keyboard's own height, like
+Clipboard history: one tile per macro, the name over its text, in as many columns of at least
+150 pt as the keyboard's width holds: two on an iPhone upright or a narrow iPad window, three or
+four in the 640 pt column a turned iPhone, an unfolded Duo or a full-screen iPad centres. Its slider
+button opens Hex at Settings › Labs › Macros (`KeyboardLaunchRequest.macroSettings`). Nothing opens
+or runs in a password field.
+
+A macro (`KeyboardMacro`) is a name, a text and an optional script, kept as JSON in the App Group
+under `settings.macros` (`KeyboardMacroStore`, at most 100; names 60 characters, texts 8,000,
+scripts 16,000). Never saved, the list is four starters: Today's date, Time, Brackets and
+Uppercase. Tapping a tile:
+
+1. **Fills the tokens** (`KeyboardMacroExpander`): `{date}` and `{time}` in the iPhone's format,
+   `{date:yyyy-MM-dd}` with any `DateFormatter` pattern, `{selection}` and `{clipboard}`.
+   Anything else in braces stays as written. Only a macro whose text says `{clipboard}`, or whose
+   script mentions `clipboard`, reads the clipboard, so no other macro makes iOS ask Allow
+   Paste; without Full Access it is empty.
+2. **Runs the script**, if there is one (`KeyboardMacroScript`): JavaScript defining
+   `transform(text, context)`, the contract of Hex for Mac's `hex.config.ts` transforms. It gets
+   the filled-in text and `context` (`selection`, `before`, `after`, `clipboard`, `language`,
+   `date` as ISO 8601) and returns what to type; null or undefined types nothing. Each run gets a
+   fresh JavaScriptCore context on its own thread, released when it returns: about 0.7 MB and
+   under 1 ms for a small script (simulator, iPhone 17 Pro, iOS 27). JavaScriptCore has no
+   public way to stop a script, so after 1 s Hex gives up on the run and says so in the panel;
+   its thread runs on until the keyboard's process ends. An error shows in the panel too, after
+   the macro's name, and nothing is typed.
+3. **Types the result** over any selection, and leaves the cursor at the first `{cursor}`
+   (counted in characters from the end, as the dictation undo does). Undo takes it back in one
+   step, as it does a paste, while the cursor is still at its end.
+
+In the app, each macro opens an editor with its name, text, script, and Try it, which runs it
+on a sample selection and shows the cursor as `▏`.
+
+Scenes: `full-keyboard-macros[-dark]` with `--experiment-bar-tools --experiment-macros`;
+`settings-experiments-on-macros` (Labs at the Macros card) and `-macros-edit` (the Uppercase
+starter's editor).
 
 ## Clipboard search and groups (Settings › Labs › Clipboard history › Search and groups)
 

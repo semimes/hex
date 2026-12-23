@@ -409,19 +409,20 @@ final class KeyboardStripView: UIView {
 
     /// Adds or takes away the arrow and its tools. The arrow's cell comes off the words'
     /// slots in `KeyboardLayout.stripSlotFrames`.
-    func setHasTools(_ on: Bool) {
-        guard on != (tools != nil) else { return }
+    func setHasTools(_ on: Bool, rail: [StripTool] = StripTool.rail(macros: false)) {
+        guard on != (tools != nil) || (on && tools?.rail != rail) else { return }
+        if tools != nil {
+            tools?.setOpen(false, animated: false)
+            tools?.removeFromSuperview()
+            tools = nil
+        }
         if on {
-            let view = StripToolsView(words: words)
+            let view = StripToolsView(words: words, rail: rail)
             view.palette = palette
             view.mirrored = hexOnLeading
             addSubview(view)
             tools = view
             view.isHidden = showsFullAccessHint || notice != nil
-        } else {
-            tools?.setOpen(false, animated: false)
-            tools?.removeFromSuperview()
-            tools = nil
         }
         show(clipboardHistoryButton, showsClipboardHistoryChip)
         setNeedsLayout()

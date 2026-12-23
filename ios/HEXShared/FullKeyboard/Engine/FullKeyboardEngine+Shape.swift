@@ -19,6 +19,8 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var steadyBar = false
     /// Settings › Keyboard › Number row height, as a share of a letter row's pitch.
     var numberRowRatio = KeyboardMetrics.numberRowPitchRatio
+    /// Settings › Keyboard › Key size (`KeyboardMetrics.sized`).
+    var keySize = KeyboardKeySize.standard
 
     /// Whether the layout drops its strip now.
     var compactNow: Bool { compact && !compactShowsStrip }
@@ -63,6 +65,11 @@ extension FullKeyboardEngine {
     var numberRowRatio: CGFloat {
         get { shape.numberRowRatio }
         set { shape.numberRowRatio = newValue }
+    }
+
+    var keySize: KeyboardKeySize {
+        get { shape.keySize }
+        set { shape.keySize = newValue }
     }
 
     var spaceSwipeSwitchesLanguage: Bool {

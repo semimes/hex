@@ -19,7 +19,7 @@ extension FullKeyboardView {
         setNeedsLayout()
     }
 
-    /// Settings › Keyboard › Number row and Gboard layout, and the Hex menu's Compact keyboard:
+    /// Settings › Keyboard › Number row, Key size and Gboard layout, and the Hex menu's Compact keyboard:
     /// the keyboard's height changes with each, so the host is asked for the new height.
     /// Settings › Keyboard › Key flicks (iPad) is read here too.
     func syncNumberRow() {
@@ -30,9 +30,9 @@ extension FullKeyboardView {
             plane.setNeedsDisplay()
         }
         let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboardActive
-        let rowRatio = settings.numberRowRatio
+        let rowRatio = settings.numberRowRatio, keySize = settings.activeKeySize
         guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact
-            || engine.numberRowRatio != rowRatio else { return }
+            || engine.numberRowRatio != rowRatio || engine.keySize != keySize else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
         engine.performBatchUpdates {
@@ -40,6 +40,7 @@ extension FullKeyboardView {
             engine.gboardLayout = gboard
             engine.compact = compact
             engine.numberRowRatio = rowRatio
+            engine.keySize = keySize
         }
         setNeedsLayout()
         onPreferredHeightChange?()
@@ -68,7 +69,7 @@ extension FullKeyboardView {
     /// shows (they live in it), at the same height: the keys make room
     /// (`KeyboardMetrics.fitted(toHeight:)`).
     func syncCompactStrip() {
-        let shows = showsRecording || emojiPanel != nil || clipboardPanel != nil
+        let shows = showsRecording || emojiPanel != nil || showsToolPanel
         guard engine.compactShowsStrip != shows else { return }
         engine.compactShowsStrip = shows
         setNeedsLayout()
