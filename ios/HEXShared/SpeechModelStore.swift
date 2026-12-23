@@ -59,6 +59,8 @@ nonisolated enum SpeechModelStore {
     static let legacyParakeetUltraFolder = "parakeet-ultra-coreml-95eaa59"
     /// FluidAudio's `Repo.parakeetTdtCtc110m.folderName`, for its `.tdtCtc110m` loader.
     static let parakeetSmallFolder = "parakeet-tdt-ctc-110m"
+    /// Hex's own (`GigaAMModel`), no FluidAudio name to match.
+    static let gigaAMFolder = "gigaam-multilingual-v2"
     static let completeMarker = ".hex-complete"
 
     /// `Library/Application Support/SpeechModels` in the App Group (where devicectl can list it
@@ -110,15 +112,22 @@ nonisolated enum SpeechModelStore {
         switch model {
         case .ultra: parakeetUltra
         case .v3: root.appendingPathComponent(parakeetV3Folder, isDirectory: true)
+        case .gigaAM: root.appendingPathComponent(gigaAMFolder, isDirectory: true)
         }
     }
 
     /// The multilingual model the keyboard loads: the picked one, or while that still downloads
-    /// the other if it is on the iPhone, so switching between them never stops dictation.
-    static func multilingualOnDisk(picked: MultilingualModel = MultilingualParakeetSettings().model) -> MultilingualModel {
+    /// another on the iPhone that knows `language`, so switching between them never stops
+    /// dictation.
+    static func multilingualOnDisk(
+        picked: MultilingualModel = MultilingualParakeetSettings().model,
+        language: String? = MultilingualParakeetSettings().language()
+    ) -> MultilingualModel {
         func isHere(_ model: MultilingualModel) -> Bool { isComplete(availableFolder(of: model)) }
         guard !isHere(picked) else { return picked }
-        return MultilingualModel.allCases.first(where: isHere) ?? picked
+        return MultilingualModel.allCases.first {
+            isHere($0) && (language == nil || $0.supports(language))
+        } ?? picked
     }
 
     static func availableFolder(of model: MultilingualModel) -> URL {

@@ -43,18 +43,27 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     static let compileRecordKey = "parakeetUltra.compiledForSystem"
 
     nonisolated static func compileRecordKey(for model: MultilingualModel) -> String {
-        model == .ultra ? compileRecordKey : "parakeetV3.compiledForSystem"
+        switch model {
+        case .ultra: compileRecordKey
+        case .v3: "parakeetV3.compiledForSystem"
+        case .gigaAM: "gigaAM.compiledForSystem"
+        }
     }
 
     /// What loading it takes in Hex, as `ParakeetTranscriber.loadMemory` for V2: the encoder
     /// is 594 MB of int8 weights, which the Neural Engine may hold as 16-bit (1.2 GB) before
     /// the A17, then the other three models (a joint four times V2's) and a first transcription.
-    nonisolated static let loadMemory: UInt64 = 1_500 << 20
+    /// GigaAM's encoder is 775 MB of int8 weights, so it asks for more.
+    nonisolated static func loadMemory(_ model: MultilingualModel) -> UInt64 {
+        model == .gigaAM ? 1_900 << 20 : 1_500 << 20
+    }
 
     /// Whether `available` (`os_proc_available_memory`) leaves room to load it. 0 means iOS
     /// didn't say (the simulator).
-    nonisolated static func hasRoomToLoad(available: UInt64) -> Bool {
-        available == 0 || available >= loadMemory
+    nonisolated static func hasRoomToLoad(
+        available: UInt64, model: MultilingualModel = MultilingualParakeetSettings().model
+    ) -> Bool {
+        available == 0 || available >= loadMemory(model)
     }
 
     nonisolated let engine: DictationEngine = .parakeetUltra
@@ -64,6 +73,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     /// where getting ready then says to pick another (`languageNotTaken`).
     private let takesLanguage: Bool
     private var manager: AsrManager?
+    private var gigaAM: GigaAMRuntime?
     private(set) var lastTranscriptLanguage: String?
 
     init(
@@ -80,6 +90,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         switch model {
         case .ultra: engine.displayName
         case .v3: "Parakeet V3"
+        case .gigaAM: "GigaAM v2"
         }
     }
 
@@ -117,7 +128,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     func prepare(
         progressHandler: @escaping @Sendable (ModelPreparationProgress) -> Void
     ) async throws {
-        guard manager == nil else { return }
+        guard manager == nil, gigaAM == nil else { return }
         guard takesLanguage else { throw TranscriberError.languageNotTaken(languageName) }
         let directory = SpeechModelStore.folder(of: model)
         guard ParakeetUltraModel.isDownloaded(in: directory) else { throw TranscriberError.notDownloaded }
@@ -138,7 +149,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         // As V2: only the load, where iOS can end Hex short of memory, counts for the guard,
         // and too little left to load it sets it aside for the engine Hex uses without it.
         let loads = ParakeetLoadGuard(model: Self.loadGuardModel)
-        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory()))) else {
+        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory())), model: model) else {
             loads.setAside()
             throw TranscriberError.notEnoughMemory
         }
@@ -146,18 +157,24 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         var loaded = false
         defer { loads.end(loaded: loaded) }
         progress.update { $0.startLoading(at: Date.now.timeIntervalSinceReferenceDate) }
-        let models = try await AsrModels.load(
-            from: directory,
-            version: model.version,
-            progressHandler: { event in
-                guard case .compiling(let name) = event.phase, name.isEmpty else { return }
-                let now = Date.now.timeIntervalSinceReferenceDate
-                progress.update { $0.finishModel(at: now) }
-            }
-        )
-        let manager = AsrManager(config: .default)
-        try await manager.loadModels(models)
-        self.manager = manager
+        if let version = model.version {
+            let models = try await AsrModels.load(
+                from: directory,
+                version: version,
+                progressHandler: { event in
+                    guard case .compiling(let name) = event.phase, name.isEmpty else { return }
+                    let now = Date.now.timeIntervalSinceReferenceDate
+                    progress.update { $0.finishModel(at: now) }
+                }
+            )
+            let manager = AsrManager(config: .default)
+            try await manager.loadModels(models)
+            self.manager = manager
+        } else {
+            gigaAM = try await Task.detached(priority: .userInitiated) {
+                try GigaAMRuntime(directory: directory)
+            }.value
+        }
         loaded = true
         compiled.markCurrent()
         SpeechModelStore.markComplete(directory)
@@ -165,13 +182,19 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     }
 
     func transcribe(_ audioURL: URL) async throws -> String {
-        guard let manager else {
+        let text: String
+        if let gigaAM {
+            text = try await Task.detached(priority: .userInitiated) {
+                try gigaAM.transcribe(CohereNanoFrontend.loadAudio16kMono(from: audioURL))
+            }.value
+        } else if let manager {
+            let decoderLayers = await manager.decoderLayerCount
+            var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
+            let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
+            text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
             throw TranscriberError.notPrepared
         }
-        let decoderLayers = await manager.decoderLayerCount
-        var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
-        let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
-        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             throw TranscriberError.emptyTranscript
         }

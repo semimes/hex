@@ -102,7 +102,7 @@ struct ExperimentsSettingsPage: View {
             return String(localized: "Punctuation, numbers and cleanup follow whichever of your two languages you spoke")
         }
         if OwnSpeechModelsSettings().isActive() {
-            return String(localized: "Needs Parakeet Ultra or V3: pick one in Settings › Dictation")
+            return String(localized: "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Dictation")
         }
         return String(localized: "Checks a second keyboard language and keeps the better match")
     }

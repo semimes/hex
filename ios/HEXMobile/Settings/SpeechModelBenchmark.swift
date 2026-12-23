@@ -31,6 +31,13 @@ extension SpeechModelOption {
                 "pt": 4.96, "ro": 12.62, "ru": 6.54, "sk": 10.19, "sl": 24.3, "sv": 15.25,
                 "uk": 6.84,
             ], secondsPer30s: 1.20)
+        case .gigaAM:
+            // Bashkir, Tatar and Turkmen aren't in the published numbers.
+            SpeechModelBenchmark(errors: [
+                "az": 6.67, "be": 4.43, "de": 3.87, "en": 4.52, "es": 2.93, "fr": 4.36,
+                "hy": 4.5, "it": 2.04, "ka": 6.51, "kk": 4.79, "ky": 5.9, "nl": 4.58,
+                "pl": 4.64, "pt": 4.44, "ro": 4.22, "ru": 4.03, "tg": 8.0, "uz": 28.9,
+            ], secondsPer30s: 3.10)
         case .parakeetV2:
             SpeechModelBenchmark(errors: [
                 "en": 4.11,

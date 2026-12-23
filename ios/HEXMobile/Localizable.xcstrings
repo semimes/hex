@@ -8677,12 +8677,12 @@
         }
       }
     },
-    "Needs Parakeet Ultra or V3: pick one in Settings › Dictation" : {
+    "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Dictation" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要 Parakeet Ultra 或 V3：请在“设置”›“听写”中选择"
+            "value" : "需要 Parakeet Ultra、V3 或 GigaAM：请在“设置”›“听写”中选择"
           }
         }
       }
@@ -8793,6 +8793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@错误率"
+          }
+        }
+      }
+    },
+    "Not measured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未测量"
           }
         }
       }

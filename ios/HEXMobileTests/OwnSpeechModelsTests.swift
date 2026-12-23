@@ -1,3 +1,4 @@
+import FluidAudio
 import XCTest
 @testable import HEX
 
@@ -69,7 +70,9 @@ final class OwnSpeechModelsTests: XCTestCase {
         XCTAssertEqual(MultilingualParakeetSettings(defaults: defaults).model, .v3)
         for model in MultilingualModel.allCases {
             // FluidAudio finds a model by its folder's name.
-            XCTAssertEqual(SpeechModelStore.folder(of: model).lastPathComponent, model.repo.folderName)
+            if let repo = model.repo {
+                XCTAssertEqual(SpeechModelStore.folder(of: model).lastPathComponent, repo.folderName)
+            }
             XCTAssertEqual(MultilingualModel(directory: SpeechModelStore.folder(of: model)), model)
         }
     }
@@ -98,13 +101,99 @@ final class OwnSpeechModelsTests: XCTestCase {
         XCTAssertEqual(support(.parakeet110M, 2_800 << 20), .needs(4))
         XCTAssertEqual(support(.parakeetUltra, Self.sixGB, limit: enough), .everywhere)
         XCTAssertEqual(support(.parakeetUltra, Self.sixGB, limit: enough - 1), .appOnly)
+        XCTAssertEqual(support(.gigaAM, Self.fourGB), .needs(6))
+        XCTAssertEqual(support(.gigaAM, Self.sixGB, limit: enough), .everywhere)
         XCTAssertEqual(support(.cohereNano, Self.sixGB), .appOnly)
     }
 
     func testTheMultilingualModelsHaveErrorsForEveryLanguageTheyTake() {
         for option in [SpeechModelOption.parakeetUltra, .parakeetV3] {
-            XCTAssertEqual(Set(option.benchmark.errors.keys), MultilingualParakeetSettings.languages)
+            XCTAssertEqual(Set(option.benchmark.errors.keys), option.languages)
         }
+        XCTAssertEqual(
+            SpeechModelOption.gigaAM.languages.symmetricDifference(SpeechModelOption.gigaAM.benchmark.errors.keys),
+            ["ba", "tk", "tt"], "the published numbers leave these out, and the picker says so"
+        )
+    }
+
+    func testThePickedMultilingualModelTakesItsOwnLanguagesOnly() {
+        let settings = MultilingualParakeetSettings(defaults: defaults)
+        settings.isEnabled = true
+        func takes(_ language: String) -> Bool {
+            settings.language(set: language, keyboard: nil, preferred: [], physicalMemory: Self.sixGB) != nil
+        }
+        XCTAssertTrue(takes("cs-CZ"))
+        XCTAssertFalse(takes("kk-KZ"))
+        settings.model = .gigaAM
+        XCTAssertFalse(takes("cs-CZ"))
+        XCTAssertTrue(takes("kk-KZ"))
+        XCTAssertTrue(takes("ro-RO"))
+    }
+
+    /// Until GigaAM is on the iPhone, V3 keeps dictating, but never a language it doesn't know.
+    func testAModelFromBeforeStandsInOnlyForLanguagesItKnows() throws {
+        let v3 = SpeechModelStore.folder(of: .v3)
+        for model in MultilingualModel.allCases {
+            try XCTSkipIf(SpeechModelStore.isComplete(SpeechModelStore.availableFolder(of: model)), "a model is here")
+        }
+        try FileManager.default.createDirectory(at: v3, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: v3) }
+        SpeechModelStore.markComplete(v3)
+        XCTAssertEqual(SpeechModelStore.multilingualOnDisk(picked: .gigaAM, language: "ro-RO"), .v3)
+        XCTAssertEqual(SpeechModelStore.multilingualOnDisk(picked: .gigaAM, language: "kk-KZ"), .gigaAM)
+    }
+
+    func testGigaAMsDownloadResumesChecksEachFileAndCompilesItsStages() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // SHA-256 of "head" and "weights", from `shasum -a 256`.
+        let head = GigaAMModel.File(
+            path: "head.bin", bytes: 4, sha256: "9f2e6d33a3717ee826353a404ba4618d1aeeb6879ad7936bce8ed5f46814924d"
+        )
+        let weights = GigaAMModel.File(
+            path: "stage-00.mlpackage/weight.bin", bytes: 7,
+            sha256: "9a129038d9a00aed0cf6a7ea059ca50a813449061ab87848cf1a13eafdf33b2c"
+        )
+        let fetched = FetchedFiles()
+        func download(_ contents: [String: String]) async throws {
+            try await GigaAMModel.download(
+                to: folder, headFiles: [head], stageFiles: [[weights]],
+                fetch: { file, partial, progress in
+                    fetched.add(file.path)
+                    guard let text = contents[file.path] else { throw URLError(.networkConnectionLost) }
+                    try Data(text.utf8).write(to: partial)
+                    progress(Int64(text.utf8.count))
+                },
+                compile: { package in
+                    XCTAssertEqual(try String(contentsOf: package.appendingPathComponent("weight.bin"), encoding: .utf8), "weights")
+                    let built = package.deletingLastPathComponent().appendingPathComponent("built")
+                    try FileManager.default.createDirectory(at: built, withIntermediateDirectories: true)
+                    return built
+                },
+                progress: { fetched.bytes = $0 }
+            )
+        }
+        func isThere(_ name: String) -> Bool {
+            FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path)
+        }
+        do {
+            try await download([head.path: "head"])
+            XCTFail("the connection dropped")
+        } catch is URLError {}
+        XCTAssertTrue(isThere("head.bin"))
+
+        do {
+            try await download([weights.path: "wEights"])
+            XCTFail("damaged")
+        } catch DownloadError.invalidArtifact {}
+        XCTAssertFalse(isThere("stage-00.mlpackage/weight.bin.partial"), "a damaged file starts over")
+        XCTAssertFalse(isThere("stage-00.mlmodelc"))
+
+        try await download([weights.path: "weights"])
+        XCTAssertEqual(fetched.paths, [head.path, weights.path, weights.path, weights.path], "head.bin came once")
+        XCTAssertEqual(fetched.bytes, 11)
+        XCTAssertTrue(isThere("stage-00.mlmodelc"))
+        XCTAssertFalse(isThere("stage-00.mlpackage"), "compiled: the package goes")
     }
 
     @MainActor
@@ -168,4 +257,18 @@ final class OwnSpeechModelsTests: XCTestCase {
         XCTAssertTrue(DictationController.ownTranscriber(multilingual: nil, wanted: "en-GB") is ParakeetTranscriber)
         XCTAssertTrue(DictationController.ownTranscriber(multilingual: "ro-RO", wanted: "ro-RO") is ParakeetUltraTranscriber)
     }
+}
+
+private final class FetchedFiles: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [String] = []
+    private var last: Int64 = 0
+
+    var paths: [String] { lock.withLock { stored } }
+    var bytes: Int64 {
+        get { lock.withLock { last } }
+        set { lock.withLock { last = newValue } }
+    }
+
+    func add(_ path: String) { lock.withLock { stored.append(path) } }
 }

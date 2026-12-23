@@ -2,32 +2,36 @@ import FluidAudio
 import Foundation
 
 extension MultilingualModel {
-    var repo: Repo {
+    /// FluidAudio's names for its models; GigaAM isn't one (`GigaAMModel`).
+    var repo: Repo? {
         switch self {
         case .ultra: .parakeetUltra
         case .v3: .parakeetV3
+        case .gigaAM: nil
         }
     }
 
-    var version: AsrModelVersion {
+    var version: AsrModelVersion? {
         switch self {
         case .ultra: .ultra
         case .v3: .v3
+        case .gigaAM: nil
         }
     }
 
-    /// Published size of the repo's required files, for UI copy and progress before every file is
+    /// Published size of the files Hex downloads, for UI copy and progress before every file is
     /// on disk.
     var expectedBytes: Int64 {
         switch self {
         case .ultra: 632_162_964
         case .v3: 483_257_242
+        case .gigaAM: GigaAMModel.bytes
         }
     }
 
-    /// The model whose FluidAudio folder `directory` is, by name.
+    /// The model whose folder `directory` is, by name.
     init?(directory: URL) {
-        guard let model = Self.allCases.first(where: { $0.repo.folderName == directory.lastPathComponent }) else {
+        guard let model = Self.allCases.first(where: { SpeechModelStore.folder(of: $0).lastPathComponent == directory.lastPathComponent }) else {
             return nil
         }
         self = model
@@ -35,7 +39,8 @@ extension MultilingualModel {
 }
 
 /// The multilingual model on disk: Parakeet Ultra, or Parakeet V3 where that is picked
-/// (`MultilingualParakeetSettings.model`), whose files have the same layout. Parakeet Ultra: Moondream's post-training of NVIDIA Parakeet TDT 0.6B v3 (25 European
+/// (`MultilingualParakeetSettings.model`), whose files have the same layout, or GigaAM, whose
+/// files `GigaAMModel` gets and compiles. Parakeet Ultra: Moondream's post-training of NVIDIA Parakeet TDT 0.6B v3 (25 European
 /// languages, CC BY 4.0), downloaded and loaded through FluidAudio's native `.parakeetUltra` /
 /// `AsrModelVersion.ultra` in Hex's shared App Group (`SpeechModelStore.parakeetUltra`).
 nonisolated enum ParakeetUltraModel {
@@ -68,9 +73,11 @@ nonisolated enum ParakeetUltraModel {
     /// Every required `.mlmodelc` bundle and `parakeet_vocab.json` is load-ready with no
     /// `.partial` staging files remaining.
     static func isDownloaded(in directory: URL = directory) -> Bool {
+        let model = MultilingualModel(directory: directory)
+        if model == .gigaAM { return GigaAMModel.isDownloaded(in: directory) }
         guard !hasPartialFiles(in: directory) else { return false }
-        if let model = MultilingualModel(directory: directory) {
-            return AsrModels.modelsExist(at: directory, version: model.version)
+        if let version = model?.version {
+            return AsrModels.modelsExist(at: directory, version: version)
         }
         return hasCompleteBundleLayout(at: directory)
     }
@@ -108,10 +115,15 @@ nonisolated enum ParakeetUltraModel {
         let initialBytes = bytesOnDisk(in: directory)
         progress(initialBytes)
 
+        guard let repo = model.repo else {
+            try await GigaAMModel.download(to: directory, progress: progress)
+            SpeechModelStore.markComplete(directory)
+            return
+        }
         let parent = directory.deletingLastPathComponent()
         // ParakeetUltraDownload runs its own 20 s suspension-aware stall watch around each try.
         let config = DownloadConfig(minStallBytes: 0, stallWindow: 0)
-        try await ModelHub.download(model.repo, to: parent, config: config) { event in
+        try await ModelHub.download(repo, to: parent, config: config) { event in
             guard case .downloading = event.phase else { return }
             let downloadFraction = min(1, max(0, event.fractionCompleted * 2))
             let estimatedBytes = Int64((downloadFraction * Double(expectedBytes)).rounded())
@@ -121,7 +133,7 @@ nonisolated enum ParakeetUltraModel {
         let vocabulary = directory.appendingPathComponent(ModelNames.ASR.vocabularyFile)
         if !FileManager.default.fileExists(atPath: vocabulary.path) {
             let remoteVocabulary = try ModelRegistry.resolveModel(
-                model.repo.remotePath,
+                repo.remotePath,
                 ModelNames.ASR.vocabularyFile
             )
             let data = try await ModelHub.fetchFile(
@@ -158,7 +170,7 @@ nonisolated enum ParakeetUltraModel {
         }
     }
 
-    /// Removes the multilingual model that isn't picked, once the picked one is on the iPhone.
+    /// Removes the multilingual models that aren't picked, once the picked one is on the iPhone.
     static func removeUnpicked(picked: MultilingualModel) {
         guard isDownloaded(in: SpeechModelStore.folder(of: picked)) else { return }
         for model in MultilingualModel.allCases where model != picked {

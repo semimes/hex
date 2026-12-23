@@ -6,9 +6,9 @@ import Foundation
 /// Settings › Dictation › Speech model in keyboard (on unless turned off): the keyboard's own dictation
 /// transcribed with Parakeet on the Neural Engine, in the keyboard's process, so Hex needn't be
 /// open or warm.
-/// English uses Parakeet V2; a language Settings › Dictation › Model: Multilingual dictates uses Parakeet
-/// Ultra. Both load from the App Group (`SpeechModelStore`), after the keyboard's first frame
-/// and launch work (`warmUp`), and stay loaded while the keyboard's process lives, until a
+/// English uses Parakeet V2; a language Settings › Dictation › Model: Multilingual dictates uses the
+/// multilingual model picked (Parakeet Ultra, V3 or GigaAM). They load from the App Group
+/// (`SpeechModelStore`), after the keyboard's first frame and launch work (`warmUp`), and stay loaded while the keyboard's process lives, until a
 /// memory warning. The first load compiles the model for the Neural Engine (17 s for V2, 12 s
 /// for Ultra on an iPhone 17 Pro on FluidAudio 0.15.5; re-measure on 0.18.x); dictation never
 /// waits for it. Whenever the experiment is off
@@ -28,10 +28,12 @@ final class KeyboardParakeet {
 
         var multilingual: Bool { model != nil }
         var directory: URL { model.map(SpeechModelStore.availableFolder) ?? SpeechModelStore.folder(of: english) }
-        var version: AsrModelVersion {
+        /// FluidAudio's name for it; nil is GigaAM, which Hex runs itself.
+        var version: AsrModelVersion? {
             switch model {
             case .ultra: .ultra
             case .v3: .v3
+            case .gigaAM: nil
             case nil: english == .small ? .tdtCtc110m : .v2
             }
         }
@@ -39,6 +41,7 @@ final class KeyboardParakeet {
             switch model {
             case .ultra: "Parakeet Ultra (keyboard)"
             case .v3: "Parakeet V3 (keyboard)"
+            case .gigaAM: "GigaAM v2 (keyboard)"
             case nil: "\(english.name) (keyboard)"
             }
         }
@@ -46,8 +49,14 @@ final class KeyboardParakeet {
             switch model {
             case .ultra: "parakeet-ultra"
             case .v3: "parakeet-v3"
+            case .gigaAM: "gigaam-v2"
             case nil: english == .small ? "parakeet-110m" : "parakeet-v2"
             }
+        }
+        /// The file whose compute plan says where the encoder runs.
+        var encoderFile: String {
+            guard let version else { return "\(GigaAMRuntime.stageName(0)).mlmodelc" }
+            return version.hasFusedEncoder ? ModelNames.ASR.preprocessorFile : ModelNames.ASR.encoderFile
         }
     }
 
@@ -57,9 +66,43 @@ final class KeyboardParakeet {
         let engine: String
     }
 
+    /// A model in memory. Reads are serialized by `isTranscribing`.
+    private enum Reader {
+        case parakeet(AsrManager)
+        case gigaAM(GigaAMRuntime)
+
+        func read(_ url: URL) async throws -> String {
+            switch self {
+            case .parakeet(let manager):
+                var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+                return try await manager.transcribe(url, decoderState: &state).text
+            case .gigaAM(let runtime):
+                return try await Task.detached(priority: .userInitiated) {
+                    try runtime.transcribe(CohereNanoFrontend.loadAudio16kMono(from: url))
+                }.value
+            }
+        }
+
+        /// GigaAM reads the whole recording again: it has no windows to reuse.
+        func read(_ samples: [Float], reuse: BatchWindowReuseContext) async throws -> String {
+            switch self {
+            case .parakeet(let manager):
+                var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+                return try await manager.transcribe(samples, decoderState: &state, reuse: reuse).text
+            case .gigaAM(let runtime):
+                return try await Task.detached(priority: .userInitiated) { try runtime.transcribe(samples) }.value
+            }
+        }
+
+        /// GigaAM's memory goes with its last reference.
+        func cleanup() async {
+            if case .parakeet(let manager) = self { await manager.cleanup() }
+        }
+    }
+
     private struct Loaded {
-        let version: AsrModelVersion
-        let manager: AsrManager
+        let label: String
+        let reader: Reader
         let seconds: Double
         let cold: Bool
         let at: Date
@@ -129,7 +172,7 @@ final class KeyboardParakeet {
         // why itself (a limit under 131 MB, another language, nothing downloaded).
         guard let choice = Self.choice() else { return }
         let settings = KeyboardParakeetSettings()
-        if let loaded, loaded.version == choice.version {
+        if let loaded, loaded.label == choice.label {
             // Still loaded: say so again if Hex cleared it (the switch turned off and on).
             if settings.keyboardState?.state != .ready {
                 settings.setKeyboardState(.ready, multilingual: choice.multilingual)
@@ -200,11 +243,11 @@ final class KeyboardParakeet {
             }
             let neuralBefore = Self.memory().neural
             do {
-                let manager = try await Self.load(choice)
+                var loading: Reader? = try await Self.load(choice)
                 let after = Self.memory()
                 guard let self, !Task.isCancelled,
                       self.memoryWarnedAt.map({ $0 < started }) ?? true else {
-                    await manager.cleanup()
+                    await loading?.cleanup()
                     return
                 }
                 let onEngine: Bool
@@ -213,9 +256,10 @@ final class KeyboardParakeet {
                 } else if after.neural - neuralBefore >= Self.neuralEngineEvidence {
                     onEngine = true
                 } else if after.neural == 0 {
-                    // Release the 4 loaded models BEFORE inspecting MLComputePlan so the encoder
+                    // Release the loaded models BEFORE inspecting MLComputePlan so the encoder
                     // is never resident twice in the 60 MB keyboard extension.
-                    await manager.cleanup()
+                    await loading?.cleanup()
+                    loading = nil
                     if await Self.plansNeuralEngine(choice), !Task.isCancelled,
                        self.memoryWarnedAt.map({ $0 < started }) ?? true {
                         let reloaded = try await Self.load(choice)
@@ -226,7 +270,7 @@ final class KeyboardParakeet {
                         self.loadTask = nil
                         let seconds = Date().timeIntervalSince(started)
                         let cold = seconds >= Self.compilingLoad
-                        self.loaded = Loaded(version: choice.version, manager: reloaded, seconds: seconds, cold: cold, at: Date())
+                        self.loaded = Loaded(label: choice.label, reader: reloaded, seconds: seconds, cold: cold, at: Date())
                         loadedOK = true
                         settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                         settings.setLoadedOnce(true, multilingual: choice.multilingual)
@@ -238,15 +282,15 @@ final class KeyboardParakeet {
                 }
                 self.loadTask = nil
                 let seconds = Date().timeIntervalSince(started)
-                guard onEngine else {
-                    await manager.cleanup()
+                guard onEngine, let reader = loading else {
+                    await loading?.cleanup()
                     self.setAside.insert(choice.multilingual)
                     settings.setKeyboardState(.unavailable, multilingual: choice.multilingual, reason: .notOnNeuralEngine)
                     KeyboardProbeLog.shared.write("parakeet: \(choice.label) not on the Neural Engine, Apple's speech recognition \(Self.memory())")
                     return
                 }
                 let cold = seconds >= Self.compilingLoad
-                self.loaded = Loaded(version: choice.version, manager: manager, seconds: seconds, cold: cold, at: Date())
+                self.loaded = Loaded(label: choice.label, reader: reader, seconds: seconds, cold: cold, at: Date())
                 loadedOK = true
                 settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                 settings.setLoadedOnce(true, multilingual: choice.multilingual)
@@ -293,7 +337,7 @@ final class KeyboardParakeet {
             KeyboardProbeLog.shared.write("parakeet: dictation engine=apple (\(reason)) audio=\(String(format: "%.1f", audioSeconds)) s \(before)")
             return nil
         }
-        guard let loaded, loaded.version == choice.version else {
+        guard let loaded, loaded.label == choice.label else {
             return fallback(loadTask != nil ? "\(choice.label) still loading" : "\(choice.label) not loaded")
         }
         guard !isTranscribing else { return fallback("another transcription running") }
@@ -324,14 +368,11 @@ final class KeyboardParakeet {
         sampler.start()
         let started = Date()
         do {
-            let manager = loaded.manager
-            let layers = await manager.decoderLayerCount
-            var state = TdtDecoderState.make(decoderLayers: layers)
-            let result = try await manager.transcribe(url, decoderState: &state)
+            let heard = try await loaded.reader.read(url)
             ranOK = true
             let seconds = Date().timeIntervalSince(started)
             let peak = sampler.stop()
-            let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
                 heardNothing = true
                 return fallback("\(choice.label) heard nothing")
@@ -364,7 +405,7 @@ final class KeyboardParakeet {
         guard ParakeetLiveWordsSettings().isEnabled || OwnSpeechModelsSettings().isActive(),
               !KeyboardCohereNano.wantsTakeover(),
               let choice = Self.choice(), let loaded else { return false }
-        return loaded.version == choice.version
+        return loaded.label == choice.label
     }
 
     /// Live words: the recording so far (16 kHz) read with the loaded model, or nil when it
@@ -372,7 +413,7 @@ final class KeyboardParakeet {
     /// memory, or an error). `reuse` is the recording's, so windows already read aren't decoded
     /// again. The dictation's own read (`transcribe`) waits for one still running.
     func preview(_ samples: [Float], reuse: BatchWindowReuseContext) async -> String? {
-        guard let choice = Self.choice(), let loaded, loaded.version == choice.version,
+        guard let choice = Self.choice(), let loaded, loaded.label == choice.label,
               !isTranscribing, !dictationWaiting else { return nil }
         let seconds = Double(samples.count) / ParakeetLiveWords.sampleRate
         let memory = Self.memory()
@@ -380,16 +421,12 @@ final class KeyboardParakeet {
             footprint: memory.footprint, available: memory.available, audioSeconds: seconds
         ) else { return nil }
         isTranscribing = true
-        let manager = loaded.manager
+        let reader = loaded.reader
         let read = Task { [weak self] () -> String? in
             // Cleared before the read's value is seen, so `transcribe` waiting on it finds no read running.
             defer { self?.endPreview() }
-            let layers = await manager.decoderLayerCount
-            var state = TdtDecoderState.make(decoderLayers: layers)
-            guard let result = try? await manager.transcribe(samples, decoderState: &state, reuse: reuse) else {
-                return nil
-            }
-            return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let text = try? await reader.read(samples, reuse: reuse) else { return nil }
+            return text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         previewInFlight = read
         return await read.value
@@ -441,7 +478,7 @@ final class KeyboardParakeet {
     private func release(reason: String) {
         guard let current = loaded else { return }
         loaded = nil
-        Task { await current.manager.cleanup() }
+        Task { await current.reader.cleanup() }
         if KeyboardParakeetSettings().isEnabled {
             KeyboardParakeetSettings().setKeyboardState(nil)
         }
@@ -477,9 +514,12 @@ final class KeyboardParakeet {
     /// The four models as the app loads Parakeet (the preprocessor on the CPU, the rest on the
     /// CPU and Neural Engine, never the GPU, which a keyboard may only use in the background
     /// role), off the main thread; one chunk at a time.
-    nonisolated private static func load(_ choice: Choice) async throws -> AsrManager {
+    nonisolated private static func load(_ choice: Choice) async throws -> Reader {
         try Task.checkCancellation()
-        let models = try loadModels(choice)
+        guard let version = choice.version else {
+            return .gigaAM(try GigaAMRuntime(directory: choice.directory))
+        }
+        let models = try loadModels(choice, version: version)
         try Task.checkCancellation()
         // Recordings longer than one 15 s encoder window map the 16 kHz mono PCM16 WAV in place
         // (`PcmWavLayout`) rather than materializing a whole-recording [Float] buffer.
@@ -490,15 +530,14 @@ final class KeyboardParakeet {
             )
         )
         try await manager.loadModels(models)
-        return manager
+        return .parakeet(manager)
     }
 
     /// Mirrors `AsrModels.loadLocal(from:version:)` with the choice's `AsrModelVersion`,
     /// checking `Task.checkCancellation()` before each `.mlmodelc` bundle so a memory warning
     /// during encoder compilation stops before loading the decoder and joint.
-    nonisolated private static func loadModels(_ choice: Choice) throws -> AsrModels {
+    nonisolated private static func loadModels(_ choice: Choice, version: AsrModelVersion) throws -> AsrModels {
         let directory = choice.directory
-        let version = choice.version
         func model(_ name: String, _ units: MLComputeUnits) throws -> MLModel {
             try Task.checkCancellation()
             let configuration = AsrModels.defaultConfiguration()
@@ -542,10 +581,9 @@ final class KeyboardParakeet {
     nonisolated private static func plansNeuralEngine(_ choice: Choice) async -> Bool {
         let configuration = AsrModels.defaultConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
+        if choice.version == nil { configuration.functionName = GigaAMRuntime.Window.main.rawValue }
         guard let plan = try? await MLComputePlan.load(
-            contentsOf: choice.directory.appendingPathComponent(
-                choice.version.hasFusedEncoder ? ModelNames.ASR.preprocessorFile : ModelNames.ASR.encoderFile
-            ),
+            contentsOf: choice.directory.appendingPathComponent(choice.encoderFile),
             configuration: configuration
         ), case .program(let program) = plan.modelStructure else { return false }
         var neural = 0.0

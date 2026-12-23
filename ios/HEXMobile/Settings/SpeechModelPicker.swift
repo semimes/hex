@@ -7,6 +7,7 @@ import SwiftUI
 enum SpeechModelOption: String, CaseIterable {
     case parakeetUltra
     case parakeetV3
+    case gigaAM
     case parakeetV2
     case parakeet110M
     case cohereNano
@@ -15,13 +16,18 @@ enum SpeechModelOption: String, CaseIterable {
         if CohereNanoSettings().isEnabled { return .cohereNano }
         let multilingual = MultilingualParakeetSettings()
         guard multilingual.isEnabled else { return EnglishModel.picked() == .small ? .parakeet110M : .parakeetV2 }
-        return multilingual.model == .ultra ? .parakeetUltra : .parakeetV3
+        return switch multilingual.model {
+        case .ultra: .parakeetUltra
+        case .v3: .parakeetV3
+        case .gigaAM: .gigaAM
+        }
     }
 
-    var multilingualModel: MultilingualModel? {
+    nonisolated var multilingualModel: MultilingualModel? {
         switch self {
         case .parakeetUltra: .ultra
         case .parakeetV3: .v3
+        case .gigaAM: .gigaAM
         case .parakeetV2, .parakeet110M, .cohereNano: nil
         }
     }
@@ -30,8 +36,13 @@ enum SpeechModelOption: String, CaseIterable {
         switch self {
         case .parakeetV2: .v2
         case .parakeet110M: .small
-        case .parakeetUltra, .parakeetV3, .cohereNano: nil
+        case .parakeetUltra, .parakeetV3, .gigaAM, .cohereNano: nil
         }
+    }
+
+    /// The languages it knows (ISO 639-1), measured or not.
+    nonisolated var languages: Set<String> {
+        multilingualModel?.languages ?? Set(benchmark.errors.keys)
     }
 
     /// The models' own names, the same in every language.
@@ -39,6 +50,7 @@ enum SpeechModelOption: String, CaseIterable {
         switch self {
         case .parakeetUltra: "Parakeet Ultra"
         case .parakeetV3: "Parakeet V3"
+        case .gigaAM: "GigaAM v2"
         case .parakeetV2, .parakeet110M: englishModel?.name ?? ""
         case .cohereNano: "Cohere Nano"
         }
@@ -47,7 +59,7 @@ enum SpeechModelOption: String, CaseIterable {
     @MainActor
     var bytes: Int64 {
         switch self {
-        case .parakeetUltra, .parakeetV3: multilingualModel?.expectedBytes ?? 0
+        case .parakeetUltra, .parakeetV3, .gigaAM: multilingualModel?.expectedBytes ?? 0
         case .parakeetV2, .parakeet110M: englishModel?.bytes ?? 0
         case .cohereNano: CohereNanoModelStore.release.bytes
         }
@@ -228,6 +240,10 @@ struct SpeechModelPicker: View {
         (error / 100).formatted(.percent.precision(.fractionLength(1)))
     }
 
+    private static func errors(_ error: Double?) -> String {
+        error.map(percent) ?? String(localized: "Not measured")
+    }
+
     private func row(_ option: SpeechModelOption, languages: [String]) -> some View {
         let isSelected = option == selected
         let runs = option.runs()
@@ -255,7 +271,8 @@ struct SpeechModelPicker: View {
                         ForEach(languages, id: \.self) { code in
                             stat(
                                 String(localized: "\(Self.name(code)) errors"),
-                                benchmark.errors[code].map(Self.percent) ?? String(localized: "Not supported"),
+                                option.languages.contains(code)
+                                    ? Self.errors(benchmark.errors[code]) : String(localized: "Not supported"),
                                 isMissing: benchmark.errors[code] == nil
                             )
                         }
@@ -328,14 +345,17 @@ struct SpeechModelPicker: View {
 
     /// Every language it knows, the fewest errors first, and Remove.
     private func details(_ option: SpeechModelOption) -> some View {
-        let errors = option.benchmark.errors.sorted { ($0.value, $0.key) < ($1.value, $1.key) }
+        let errors = option.benchmark.errors
+        let languages = option.languages.sorted { (errors[$0] ?? .infinity, $0) < (errors[$1] ?? .infinity, $1) }
         return VStack(alignment: .leading, spacing: 10) {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 130), spacing: 16, alignment: .leading)], alignment: .leading, spacing: 5
             ) {
-                ForEach(errors, id: \.key) { code, error in
-                    stat(Self.name(code), Self.percent(error))
-                        .accessibilityElement(children: .combine)
+                ForEach(languages, id: \.self) { code in
+                    stat(Self.name(code), errors[code].map(Self.percent) ?? "–", isMissing: errors[code] == nil)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.name(code))
+                        .accessibilityValue(Self.errors(errors[code]))
                 }
             }
             if option.canRemove {

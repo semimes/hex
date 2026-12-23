@@ -182,7 +182,7 @@ extension DictationController {
     ) -> any LocalTranscribing {
         if let multilingual {
             // While the picked one downloads, a model of Hex's from before that knows the language.
-            let onDisk = SpeechModelStore.multilingualOnDisk()
+            let onDisk = SpeechModelStore.multilingualOnDisk(language: multilingual)
             if !ParakeetUltraModel.isDownloaded(in: SpeechModelStore.folder(of: onDisk)),
                SpeechLanguagePicker.isEnglish(multilingual), ParakeetTranscriber.hasCachedModel {
                 return ParakeetTranscriber()
@@ -195,7 +195,7 @@ extension DictationController {
         return ParakeetTranscriber()
     }
 
-    /// Settings › Dictation › Speech model: Parakeet V3 in Ultra's place, or back. The one Hex
+    /// Settings › Dictation › Speech model: another multilingual model in Ultra's place, or back. The one Hex
     /// has keeps dictating until the new one is on the iPhone and loaded.
     func pickMultilingualModel(_ model: MultilingualModel) async {
         let settings = MultilingualParakeetSettings()

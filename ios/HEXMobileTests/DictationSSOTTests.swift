@@ -570,7 +570,7 @@ final class DictationSSOTTests: XCTestCase {
             "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it",
             "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
         ]
-        XCTAssertEqual(MultilingualParakeetSettings.languages, european)
+        XCTAssertEqual(MultilingualModel.ultra.languages, european)
     }
 
     /// Settings › Dictation's speech model line once the keyboard couldn't use the model: it used
