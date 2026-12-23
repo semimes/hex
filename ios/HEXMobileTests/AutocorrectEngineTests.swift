@@ -2268,6 +2268,33 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(try correction("shes"), "she's")
     }
 
+    /// Rares: "it capitalizes some words in Romanian randomly." A dictionary that knows a word
+    /// only capitalised ("Pe", "She") gave it that capital, though the other language writes it
+    /// lowercase; a name either language's lists name keeps its capital.
+    func testAWordOfTheOtherLanguageTakesNoNamesCapital() throws {
+        let available = ["en_US", "ro_RO"]
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        for (primary, secondary, capitalised, otherValid, cases) in [
+            (KeyboardLanguage.english, KeyboardLanguage.romanian, ["Pe", "Sus", "Paris", "Radu"], ["pe", "sus"],
+             [("pe", nil), ("sus", nil), ("paris", "Paris"), ("radu", "Radu")]),
+            (.romanian, .english, ["She", "Times"], ["she", "times"], [("she", nil), ("times", nil), ("cluj", "Cluj")]),
+        ] as [(KeyboardLanguage, KeyboardLanguage, Set<String>, Set<String>, [(String, String?)])] {
+            let autocorrect = stubbed { $0.capitalised = capitalised }
+            let other = StubChecker()
+            other.valid = otherValid
+            autocorrect.setLanguage(primary, available: available)
+            autocorrect.setPartner(secondary, available: available, checker: other)
+            let partner = try XCTUnwrap(autocorrect.workingPartner)
+            autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(primary.rawValue)))
+            partner.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled(secondary.rawValue)))
+            autocorrect.decoderKeys = keys
+            for (typed, expected) in cases {
+                autocorrect.decoderTaps = try typed.map { try XCTUnwrap(keys.centres[$0]) }
+                XCTAssertEqual(fix(autocorrect, "am zis ca \(typed)"), expected, "\(primary) \(typed)")
+            }
+        }
+    }
+
     func testBilingualTapCorrectionResetsSentenceLeanInEitherDirection() throws {
         let available = ["en_US", "ro_RO"]
         let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
