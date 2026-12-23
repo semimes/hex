@@ -82,6 +82,47 @@ final class KeyboardPanelsTests: XCTestCase {
         XCTAssertTrue(unknown.contains("slider"), unknown)
     }
 
+    /// A turned iPhone cut off the Calculator's bottom row, and a panel taller than the keyboard
+    /// couldn't scroll from a drag on its buttons; iOS 26's edge blur hid the pills upright.
+    func testPanelsFitATurnedIPhoneAndTallerOnesScrollFromTheirButtons() throws {
+        let keyboard = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        keyboard.orientationOverride = .landscape
+        keyboard.frame = CGRect(x: 0, y: 0, width: 874, height: 400)
+        keyboard.layoutIfNeeded()
+        keyboard.frame.size.height = keyboard.preferredHeight
+        keyboard.layoutIfNeeded()
+
+        let panel = KeyboardPanelView()
+        panel.metrics = keyboard.engine.layout.metrics
+        panel.horizontalInset = keyboard.engine.layout.horizontalInset
+        panel.frame = keyboard.bounds
+        let calculator = KeyboardPanelRuntime(source: KeyboardPanel.calculator, savedState: nil)
+        panel.show(try XCTUnwrap(shown(calculator.evaluate(action: nil, context: [:]))).node)
+        panel.layoutIfNeeded()
+        XCTAssertFalse(panel.overflows, "all six of the Calculator's rows fit \(keyboard.bounds.size)")
+
+        let tall = KeyboardPanelNode.grid(columns: 2, (0..<40).map {
+            .button(label: "\($0)", action: nil, insert: "\($0)", style: .key, flex: 1)
+        })
+        panel.show(tall)
+        panel.layoutIfNeeded()
+        XCTAssertTrue(panel.overflows)
+        let scrollViews = panel.subviews.compactMap { $0 as? UIScrollView }
+        XCTAssertEqual(scrollViews.count, 2, "the pills and the body")
+        let body = try XCTUnwrap(scrollViews.max { $0.bounds.height < $1.bounds.height })
+        let button = try XCTUnwrap(body.subviews.first { $0 is UIControl })
+        XCTAssertTrue(body.touchesShouldCancel(in: button), "a drag from a button scrolls")
+        body.layoutIfNeeded()
+        XCTAssertGreaterThan(body.contentSize.height + body.adjustedContentInset.bottom, body.bounds.height)
+        if #available(iOS 26.0, *) {
+            for scrollView in scrollViews {
+                for edge in [scrollView.topEdgeEffect, scrollView.bottomEdgeEffect, scrollView.leftEdgeEffect, scrollView.rightEdgeEffect] {
+                    XCTAssertTrue(edge.isHidden, "\(scrollView.frame)")
+                }
+            }
+        }
+    }
+
     func testNodeLimitsStopRunawayViews() {
         let many = (0...KeyboardPanelNode.nodeLimit).map { _ in "x" as Any }
         XCTAssertThrowsError(try KeyboardPanelNode.parse(many))
