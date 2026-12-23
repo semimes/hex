@@ -523,6 +523,7 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("swipeTyping", .bool(kbSettings.swipeTyping)),
                 TypingLogField("emoji", .bool(kbSettings.emojiKey)),
                 TypingLogField("emojiSuggestions", .bool(kbSettings.emojiSuggestions)),
+                TypingLogField("clipboardSearchGroups", .bool(ClipboardHistorySettings().searchAndGroups)),
                 TypingLogField("key_popups", .bool(kbSettings.keyPopups)),
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),

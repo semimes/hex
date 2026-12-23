@@ -434,6 +434,11 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
+    /// `settings-experiments-clipboard`: Labs scrolled to Clipboard history.
+    static var opensAtClipboardHistory: Bool {
+        scene == "settings-experiments-clipboard"
+    }
+
     static var scrollsToEnd: Bool {
         scene?.hasSuffix("-end") == true
     }
@@ -524,6 +529,13 @@ enum SettingsSnapshotFixture {
         keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
+        // `settings-experiments-clipboard`: Labs opened at Clipboard history, with Search and
+        // groups on and two groups.
+        let clipboard = ClipboardHistorySettings()
+        let clipboardScene = opensAtClipboardHistory
+        clipboard.isEnabled = clipboardScene
+        clipboard.searchAndGroups = clipboardScene
+        clipboard.groups = clipboardScene ? ["Work", "Addresses"] : []
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
         if scene == "settings-review-prompt" {

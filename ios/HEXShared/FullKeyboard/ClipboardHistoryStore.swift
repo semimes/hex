@@ -9,7 +9,12 @@ struct ClipboardHistorySettings {
         static let lastSeenChangeCount = "keyboard.clipboardHistory.lastSeenChangeCount"
         static let pasteAccessNeedsAllow = "keyboard.clipboardHistory.pasteAccessNeedsAllow"
         static let confirmedSilentPaste = "keyboard.clipboardHistory.confirmedSilentPaste"
+        static let searchAndGroups = "experiments.clipboardSearchGroups"
+        static let groups = "keyboard.clipboardHistory.groups"
     }
+
+    static let groupLimit = 8
+    static let groupNameLimit = 24
 
     private let defaults: UserDefaults?
 
@@ -60,6 +65,37 @@ struct ClipboardHistorySettings {
     var hasConfirmedSilentPaste: Bool {
         get { defaults?.bool(forKey: Key.confirmedSilentPaste) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.confirmedSilentPaste) }
+    }
+
+    /// Settings › Labs › Clipboard search and groups (off by default, and only with Clipboard
+    /// history on): search in the clipboard panel, and named groups of clips.
+    var searchAndGroups: Bool {
+        get { defaults?.bool(forKey: Key.searchAndGroups) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.searchAndGroups) }
+    }
+
+    /// The groups' names, in the order their pills show.
+    var groups: [String] {
+        get { defaults?.stringArray(forKey: Key.groups) ?? [] }
+        nonmutating set { defaults?.set(newValue, forKey: Key.groups) }
+    }
+
+    /// Adds a group, trimmed and cut to `groupNameLimit`; false for an empty name, one already
+    /// there (in any case), or past `groupLimit`.
+    @discardableResult
+    func addGroup(_ name: String) -> Bool {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.groupNameLimit))
+        let current = groups
+        guard !trimmed.isEmpty, current.count < Self.groupLimit,
+              !current.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) else { return false }
+        groups = current + [trimmed]
+        return true
+    }
+
+    /// Removes a group; its clips leave it and stay pinned.
+    func removeGroup(_ name: String, store: ClipboardHistoryStore? = nil) {
+        groups = groups.filter { $0 != name }
+        store?.clearGroup(name)
     }
 
     /// Toggles the Lab. Turning it OFF immediately clears tracking state and deletes all stored
@@ -251,6 +287,7 @@ final class ClipboardHistoryStore {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
         guard entries[index].pinned != pinned else { return }
         entries[index].pinned = pinned
+        if !pinned { entries[index].group = nil }
         entries = Self.normalize(entries, retention: settings.retention, now: now)
         persist()
     }
@@ -259,8 +296,42 @@ final class ClipboardHistoryStore {
         ensureLoaded(now: now)
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
         entries[index].pinned.toggle()
+        if !entries[index].pinned { entries[index].group = nil }
         entries = Self.normalize(entries, retention: settings.retention, now: now)
         persist()
+    }
+
+    /// Puts a clip in `group`, pinning it, or takes it out (nil), leaving it pinned.
+    func setGroup(_ group: String?, id: UUID, now: Date = Date()) {
+        ensureLoaded(now: now)
+        guard let index = entries.firstIndex(where: { $0.id == id }), entries[index].group != group else { return }
+        entries[index].group = group
+        if group != nil { entries[index].pinned = true }
+        entries = Self.normalize(entries, retention: settings.retention, now: now)
+        persist()
+    }
+
+    /// A removed group's clips leave it and stay pinned.
+    func clearGroup(_ group: String, now: Date = Date()) {
+        ensureLoaded(now: now)
+        var changed = false
+        for index in entries.indices where entries[index].group == group {
+            entries[index].group = nil
+            changed = true
+        }
+        if changed { persist() }
+    }
+
+    /// Clips and dictations whose text holds every word of `query`, ignoring case and accents:
+    /// pinned first, then newest, as the panel lists them. Empty for an empty query.
+    func search(_ query: String, limit: Int = 30, now: Date = Date()) -> [ClipboardEntry] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty else { return [] }
+        let active = Self.normalize(entries, retention: settings.retention, now: now)
+        let matches = active.filter { entry in
+            words.allSatisfy { entry.text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+        return Array(matches.prefix(limit))
     }
 
     func delete(id: UUID, now: Date = Date()) {
@@ -359,6 +430,13 @@ final class ClipboardHistoryStore {
         case .dictations:
             return active.filter { $0.kind == .dictation }
         }
+    }
+
+    /// A group's clips, newest first, under the group's name.
+    func sections(inGroup group: String, now: Date = Date()) -> [ClipboardSection] {
+        let items = Self.normalize(entries, retention: settings.retention, now: now).filter { $0.group == group }
+        guard !items.isEmpty else { return [] }
+        return [ClipboardSection(bucket: .pinned, entries: items.sorted(by: Self.newestFirst), title: group)]
     }
 
     func sections(
