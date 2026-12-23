@@ -463,7 +463,8 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         let layout = CustomKeyboardLayout.duplicate(.english, letters: .dvorak)
         CustomLayoutStore(defaults: defaults).save(layout)
         settings.setCustomLayout(layout)
-        keyboard.keyboardTheme = .navy
+        // A preset theme as saved, which reads the same before and after themes you make (#35).
+        defaults.set("navy", forKey: "settings.keyboardTheme")
         let mine = profiles.capture(name: "Mine")
         settings.setLetterLayout(.qwerty, for: .english)
         keyboard.keyboardTheme = .automatic
