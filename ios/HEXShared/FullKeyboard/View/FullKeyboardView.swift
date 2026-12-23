@@ -143,6 +143,7 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Macros (`FullKeyboardView+Macros.swift`) and the script it waits on.
     var macroPanel: MacroPanelView? { didSet { syncCompactStrip() } }
     var runningMacro: UUID?
+    var panelSession: KeyboardPanelSession? { didSet { syncCompactStrip() } }
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -671,6 +672,7 @@ final class FullKeyboardView: UIView {
         closeEmojiPanel()
         closeClipboardPanel()
         closeMacroPanel()
+        closePanels()
         startUndo()
         closeTools(animated: false)
         refreshLanguageSignals()
@@ -709,6 +711,7 @@ final class FullKeyboardView: UIView {
         closeEmojiPanel()
         closeClipboardPanel()
         closeMacroPanel()
+        closePanels()
         clipboardReader.stopObserving()
         dismissStyleMenu()
         undoStack = KeyboardUndoStack()
@@ -724,6 +727,8 @@ final class FullKeyboardView: UIView {
     /// Frees non-essential UI and Metal drawables when the extension approaches its memory ceiling.
     func handleMemoryWarning() {
         KeyboardKeyPlaneView.purgeCaches()
+        // A panel's JavaScript context is the largest thing that can go.
+        closePanels()
         dismissStyleMenu()
         if !engine.isTrackpadActive {
             trackpadHaptics.tearDown()
@@ -828,6 +833,7 @@ final class FullKeyboardView: UIView {
         layoutClipboard()
         layoutClipboardSearch(lift: lift)
         layoutMacros()
+        layoutPanels()
 
         if let panel = recordingPanel {
             panel.frame = recordingPanelFrame
@@ -874,6 +880,7 @@ final class FullKeyboardView: UIView {
         clipboardPanel?.palette = next
         clipboardResults?.palette = next
         macroPanel?.palette = next
+        panelSession?.view.palette = next
     }
 
     func refreshReturnKey() {

@@ -486,6 +486,13 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 view.keyboardDidAppear()
                 view.debugToggleTools()
                 view.debugUse(.macros)
+            case "panels", "panels-symbols":
+                // Settings › Labs › Panels (with `--experiment-bar-tools --experiment-panels`):
+                // the rail's Panels tool opens the starter Calculator, or Symbols.
+                KeyboardPanelStore().lastPanel = KeyboardPanel.starters[state == "panels" ? 0 : 1].id
+                view.keyboardDidAppear()
+                view.debugToggleTools()
+                view.debugUse(.panels)
             case "sidekick", "sidekick-closed", "sidekick-beside":
                 // Settings › Labs › Sidekick (with `--experiment-bar-tools --experiment-macros
                 // --experiment-sidekick`): the column with the tools, a few clips and the macros.

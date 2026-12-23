@@ -446,6 +446,11 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-experiments-on-rules") == true
     }
 
+    /// `settings-experiments-on-panels[-edit]`: Labs scrolled to Panels, on, with the starters.
+    static var opensAtPanels: Bool {
+        scene?.hasPrefix("settings-experiments-on-panels") == true
+    }
+
     /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
     static var opensAtClipboardHistory: Bool {
         scene == "settings-experiments-on-clipboard"
@@ -579,6 +584,8 @@ enum SettingsSnapshotFixture {
             AdaptiveRule(name: "Unfolded", width: .wide, swipeTyping: false, numberRow: true, sidekickPlacement: "side-by-side"),
             AdaptiveRule(name: "Romanian", language: "ro", autocorrect: false),
         ] : []
+        KeyboardPanelStore().isEnabled = opensAtPanels
+        if opensAtPanels { KeyboardPanelStore().lastPanel = nil }
         let stats = TypingStatsSettings()
         stats.isEnabled = opensAtTypingStats
         // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.

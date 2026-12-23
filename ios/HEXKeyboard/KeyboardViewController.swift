@@ -530,6 +530,7 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("typingStats", .bool(TypingStatsSettings().isEnabled)),
                 TypingLogField("sidekick", .bool(SidekickSettings().isActive)),
                 TypingLogField("adaptiveRules", .bool(AdaptiveRuleStore().isEnabled)),
+                TypingLogField("panels", .bool(KeyboardPanelStore().isActive)),
                 TypingLogField("key_popups", .bool(kbSettings.keyPopups)),
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),

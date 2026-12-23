@@ -4,12 +4,12 @@ import UIKit
 /// One tool in the bar's rail (Settings › Labs › Tools in the bar), in the order it shows from
 /// the arrow outward.
 enum StripTool: String, CaseIterable {
-    case clipboard, style, translate, undo, macros, sidekick, hideKeyboard, settings
+    case clipboard, style, translate, undo, macros, panels, sidekick, hideKeyboard, settings
 
     /// The rail's tools: Macros only with Settings › Labs › Macros on, where snippets were to go,
-    /// and Sidekick only with Settings › Labs › Sidekick on.
-    static func rail(macros: Bool, sidekick: Bool = false) -> [StripTool] {
-        allCases.filter { ($0 != .macros || macros) && ($0 != .sidekick || sidekick) }
+    /// Panels only with Settings › Labs › Panels on, and Sidekick only with Settings › Labs › Sidekick on.
+    static func rail(macros: Bool, sidekick: Bool = false, panels: Bool = false) -> [StripTool] {
+        allCases.filter { ($0 != .macros || macros) && ($0 != .sidekick || sidekick) && ($0 != .panels || panels) }
     }
 
     var symbol: String {
@@ -19,6 +19,7 @@ enum StripTool: String, CaseIterable {
         case .translate: "character.bubble"
         case .undo: "arrow.uturn.backward"
         case .macros: "text.badge.plus"
+        case .panels: "square.grid.3x2"
         case .sidekick: "sidebar.right"
         case .hideKeyboard: "keyboard.chevron.compact.down"
         case .settings: "gearshape"
