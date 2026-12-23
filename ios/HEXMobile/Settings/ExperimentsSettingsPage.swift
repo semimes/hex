@@ -648,18 +648,7 @@ struct ExperimentsSettingsPage: View {
 
             if keyboardThemesOn {
                 SettingsDivider()
-                KeyboardThemeRow(
-                    theme: Binding(
-                        get: {
-                            _ = revision
-                            return FullKeyboardSettings().keyboardTheme
-                        },
-                        set: { value in
-                            FullKeyboardSettings().keyboardTheme = value
-                            revision += 1
-                        }
-                    )
-                )
+                KeyboardThemeRow(revision: $revision)
             }
 
             // Only relevant on foldable hardware (iPhone Duo): hide on slab iPhones.
@@ -842,35 +831,6 @@ struct ExperimentsSettingsPage: View {
     private func refreshAdaptiveTouchStatus() {
         adaptiveTouchStatus = SettingsSnapshotFixture.adaptiveTouchStatus
             ?? AdaptiveTouchStatus.current(fullAccessConfirmed: KeyboardBridge().fullAccessSeenAt != nil)
-    }
-}
-
-/// Experiments › Key colors: the colour the full keyboard's keys take while it's on.
-private struct KeyboardThemeRow: View {
-    @Binding var theme: KeyboardTheme
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SettingsRowLabel(title: String(localized: "Color"))
-            Spacer(minLength: 8)
-            Menu {
-                ForEach(KeyboardTheme.allCases, id: \.self) { option in
-                    Button {
-                        theme = option
-                    } label: {
-                        if theme == option {
-                            Label(option.name, systemImage: "checkmark")
-                        } else {
-                            Text(option.name)
-                        }
-                    }
-                }
-            } label: {
-                SettingsMenuValue(value: theme.name)
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
     }
 }
 

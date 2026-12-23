@@ -309,7 +309,7 @@ extension SettingsSearch {
             lab(String(localized: "Key size"), String(localized: "Presets and sliders for the keys’ height, spacing and roundness, in Settings › Keyboard"), "bigger smaller"),
             lab(String(localized: "Key colors"), nil, "theme colours keyboard appearance"),
             Item(
-                page: .experiments, title: String(localized: "Color"), keywords: "theme colour keys",
+                page: .experiments, title: String(localized: "Theme"), keywords: "color colour keys builder gloss glass custom",
                 under: String(localized: "Key colors"), isShown: { FullKeyboardSettings().keyboardThemesEnabled }
             ),
         ]

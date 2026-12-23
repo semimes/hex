@@ -1,7 +1,7 @@
 import UIKit
 
-/// Settings › Labs › Key colors: the full keyboard's keys in colours of their own.
-/// A theme colours the keys only: every keycap (letters and the special keys alike), their
+/// Settings › Labs › Key colors: the full keyboard's built-in themes (presets). Themes made in
+/// the builder are `KeyboardThemeDocument`s; either colours the keys only: every keycap (letters and the special keys alike), their
 /// pressed and held states, the key pop-ups and accent callout, the return key's action colour
 /// and the labels on them. The background stays iOS's own glass panel in light and dark, the
 /// same as the band iOS draws above a third-party keyboard and the globe row under it, so a
@@ -51,17 +51,17 @@ nonisolated struct KeyboardThemeColors: Equatable, Sendable {
     /// Whether the keys take black labels (White) rather than white ones (every other theme).
     let hasDarkLabels: Bool
 
-    private let keyFillHex: UInt32
+    let keyFillHex: UInt32
     private let keyPressedFillHex: UInt32
     private let keyHeldFillHex: UInt32
     private let functionHeldFillHex: UInt32
     private let spaceHeldFillHex: UInt32
     private let bubbleFillHex: UInt32
     private let accentSelectFillHex: UInt32
-    private let actionFillHex: UInt32
+    let actionFillHex: UInt32
     private let actionPressedFillHex: UInt32
 
-    fileprivate init(
+    init(
         hasDarkLabels: Bool = false,
         keyFill: UInt32,
         keyPressedFill: UInt32,

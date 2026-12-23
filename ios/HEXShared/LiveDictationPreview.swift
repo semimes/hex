@@ -163,7 +163,7 @@ private final class GlobeKeycapView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
-        context.fillKeycap(bounds, fill: palette.keyFill, shadow: palette.keyShadow, radius: cornerRadius)
+        context.fillKeycap(bounds, fill: palette.keyFill, shadow: palette.keyShadow, radius: cornerRadius, material: palette.material)
         let config = UIImage.SymbolConfiguration(pointSize: isLandscape ? 16 : 19, weight: .regular)
         guard let image = UIImage(systemName: "globe", withConfiguration: config)?
             .withTintColor(palette.keyText, renderingMode: .alwaysOriginal) else { return }
