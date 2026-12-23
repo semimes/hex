@@ -186,6 +186,24 @@ final class RetroactiveRepairTests: XCTestCase {
         XCTAssertNil(rig.engine.romanianSpellingSwap, "\(rig.engine.suggestions)")
     }
 
+    /// English keys with Romanian beside them: a word left plain after an English one takes its
+    /// marks once the Romanian words after it say so ("Hi si eu stiu"); English stays English.
+    func testLaterRomanianWordsRespellAnEarlierOne() throws {
+        let rig = try makeRig(checker: WordListChecker(["hi", "eu", "i", "think", "the", "build", "is", "broken", "so", "we", "ship"]))
+        defer { rig.cleanup() }
+        guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
+        rig.engine.autocorrect.setPartner(.romanian, available: ["en_US", "ro_RO"], checker: WordListChecker(["eu", "si", "stiu", "știu", "și"]))
+        XCTAssertNotNil(rig.engine.autocorrect.workingPartner)
+        rig.reset()
+        rig.typeText("Hi si eu ")
+        XCTAssertEqual(Self.plain(rig.target.text), "Hi si eu ", "\"eu\" is English's too (EU), so the next word leaves \"si\"")
+        rig.typeText("stiu ")
+        XCTAssertEqual(Self.plain(rig.target.text), "Hi și eu știu ")
+        rig.reset()
+        rig.typeText("I think the build is broken so we ship ")
+        XCTAssertEqual(Self.plain(rig.target.text), "I think the build is broken so we ship ")
+    }
+
     func testEnglishPartnerRevisesUsingTheFollowingWordAtSpaceAndReturn() throws {
         let rig = try makeRig(language: .romanian, checker: WordListChecker(["cred", "ca", "aici", "cant", "im", "wont", "better"]))
         defer { rig.cleanup() }
