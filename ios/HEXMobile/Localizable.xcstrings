@@ -8687,72 +8687,172 @@
         }
       }
     },
-    "25 European languages, even mixed in one sentence. The most accurate for them." : {
+    "This iPhone has %lld GB of memory" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "25 种欧洲语言，可在一句话中混用。对这些语言最准确。"
+            "value" : "此 iPhone 有 %lld GB 内存"
           }
         }
       }
     },
-    "The same 25 languages in a smaller download, a little less accurate." : {
+    "Models use %@ on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同样的 25 种语言，下载更小，准确度略低。"
+            "value" : "模型在此 iPhone 上占用 %@。"
           }
         }
       }
     },
-    "English only." : {
+    "%@ errors" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅限英语。"
+            "value" : "%@错误率"
           }
         }
       }
     },
-    "14 languages, with Arabic, Chinese, Japanese, Korean and Vietnamese." : {
+    "Not supported" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "14 种语言，包括阿拉伯语、中文、日语、韩语和越南语。"
+            "value" : "不支持"
           }
         }
       }
     },
-    "Only in the Hex app here: the keyboard needs an iPhone with 8 GB for it" : {
+    "%@ s" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此仅限 Hex App 内使用：键盘使用它需要内存为 8 GB 的 iPhone"
+            "value" : "%@ 秒"
           }
         }
       }
     },
-    "Models download on Wi-Fi. The one you had is removed once the new one works." : {
+    "Can't run here: needs %lld GB" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模型通过 Wi-Fi 下载。新模型可用后，会移除原有模型。"
+            "value" : "无法在此运行：需要 %lld GB 内存"
           }
         }
       }
     },
-    "Models download on Wi-Fi. Other languages use Apple's speech recognition." : {
+    "%@ languages" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模型通过 Wi-Fi 下载。其他语言使用 Apple 语音识别。"
+            "value" : "%@ 支持的语言"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "Download paused" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载已暂停"
+          }
+        }
+      }
+    },
+    "This iPhone has the memory for Parakeet 110M only. Pick it below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 iPhone 的内存只够运行 Parakeet 110M。请在下方选择。"
+          }
+        }
+      }
+    },
+    "Errors are words wrong in the FLEURS test. Times are from one laptop, the same for every model, not an iPhone. Published by Handy." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误率为 FLEURS 测试中识别错误的字词比例。用时在同一台笔记本电脑上测得，并非 iPhone。数据由 Handy 发布。"
+          }
+        }
+      }
+    },
+    "Time for 30 s of speech" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理 30 秒语音的用时"
+          }
+        }
+      }
+    },
+    "Should run in Hex and the keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应可在 Hex 和键盘中运行"
+          }
+        }
+      }
+    },
+    "Should run in Hex, not in the keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应可在 Hex 中运行，键盘中不可用"
           }
         }
       }

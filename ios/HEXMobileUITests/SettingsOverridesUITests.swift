@@ -162,9 +162,9 @@ final class SettingsOverridesUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = true, margin: CGFloat = 0) {
         let viewport = app.frame.insetBy(dx: 0, dy: margin)
-        for _ in 0..<20 {
+        for _ in 0..<40 {
             if element.isHittable && viewport.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) { return }
-            if down { app.swipeUp() } else { app.swipeDown() }
+            if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
         }
         XCTFail("Could not reveal \(element)")
     }

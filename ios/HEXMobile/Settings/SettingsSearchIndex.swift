@@ -69,7 +69,7 @@ extension SettingsSearch {
             ),
             Item(
                 page: .dictation, title: String(localized: "Speech model"),
-                keywords: "parakeet ultra v3 v2 cohere nano multilingual download asr engine languages"
+                keywords: "parakeet ultra v3 v2 110m small cohere nano multilingual download asr engine languages benchmark accuracy speed storage remove"
             ),
             Item(
                 page: .dictation, title: String(localized: "Keep mic warm"),

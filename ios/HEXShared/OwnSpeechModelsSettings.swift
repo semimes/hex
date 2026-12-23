@@ -24,7 +24,7 @@ nonisolated struct OwnSpeechModelsSettings {
     }
 
     func isActive(physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Bool {
-        isEnabled && KeyboardParakeetSettings.fits(physicalMemory: physicalMemory)
+        isEnabled && KeyboardParakeetSettings.fits(physicalMemory: physicalMemory, english: .picked(defaults))
     }
 
     /// The longest recording a model of Hex's reads in the keyboard: `cap` where Apple's speech

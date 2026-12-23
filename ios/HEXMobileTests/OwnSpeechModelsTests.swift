@@ -74,6 +74,67 @@ final class OwnSpeechModelsTests: XCTestCase {
         }
     }
 
+    func testTheSmallEnglishModelBringsHexsModelsTo4GB() {
+        XCTAssertEqual(plan(memory: Self.fourGB), .off, "V2 is picked")
+        EnglishModel.pick(.small, defaults)
+        XCTAssertTrue(OwnSpeechModelsSettings(defaults: defaults).isActive(physicalMemory: Self.fourGB))
+        XCTAssertEqual(plan(memory: Self.fourGB).modelChoice?.model, .parakeetV2, "in V2's place")
+        MultilingualParakeetSettings(defaults: defaults).isEnabled = true
+        XCTAssertEqual(plan(memory: Self.fourGB).modelChoice?.model, .parakeetV2, "Ultra still needs 6 GB")
+        XCTAssertFalse(OwnSpeechModelsSettings(defaults: defaults).isActive(physicalMemory: 2_800 << 20))
+        for model in EnglishModel.allCases {
+            // FluidAudio finds a model by its folder's name.
+            XCTAssertEqual(SpeechModelStore.folder(of: model).lastPathComponent, model.repo.folderName)
+        }
+    }
+
+    func testThePickerSaysWhereEachModelRuns() {
+        let enough = KeyboardParakeetBudget.requiredLimit
+        func support(_ option: SpeechModelOption, _ memory: UInt64, limit: Int? = nil) -> SpeechModelOption.Support {
+            option.support(physicalMemory: memory, keyboardLimit: limit)
+        }
+        XCTAssertEqual(support(.parakeetUltra, Self.fourGB), .needs(6))
+        XCTAssertEqual(support(.parakeet110M, Self.fourGB), .everywhere)
+        XCTAssertEqual(support(.parakeet110M, 2_800 << 20), .needs(4))
+        XCTAssertEqual(support(.parakeetUltra, Self.sixGB, limit: enough), .everywhere)
+        XCTAssertEqual(support(.parakeetUltra, Self.sixGB, limit: enough - 1), .appOnly)
+        XCTAssertEqual(support(.cohereNano, Self.sixGB), .appOnly)
+    }
+
+    func testTheMultilingualModelsHaveErrorsForEveryLanguageTheyTake() {
+        for option in [SpeechModelOption.parakeetUltra, .parakeetV3] {
+            XCTAssertEqual(Set(option.benchmark.errors.keys), MultilingualParakeetSettings.languages)
+        }
+    }
+
+    @MainActor
+    func testARowShowsTheErrorsOfThePersonsTwoLanguages() {
+        let settings = LanguageSettings(defaults: defaults)
+        settings.chooseDictationLanguage("ro-RO")
+        XCTAssertEqual(SpeechModelPicker.languages(settings: settings, preferred: ["ro-RO", "en-RO"]), ["ro", "en"])
+        settings.chooseDictationLanguage("en-US")
+        settings.keyboardLanguages = [.english]
+        XCTAssertEqual(SpeechModelPicker.languages(settings: settings, preferred: ["en-US"]), ["en"])
+    }
+
+    @MainActor
+    func testAPausedDownloadWaitsForResumeOnAnyConnection() {
+        let network = SpeechModelDownloadNetwork(defaults: defaults, isUnmetered: true, watchesConnection: false)
+        network.allowMobileData(for: .multilingual)
+        network.setPaused(true)
+        XCTAssertFalse(network.mayDownload(.multilingual))
+        let relaunched = SpeechModelDownloadNetwork(defaults: defaults, isUnmetered: true, watchesConnection: false)
+        XCTAssertFalse(relaunched.mayDownload(.english), "at the next launch too")
+        for plan in [KeyboardParakeetPlan.unmeasured(language: "en-US", v2Downloaded: false), .awaitingV2Download(language: "en-US")] {
+            XCTAssertEqual(
+                KeyboardParakeetDownload.hold(plan: plan, unmetered: false, freeBytes: 0, paused: true),
+                .paused, "Resume shows whatever else would hold it"
+            )
+        }
+        relaunched.setPaused(false)
+        XCTAssertTrue(relaunched.mayDownload(.english))
+    }
+
     func testTheTextSaysWhichOfTwoLanguagesWasSpoken() {
         let settings = MultilingualParakeetSettings(defaults: defaults)
         LanguageSettings(defaults: defaults).keyboardLanguages = [.english, .romanian]

@@ -60,7 +60,7 @@ struct DictationSettingsPage: View {
     @State private var revision = 0
     @State private var translatesDictation = DictationTranslationSettings().isEnabled
     @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
-    private let keyboardParakeetFits = KeyboardParakeetSettings.fits()
+    private var keyboardParakeetFits: Bool { _ = speechModel; return KeyboardParakeetSettings.fits() }
     @State private var speechModel = SpeechModelOption.current
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
@@ -73,7 +73,7 @@ struct DictationSettingsPage: View {
         if SettingsDictationRoute.usesWarmMic {
             return String(localized: "Not used while Keep mic warm is active")
         }
-        if speechModel == .parakeetV2, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
+        if speechModel.englishModel != nil, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
             return String(localized: "Two-language dictation needs Parakeet Ultra or V3 here. Pick one below.")
         }
         return nil
@@ -304,7 +304,7 @@ struct DictationSettingsPage: View {
                         ? OwnSpeechModelsSettings().isActive()
                             ? String(localized: "Dictates right in the keyboard, with Hex closed")
                             : String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
-                        : String(localized: "Needs an iPhone with 6 GB of memory or more"),
+                        : String(localized: "This iPhone has the memory for Parakeet 110M only. Pick it below."),
                     overrideReason: keyboardSpeechOverride,
                     allowsTurningOffWhenOverridden: true,
                     isOn: $keyboardParakeet
@@ -318,6 +318,7 @@ struct DictationSettingsPage: View {
                     withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
                         speechModel = option
                     }
+                    keyboardParakeet = KeyboardParakeetSettings().isEnabled && option.runs()
                 }
 
                 if speechModel.multilingualModel != nil {
@@ -331,8 +332,7 @@ struct DictationSettingsPage: View {
                     .padding(.bottom, 12)
                 }
 
-                // While it's picked, and wherever it's still on the iPhone, so Remove is in reach.
-                if speechModel == .cohereNano || CohereNanoDownload.shared.isInstalled {
+                if speechModel == .cohereNano {
                     CohereNanoStatus(download: CohereNanoDownload.shared) {
                         dictation.cohereNanoChanged()
                         revision += 1

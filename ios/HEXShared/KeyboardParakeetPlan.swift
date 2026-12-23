@@ -83,7 +83,9 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         defaults: UserDefaults? = KeyboardBridge.sharedDefaults,
         preferred: [String] = Locale.preferredLanguages,
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
-        v2Downloaded: Bool = SpeechModelStore.isComplete(SpeechModelStore.parakeetV2),
+        v2Downloaded: Bool = SpeechModelStore.isComplete(
+            SpeechModelStore.folder(of: SpeechModelStore.englishOnDisk())
+        ),
         ultraDownloaded: Bool = SpeechModelStore.isComplete(
             SpeechModelStore.availableFolder(of: SpeechModelStore.multilingualOnDisk())
         )
@@ -99,7 +101,7 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         )
         return resolve(
             isEnabled: parakeet.isEnabled,
-            fitsDevice: KeyboardParakeetSettings.fits(physicalMemory: physicalMemory),
+            fitsDevice: KeyboardParakeetSettings.fits(physicalMemory: physicalMemory, english: .picked(defaults)),
             // Without the multilingual model, two languages take Apple's speech recognition, which
             // Only Hex's speech models rules out: English's model then keeps dictating English.
             twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled

@@ -20,32 +20,33 @@ final class KeyboardParakeet {
     static let shared = KeyboardParakeet()
 
     struct Choice: Equatable {
-        /// Which of the multilingual models; nil is English's V2.
+        /// Which of the multilingual models; nil is English's.
         let model: MultilingualModel?
+        let english: EnglishModel
         /// BCP 47: the language the text goes through Hex's steps in.
         let language: String
 
         var multilingual: Bool { model != nil }
-        var directory: URL { model.map(SpeechModelStore.availableFolder) ?? SpeechModelStore.parakeetV2 }
+        var directory: URL { model.map(SpeechModelStore.availableFolder) ?? SpeechModelStore.folder(of: english) }
         var version: AsrModelVersion {
             switch model {
             case .ultra: .ultra
             case .v3: .v3
-            case nil: .v2
+            case nil: english == .small ? .tdtCtc110m : .v2
             }
         }
         var engineName: String {
             switch model {
             case .ultra: "Parakeet Ultra (keyboard)"
             case .v3: "Parakeet V3 (keyboard)"
-            case nil: "Parakeet V2 (keyboard)"
+            case nil: "\(english.name) (keyboard)"
             }
         }
         var label: String {
             switch model {
             case .ultra: "parakeet-ultra"
             case .v3: "parakeet-v3"
-            case nil: "parakeet-v2"
+            case nil: english == .small ? "parakeet-110m" : "parakeet-v2"
             }
         }
     }
@@ -57,7 +58,7 @@ final class KeyboardParakeet {
     }
 
     private struct Loaded {
-        let model: MultilingualModel?
+        let version: AsrModelVersion
         let manager: AsrManager
         let seconds: Double
         let cold: Bool
@@ -102,6 +103,7 @@ final class KeyboardParakeet {
         guard let picked = KeyboardParakeetPlan.current().modelChoice else { return nil }
         return Choice(
             model: picked.model.isMultilingual ? SpeechModelStore.multilingualOnDisk() : nil,
+            english: SpeechModelStore.englishOnDisk(),
             language: picked.language
         )
     }
@@ -127,7 +129,7 @@ final class KeyboardParakeet {
         // why itself (a limit under 131 MB, another language, nothing downloaded).
         guard let choice = Self.choice() else { return }
         let settings = KeyboardParakeetSettings()
-        if let loaded, loaded.model == choice.model {
+        if let loaded, loaded.version == choice.version {
             // Still loaded: say so again if Hex cleared it (the switch turned off and on).
             if settings.keyboardState?.state != .ready {
                 settings.setKeyboardState(.ready, multilingual: choice.multilingual)
@@ -224,7 +226,7 @@ final class KeyboardParakeet {
                         self.loadTask = nil
                         let seconds = Date().timeIntervalSince(started)
                         let cold = seconds >= Self.compilingLoad
-                        self.loaded = Loaded(model: choice.model, manager: reloaded, seconds: seconds, cold: cold, at: Date())
+                        self.loaded = Loaded(version: choice.version, manager: reloaded, seconds: seconds, cold: cold, at: Date())
                         loadedOK = true
                         settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                         settings.setLoadedOnce(true, multilingual: choice.multilingual)
@@ -244,7 +246,7 @@ final class KeyboardParakeet {
                     return
                 }
                 let cold = seconds >= Self.compilingLoad
-                self.loaded = Loaded(model: choice.model, manager: manager, seconds: seconds, cold: cold, at: Date())
+                self.loaded = Loaded(version: choice.version, manager: manager, seconds: seconds, cold: cold, at: Date())
                 loadedOK = true
                 settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                 settings.setLoadedOnce(true, multilingual: choice.multilingual)
@@ -291,7 +293,7 @@ final class KeyboardParakeet {
             KeyboardProbeLog.shared.write("parakeet: dictation engine=apple (\(reason)) audio=\(String(format: "%.1f", audioSeconds)) s \(before)")
             return nil
         }
-        guard let loaded, loaded.model == choice.model else {
+        guard let loaded, loaded.version == choice.version else {
             return fallback(loadTask != nil ? "\(choice.label) still loading" : "\(choice.label) not loaded")
         }
         guard !isTranscribing else { return fallback("another transcription running") }
@@ -362,7 +364,7 @@ final class KeyboardParakeet {
         guard ParakeetLiveWordsSettings().isEnabled || OwnSpeechModelsSettings().isActive(),
               !KeyboardCohereNano.wantsTakeover(),
               let choice = Self.choice(), let loaded else { return false }
-        return loaded.model == choice.model
+        return loaded.version == choice.version
     }
 
     /// Live words: the recording so far (16 kHz) read with the loaded model, or nil when it
@@ -370,7 +372,7 @@ final class KeyboardParakeet {
     /// memory, or an error). `reuse` is the recording's, so windows already read aren't decoded
     /// again. The dictation's own read (`transcribe`) waits for one still running.
     func preview(_ samples: [Float], reuse: BatchWindowReuseContext) async -> String? {
-        guard let choice = Self.choice(), let loaded, loaded.model == choice.model,
+        guard let choice = Self.choice(), let loaded, loaded.version == choice.version,
               !isTranscribing, !dictationWaiting else { return nil }
         let seconds = Double(samples.count) / ParakeetLiveWords.sampleRate
         let memory = Self.memory()
@@ -503,8 +505,10 @@ final class KeyboardParakeet {
             configuration.computeUnits = units
             return try MLModel(contentsOf: directory.appendingPathComponent(name), configuration: configuration)
         }
-        let preprocessor = try model(ModelNames.ASR.preprocessorFile, .cpuOnly)
-        let encoder = try model(ModelNames.ASR.encoderFile, .cpuAndNeuralEngine)
+        // The small model's preprocessor holds its encoder too.
+        let fused = version.hasFusedEncoder
+        let preprocessor = try model(ModelNames.ASR.preprocessorFile, fused ? .cpuAndNeuralEngine : .cpuOnly)
+        let encoder = fused ? nil : try model(ModelNames.ASR.encoderFile, .cpuAndNeuralEngine)
         let decoder = try model(ModelNames.ASR.decoderFile, .cpuAndNeuralEngine)
         let joint = try model(choice.multilingual ? ModelNames.ASR.jointV3File : ModelNames.ASR.jointFile, .cpuAndNeuralEngine)
         let data = try Data(contentsOf: directory.appendingPathComponent(ModelNames.ASR.vocabularyFile))
@@ -539,7 +543,9 @@ final class KeyboardParakeet {
         let configuration = AsrModels.defaultConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
         guard let plan = try? await MLComputePlan.load(
-            contentsOf: choice.directory.appendingPathComponent(ModelNames.ASR.encoderFile),
+            contentsOf: choice.directory.appendingPathComponent(
+                choice.version.hasFusedEncoder ? ModelNames.ASR.preprocessorFile : ModelNames.ASR.encoderFile
+            ),
             configuration: configuration
         ), case .program(let program) = plan.modelStructure else { return false }
         var neural = 0.0

@@ -211,6 +211,36 @@ extension DictationController {
         keyboard.purgesCompiled = true
     }
 
+    /// Settings › Dictation › Speech model: the small English model in V2's place, or back. The
+    /// one Hex has keeps dictating until the new one is on the iPhone (`englishModelDownloaded`).
+    func pickEnglishModel(_ model: EnglishModel) async {
+        guard EnglishModel.picked() != model else { return }
+        await KeyboardParakeetDownload.shared.stop()
+        EnglishModel.pick(model)
+        ParakeetLoadGuard().forget()
+        let keyboard = KeyboardParakeetSettings()
+        keyboard.setLoadedOnce(false, multilingual: false)
+        if !keyboard.keyboardStateIsMultilingual { keyboard.setKeyboardState(nil) }
+        keyboard.purgesCompiled = true
+    }
+
+    /// The picked English model is on the iPhone: Hex loads it where it waited for it, or
+    /// dictates with the one from before (Apple's, on a 4 GB iPhone that just got the small one).
+    func englishModelDownloaded() {
+        let replaces = (transcriber as? ParakeetTranscriber).map { $0.model != .picked() } ?? false
+        let waits = OwnSpeechModelsSettings().isActive()
+            && (engine.isAppleSpeech || (engine == .parakeetV2 && !isModelReady))
+        guard replaces || waits else { return }
+        switch phase {
+        case .recording, .transcribing, .requestingPermission:
+            pendingLanguagePreparation = true
+        case .preparingModel:
+            break
+        case .modelRequired, .ready, .failed:
+            prepareModel()
+        }
+    }
+
     /// What Hex does about Parakeet Ultra: nothing (off, a language it doesn't take, set
     /// aside), download it, load it beside the engine that dictates meanwhile (a first load
     /// compiles for a minute or more), or dictate with it.
@@ -302,6 +332,12 @@ extension DictationController {
            (transcriber as? ParakeetUltraTranscriber).map({ $0.model == picked }) ?? true {
             ParakeetUltraModel.removeUnpicked(picked: picked)
         }
+        let english = EnglishModel.picked()
+        if !MultilingualParakeetSettings().isEnabled, KeyboardParakeetDownload.shared.isDownloaded,
+           ParakeetCompileRecord(key: english.compileRecordKey).isCurrent || keyboard.hasLoadedOnce(multilingual: false),
+           (transcriber as? ParakeetTranscriber).map({ $0.model == english }) ?? true {
+            for model in EnglishModel.allCases where model != english { model.remove() }
+        }
         let hexModel: KeyboardParakeetPlan.Model? = switch engine {
         case .parakeetV2: .parakeetV2
         case .parakeetUltra: .parakeetUltra
@@ -317,8 +353,7 @@ extension DictationController {
         ) else { return }
         switch removed {
         case .parakeetV2:
-            try? FileManager.default.removeItem(at: ParakeetTranscriber.cacheDirectory)
-            ParakeetCompileRecord().forget()
+            EnglishModel.allCases.forEach { $0.remove() }
         case .parakeetUltra:
             for model in MultilingualModel.allCases {
                 ParakeetUltraModel.remove(from: SpeechModelStore.folder(of: model))

@@ -388,20 +388,45 @@ the toggle is disabled with a reason when Apple Intelligence is unusable.
 
 ## Speech model picker (Settings › Dictation › Speech model, this fork)
 
-Under Speech model in keyboard, one row per model (`SpeechModelPicker`), one picked at a time,
-each with its languages, its size or "On this iPhone", and what this iPhone can't do with it:
+Under Speech model in keyboard, one row per model (`SpeechModelPicker`), one picked at a time.
+A row has no description: it shows the word error rate in the person's first two languages (the
+dictation language, then the keyboard's and the iPhone's), the speed, the size or "On this
+iPhone", and whether this iPhone runs it. Its chevron opens every language with its error rate,
+and Remove for a model that is on the iPhone but not picked.
 
-| Model | Languages | Download | Needs |
-| --- | --- | --- | --- |
-| Parakeet Ultra | 25 European, mixed freely | 632 MB | 6 GB |
-| Parakeet V3 | the same 25 | 483 MB | 6 GB |
-| Parakeet V2 (the default) | English | 464 MB | 6 GB |
-| Cohere Nano | 14, with Arabic, Chinese, Japanese, Korean, Vietnamese | 418 MB | 8 GB in the keyboard |
+| Model | Languages | Romanian / English errors | Download | Needs |
+| --- | --- | --- | --- | --- |
+| Parakeet Ultra | 25 European, mixed freely | 10.1% / 4.3% | 632 MB | 6 GB |
+| Parakeet V3 | the same 25 | 12.6% / 4.8% | 483 MB | 6 GB |
+| Parakeet V2 (the default) | English | – / 4.1% | 464 MB | 6 GB |
+| Parakeet 110M | English | – / 6.1% | 227 MB | 4 GB |
+| Cohere Nano | 14, with Arabic, Chinese, Japanese, Korean, Vietnamese | – / 4.0% | 418 MB | 8 GB in the keyboard |
+
+The numbers (`SpeechModelBenchmark`) are Handy's published ones (`@handy-computer/models` 0.5.0,
+FLEURS test set, 8-bit builds on one laptop), which T3 Code shows too; they compare models and
+aren't an iPhone's. Whether it runs here (`SpeechModelOption.support`) comes from the iPhone's
+memory and the keyboard's measured limit (`KeyboardParakeetBudget.requiredLimit`), so the row
+says "Should run".
+
+Parakeet 110M takes V2's place (`EnglishModel`, App Group `settings.speechModel.english`) in the
+download, load guard, transcriber and keyboard. Its preprocessor holds the encoder too.
+Picking it on a 4 GB iPhone makes `KeyboardParakeetSettings.fits` true
+there, so Only Hex's speech models applies and Apple's recognizer stops. Its load on an iPhone,
+4 GB ones above all, is unmeasured.
+
+Pause (`SpeechModelDownloadNetwork.isPaused`) stops a Parakeet download where it is until Resume
+or another pick, at the next launch too. Set up or a dictation that needs Parakeet V2 or 110M in
+Hex downloads it all the same, and ends the pause.
+
+Canary 1B v2 was measured and left out (100 FLEURS clips a language, FluidAudio 0.18.5's Core ML
+builds on a virtual M5 Pro): 9.9% Romanian and 5.1% English errors against Ultra's 11.0% and
+4.2%, but 6 to 8 times real time against 81 to 83, a 1.6 GB peak footprint, and one language at
+a time.
 
 `SpeechModelOption` sits on the settings from before: Cohere Nano is
 `experiments.cohereNano`'s switch, which Labs had; Ultra and V3 are Multilingual with
 `MultilingualParakeetSettings.model` (App Group `experiments.multilingualParakeet.model`, `ultra`
-unless `v3`), and V2 is English. V3's files have Ultra's layout and go through Ultra's download,
+unless `v3`), and V2 and 110M are English. V3's files have Ultra's layout and go through Ultra's download,
 load guard and transcriber (`ParakeetUltraModel`, `ParakeetUltraTranscriber`), in
 `parakeet-tdt-0.6b-v3`. While the picked one of the two downloads, the other keeps dictating if it's
 on the iPhone (`SpeechModelStore.multilingualOnDisk`), and goes once the picked one has loaded.

@@ -186,9 +186,13 @@ nonisolated struct KeyboardParakeetSettings {
         )
     }
 
-    /// As the app's Parakeet: 6 GB iPhones report about 5.5 GB.
-    static func fits(physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Bool {
-        physicalMemory >= MultilingualParakeetSettings.minimumPhysicalMemory
+    /// Whether this iPhone has the memory for a model of Hex's: 6 GB, or 4 GB once the small
+    /// English one is picked.
+    static func fits(
+        physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
+        english: EnglishModel = .picked()
+    ) -> Bool {
+        physicalMemory >= english.minimumPhysicalMemory || MultilingualParakeetSettings.fits(physicalMemory: physicalMemory)
     }
 
     /// Simulator scenes pass `--experiment-keyboard-parakeet` to turn the experiment on.

@@ -529,6 +529,8 @@ enum SettingsSnapshotFixture {
         SettingsSearch.isEnabled = true
         CohereNanoSettings().isEnabled = false
         MultilingualParakeetSettings().model = .ultra
+        EnglishModel.pick(.v2)
+        SpeechModelDownloadNetwork.shared.setPaused(false)
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on

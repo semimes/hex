@@ -466,8 +466,11 @@ struct MultilingualModelStatus: View {
     let turnOff: () -> Void
     let useMobileData: () -> Void
 
+    /// Pause keeps a download waiting as being off Wi-Fi does.
+    private var isPaused: Bool { SpeechModelDownloadNetwork.shared.isPaused && download.isWaitingForWiFi }
+
     var body: some View {
-        if let status = download.status {
+        if let status = isPaused ? String(localized: "Download paused") : download.status {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: download.isFailed ? "exclamationmark.circle.fill" : "arrow.down.circle")
@@ -493,6 +496,16 @@ struct MultilingualModelStatus: View {
                     ProgressView(value: fraction)
                         .tint(HexTheme.textBase)
                 }
+                if download.isRunning || isPaused {
+                    Button(isPaused ? "Resume" : "Pause") {
+                        SpeechModelDownloadNetwork.shared.setPaused(!isPaused)
+                        download.connectionChanged()
+                    }
+                    .accessibilityIdentifier(isPaused ? "speech-model-resume" : "speech-model-pause")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(HexTheme.textBase)
+                    .buttonStyle(MultilingualStatusButtonStyle())
+                }
                 if download.isFailed {
                     HStack(spacing: 8) {
                         Button("Try again", action: retry)
@@ -504,7 +517,7 @@ struct MultilingualModelStatus: View {
                     .foregroundStyle(HexTheme.textBase)
                     .buttonStyle(MultilingualStatusButtonStyle())
                 }
-                if download.isWaitingForWiFi {
+                if download.isWaitingForWiFi, !isPaused {
                     Button("Use mobile data", action: useMobileData)
                         .accessibilityIdentifier("multilingual-model-use-mobile-data")
                         .font(.subheadline.weight(.medium))

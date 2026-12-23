@@ -19,6 +19,11 @@ final class SpeechModelDownloadNetwork {
     static let mobileDataKey = "settings.speechModel.mobileData"
     static let cellularLaunchArgument = "--simulate-cellular"
 
+    static let pausedKey = "settings.speechModel.paused"
+
+    /// Pause beside a Parakeet download: it stops where it is until Resume or another model is
+    /// picked, at the next launch too.
+    private(set) var isPaused: Bool
     /// Whether the connection is one to download on by itself; nil until the monitor says.
     private(set) var isUnmetered: Bool?
     /// The model whose download may use mobile data (`SpeechModelChoice.rawValue`).
@@ -37,6 +42,12 @@ final class SpeechModelDownloadNetwork {
         self.isUnmetered = isUnmetered
         self.watchesConnection = watchesConnection
         mobileDataModel = defaults?.string(forKey: Self.mobileDataKey)
+        isPaused = defaults?.bool(forKey: Self.pausedKey) ?? false
+    }
+
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+        defaults?.set(paused, forKey: Self.pausedKey)
     }
 
     func usesMobileData(for model: SpeechModelChoice) -> Bool {
@@ -45,7 +56,7 @@ final class SpeechModelDownloadNetwork {
 
     /// Whether `model`'s download may start or go on now.
     func mayDownload(_ model: SpeechModelChoice) -> Bool {
-        isUnmetered == true || usesMobileData(for: model)
+        !isPaused && (isUnmetered == true || usesMobileData(for: model))
     }
 
     /// Use mobile data, tapped on `model`'s waiting line.
@@ -121,14 +132,16 @@ final class KeyboardParakeetDownload {
         /// Cellular, a personal hotspot, Low Data Mode or no connection.
         case notOnWiFi
         case needsSpace
+        /// Pause was tapped (`SpeechModelDownloadNetwork.isPaused`).
+        case paused
     }
 
     private(set) var state = State.idle
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var watching = false
 
-    /// What the download weighs: Parakeet V2's four models and vocabulary, about 464 MB.
-    static let bytes: Int64 = 464_400_000
+    /// What the picked English model's download weighs.
+    static var bytes: Int64 { EnglishModel.picked().bytes }
     /// The keyboard's compiled copy in its own Caches, measured on an iPhone 17 Pro.
     static let compiledBytes: Int64 = 234_000_000
     /// Free space it waits for: the model and the keyboard's copy, with room to spare.
@@ -183,28 +196,33 @@ final class KeyboardParakeetDownload {
             plan: plan,
             unmetered: network.isUnmetered,
             freeBytes: Self.freeBytes(),
-            mobileData: network.usesMobileData(for: .english)
+            mobileData: network.usesMobileData(for: .english),
+            paused: network.isPaused && !isDownloaded
         )
     }
 
     /// Only for a keyboard that would use it: resolved from `KeyboardParakeetPlan`, plus a
     /// connection that isn't cellular, a hotspot or Low Data Mode (unless Use mobile data was
-    /// tapped for it), and `freeSpaceNeeded` free.
+    /// tapped for it), and `freeSpaceNeeded` free. A pause comes before everything Resume could
+    /// get past, a download turned on by hand included.
     nonisolated static func hold(
         plan: KeyboardParakeetPlan,
         unmetered: Bool?,
         freeBytes: Int64?,
-        mobileData: Bool = false
+        mobileData: Bool = false,
+        paused: Bool = false
     ) -> Hold? {
         switch plan {
         case .twoLanguage, .multilingual:
             return .otherEngine
+        case .tooSmall:
+            return .keyboardTooSmall
+        case _ where paused:
+            return .paused
         case .notEnglish:
             return .notEnglish
         case .unmeasured:
             return .keyboardNotMeasured
-        case .tooSmall:
-            return .keyboardTooSmall
         case .off, .awaitingV2Download, .awaitingV2DownloadUsingUltra, .readyV2:
             guard unmetered == true || mobileData else { return .notOnWiFi }
             if let freeBytes, freeBytes < freeSpaceNeeded { return .needsSpace }
@@ -235,7 +253,8 @@ final class KeyboardParakeetDownload {
 
     func startIfWanted() {
         let settings = KeyboardParakeetSettings()
-        guard settings.isEnabled, KeyboardParakeetSettings.fits(), !isDownloaded, task == nil else {
+        guard settings.isEnabled, KeyboardParakeetSettings.fits(), !isDownloaded, task == nil,
+              !SpeechModelDownloadNetwork.shared.isPaused else {
             return
         }
         if !settings.isTurnedOnByHand { watch() }
@@ -250,12 +269,7 @@ final class KeyboardParakeetDownload {
                 self.task = nil
                 self.state = .idle
                 SpeechModelDownloadNetwork.shared.forgetMobileData(for: .english)
-                // Only Hex's speech models: Hex itself was waiting for it too.
-                let controller = DictationController.shared
-                if OwnSpeechModelsSettings().isActive(), controller.engine == .parakeetV2,
-                   !controller.isModelReady, controller.phase != .preparingModel {
-                    controller.prepareModel()
-                }
+                DictationController.shared.englishModelDownloaded()
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 print("speech model in keyboard: download stopped: \(error)")
@@ -305,6 +319,17 @@ final class KeyboardParakeetDownload {
     func retry() {
         if case .failed = state { state = .idle }
         startIfWanted()
+    }
+
+    /// Pause: stops the download, whose files resume.
+    func pause() {
+        SpeechModelDownloadNetwork.shared.setPaused(true)
+        Task { await stop() }
+    }
+
+    func resume() {
+        SpeechModelDownloadNetwork.shared.setPaused(false)
+        DictationController.shared.startKeyboardParakeetDownloadIfWanted()
     }
 
     /// Use mobile data on the line that says it downloads on Wi-Fi: starts now, on any connection.
@@ -372,9 +397,7 @@ extension DictationController {
         let keeps = dictatesWithKeyboardParakeet
         Task {
             await KeyboardParakeetDownload.shared.stop()
-            if !keeps {
-                try? FileManager.default.removeItem(at: ParakeetTranscriber.cacheDirectory)
-            }
+            if !keeps { EnglishModel.allCases.forEach { $0.remove() } }
         }
     }
 
@@ -409,6 +432,21 @@ struct KeyboardParakeetStatus: View {
                     if case .downloading(let fraction) = download.state {
                         ProgressView(value: fraction)
                             .tint(HexTheme.textBase)
+                    }
+                    // Home's card opens Settings, where the buttons are.
+                    if offersMobileData, !multilingual, case .downloading = download.state {
+                        Button("Pause") { download.pause() }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(HexTheme.textBase)
+                            .buttonStyle(MultilingualStatusButtonStyle())
+                            .accessibilityIdentifier("speech-model-pause")
+                    }
+                    if offersMobileData, !multilingual, download.state == .idle, download.hold == .paused {
+                        Button("Resume") { download.resume() }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(HexTheme.textBase)
+                            .buttonStyle(MultilingualStatusButtonStyle())
+                            .accessibilityIdentifier("speech-model-resume")
                     }
                     if case .failed = download.state {
                         Button("Try again") { download.retry() }
@@ -631,6 +669,8 @@ struct KeyboardParakeetStatus: View {
             String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.")
         case .notOnWiFi:
             String(localized: "Downloads on Wi-Fi.")
+        case .paused:
+            String(localized: "Download paused")
         case .needsSpace:
             String(localized: "Downloads once the iPhone has \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.freeSpaceNeeded)) free.")
         case .otherEngine, nil:

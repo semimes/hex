@@ -207,6 +207,24 @@ struct AcknowledgementsView: View {
             """
         ),
         Entry(
+            title: "Parakeet 110M",
+            body: """
+            Settings › Dictation › Speech model: Parakeet 110M is NVIDIA's Parakeet TDT-CTC 110M \
+            (huggingface.co/nvidia/parakeet-tdt_ctc-110m), licensed under Creative Commons \
+            Attribution 4.0 International (creativecommons.org/licenses/by/4.0), downloaded as \
+            FluidInference's Core ML conversion (huggingface.co/FluidInference/\
+            parakeet-tdt-ctc-110m-coreml, CC BY 4.0); Hex uses its files unchanged.
+            """
+        ),
+        Entry(
+            title: "Speech model benchmarks",
+            body: """
+            The errors and speed under Settings › Dictation › Speech model are from Handy's model \
+            catalog (github.com/handy-computer/models, published as MIT). They were measured on \
+            Google's FLEURS (huggingface.co/datasets/google/fleurs, CC BY 4.0).
+            """
+        ),
+        Entry(
             title: "Parakeet V3",
             body: """
             Settings › Dictation › Speech model: Parakeet V3 is NVIDIA's Parakeet TDT 0.6B v3 \
