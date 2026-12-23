@@ -9,6 +9,17 @@ struct ClipboardHistorySettingsSection: View {
     @Binding var revision: Int
     @State private var counts = ClipboardHistoryCounts(unpinnedClips: 0, pinnedClips: 0, dictations: 0)
     @State private var confirmingClear = false
+    @State private var newGroup = ""
+
+    private var searchAndGroups: Bool {
+        _ = revision
+        return ClipboardHistorySettings().searchAndGroups
+    }
+
+    private var groups: [String] {
+        _ = revision
+        return ClipboardHistorySettings().groups
+    }
 
     private var isEnabled: Bool {
         _ = revision
@@ -44,11 +55,73 @@ struct ClipboardHistorySettingsSection: View {
                 pasteAccessRow
                 SettingsDivider()
                 clearRow
+                SettingsDivider()
+                searchAndGroupsRows
             }
         }
         .onAppear {
             refreshCounts()
         }
+    }
+
+    /// Settings › Labs › Clipboard search and groups, inside Clipboard history's card: its
+    /// switch, and while it's on the groups, each with a remove button, and a field to add one.
+    @ViewBuilder
+    private var searchAndGroupsRows: some View {
+        SettingsToggleRow(
+            title: String(localized: "Search and groups"),
+            detail: String(localized: "Search your clips from the panel, and keep clips in named groups. Hold a clip, then tap Group."),
+            isOn: Binding(
+                get: { searchAndGroups },
+                set: {
+                    ClipboardHistorySettings().searchAndGroups = $0
+                    revision += 1
+                }
+            )
+        )
+        if searchAndGroups {
+            ForEach(groups, id: \.self) { group in
+                SettingsDivider()
+                HStack {
+                    Label(group, systemImage: "folder")
+                        .font(.body)
+                        .foregroundStyle(HexTheme.textBase)
+                    Spacer(minLength: 8)
+                    Button {
+                        ClipboardHistorySettings().removeGroup(group, store: .shared)
+                        revision += 1
+                    } label: {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(HexTheme.danger)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Remove \(group)"))
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+            }
+            if groups.count < ClipboardHistorySettings.groupLimit {
+                SettingsDivider()
+                HStack {
+                    TextField(String(localized: "New group"), text: $newGroup)
+                        .font(.body)
+                        .submitLabel(.done)
+                        .onSubmit(addGroup)
+                        .accessibilityLabel(String(localized: "New group"))
+                    Button(String(localized: "Add"), action: addGroup)
+                        .font(.subheadline.weight(.medium))
+                        .disabled(newGroup.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+            }
+        }
+    }
+
+    private func addGroup() {
+        if ClipboardHistorySettings().addGroup(newGroup) { newGroup = "" }
+        revision += 1
     }
 
     private var retentionRow: some View {

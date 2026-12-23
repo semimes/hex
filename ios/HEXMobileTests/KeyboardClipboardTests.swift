@@ -563,4 +563,116 @@ final class KeyboardClipboardTests: XCTestCase {
         secureView.openClipboardPanel()
         XCTAssertFalse(secureView.isShowingClipboard)
     }
+
+    // MARK: - Settings › Labs › Clipboard search and groups
+
+    func testSearchNeedsEveryWordIgnoringCaseAndAccents() throws {
+        let settings = ClipboardHistorySettings(defaults: defaults)
+        XCTAssertFalse(settings.searchAndGroups, "the Lab defaults to OFF")
+        let store = ClipboardHistoryStore(fileURL: makeTempStoreURL(), settings: settings, writesSynchronously: true)
+        _ = store.addClip("Meet at the Café Rouge")
+        _ = store.addClip("Rouge lipstick order")
+        _ = store.addDictation("Cafe opens at nine")
+
+        XCTAssertEqual(store.search("cafe rouge").map(\.text), ["Meet at the Café Rouge"], "both words, any order of case or accent")
+        XCTAssertEqual(Set(store.search("CAFÉ").map(\.text)), ["Meet at the Café Rouge", "Cafe opens at nine"])
+        XCTAssertEqual(store.search("rouge nine"), [], "one word missing is no match")
+        XCTAssertEqual(store.search("   "), [])
+    }
+
+    func testAGroupPinsItsClipsAndUnpinningOrRemovingTheGroupTakesThemOut() throws {
+        let settings = ClipboardHistorySettings(defaults: defaults)
+        XCTAssertTrue(settings.addGroup("  Work  "))
+        XCTAssertFalse(settings.addGroup("work"), "a name already there, in any case")
+        XCTAssertFalse(settings.addGroup("   "))
+        XCTAssertTrue(settings.addGroup("Home"))
+        XCTAssertEqual(settings.groups, ["Work", "Home"])
+
+        let url = makeTempStoreURL()
+        let store = ClipboardHistoryStore(fileURL: url, settings: settings, writesSynchronously: true)
+        let address = try XCTUnwrap(store.addClip("1 Main St"))
+        let email = try XCTUnwrap(store.addClip("me@hex.example"))
+        store.setGroup("Work", id: address.id)
+        store.setGroup("Work", id: email.id)
+        XCTAssertTrue(store.entries.allSatisfy(\.pinned), "a grouped clip is kept, so it's pinned")
+        XCTAssertEqual(store.sections(inGroup: "Work").flatMap(\.entries).count, 2)
+        XCTAssertEqual(store.sections(inGroup: "Home").flatMap(\.entries), [])
+
+        // Unpinning, by either path, takes the clip out of its group.
+        store.togglePin(id: address.id)
+        store.setPinned(false, id: email.id)
+        XCTAssertTrue(store.entries.allSatisfy { $0.group == nil })
+
+        // Removing a group leaves its clips pinned, and that's saved.
+        store.setGroup("Home", id: address.id)
+        settings.removeGroup("Home", store: store)
+        XCTAssertEqual(settings.groups, ["Work"])
+        let reloaded = ClipboardHistoryStore(fileURL: url, settings: settings, writesSynchronously: true).reload()
+        let saved = try XCTUnwrap(reloaded.first { $0.id == address.id })
+        XCTAssertNil(saved.group)
+        XCTAssertTrue(saved.pinned)
+
+        for index in 0..<ClipboardHistorySettings.groupLimit { settings.addGroup("G\(index)") }
+        XCTAssertEqual(settings.groups.count, ClipboardHistorySettings.groupLimit)
+        XCTAssertFalse(settings.addGroup("One more"))
+    }
+
+    func testAClipsFileFromBeforeGroupsStillLoads() throws {
+        let url = makeTempStoreURL()
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let old = """
+        [{"id":"7D6B1F5E-2C4B-4E0B-9D8E-6E3A3C1F0A11","text":"Old clip","kind":"clip",
+          "createdAt":1764583200000,"pinned":true,"isURL":false,"fromUniversalClipboard":false}]
+        """
+        try Data(old.utf8).write(to: url)
+        let store = ClipboardHistoryStore(
+            fileURL: url, settings: ClipboardHistorySettings(defaults: defaults), writesSynchronously: true
+        )
+        let entry = try XCTUnwrap(store.reload().first)
+        XCTAssertEqual(entry.text, "Old clip")
+        XCTAssertNil(entry.group)
+    }
+
+    func testSearchingClipsTypesIntoTheSearchAndPastesThePickedClip() throws {
+        let settings = ClipboardHistorySettings(defaults: defaults)
+        settings.isEnabled = true
+        let store = ClipboardHistoryStore(fileURL: makeTempStoreURL(), settings: settings, writesSynchronously: true)
+        _ = store.addClip("Tracking 1Z999")
+        _ = store.addClip("Lunch at noon")
+
+        let target = FixtureTextTarget(text: "")
+        let model = KeyboardViewModel()
+        model.hasFullAccess = true
+        let view = FullKeyboardView(model: model, target: target)
+        view.clipboardStore = store
+        view.clipboardHistoryOverride = true
+        view.frame = CGRect(x: 0, y: 0, width: 402, height: view.preferredHeight)
+        view.layoutIfNeeded()
+        view.openClipboardPanel()
+
+        view.beginClipboardSearch()
+        XCTAssertFalse(view.isSearchingClips, "no search while the Lab is off")
+
+        settings.searchAndGroups = true
+        view.beginClipboardSearch()
+        XCTAssertTrue(view.isSearchingClips)
+        let results = try XCTUnwrap(view.clipboardResults)
+        XCTAssertEqual(results.entries.count, 2, "an empty search shows the newest clips")
+
+        for ch in "lunch" {
+            let key = try XCTUnwrap(view.engine.layout.key(.character(String(ch))))
+            let at = CGPoint(x: key.frame.midX, y: key.frame.midY)
+            view.engine.touchBegan(id: 1, at: at)
+            view.engine.touchEnded(id: 1, at: at)
+        }
+        XCTAssertEqual(view.routedTarget.query?.lowercased(), "lunch")
+        XCTAssertEqual(target.text, "", "keys type into the search, not the field")
+        XCTAssertEqual(results.entries.map(\.text), ["Lunch at noon"])
+
+        results.onPick?(results.entries[0])
+        XCTAssertEqual(target.text, "Lunch at noon")
+        XCTAssertFalse(view.isSearchingClips)
+        XCTAssertFalse(view.isShowingClipboard)
+        XCTAssertNil(view.routedTarget.query)
+    }
 }

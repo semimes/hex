@@ -4,7 +4,12 @@ import UIKit
 /// One tool in the bar's rail (Settings › Labs › Tools in the bar), in the order it shows from
 /// the arrow outward.
 enum StripTool: String, CaseIterable {
-    case clipboard, style, translate, undo, hideKeyboard, settings
+    case clipboard, style, translate, undo, macros, hideKeyboard, settings
+
+    /// The rail's tools: Macros only with Settings › Labs › Macros on, where snippets were to go.
+    static func rail(macros: Bool) -> [StripTool] {
+        allCases.filter { $0 != .macros || macros }
+    }
 
     var symbol: String {
         switch self {
@@ -12,6 +17,7 @@ enum StripTool: String, CaseIterable {
         case .style: "sparkles"
         case .translate: "character.bubble"
         case .undo: "arrow.uturn.backward"
+        case .macros: "text.badge.plus"
         case .hideKeyboard: "keyboard.chevron.compact.down"
         case .settings: "gearshape"
         }
@@ -157,11 +163,14 @@ final class StripToolsView: UIView {
     }
 
     private let arrow = ArrowButton()
-    private let tools: [(StripTool, ToolButton)] = StripTool.allCases.map { ($0, ToolButton(tool: $0)) }
+    private let tools: [(StripTool, ToolButton)]
+    /// The tools shown, in order.
+    var rail: [StripTool] { tools.map(\.0) }
     private var motion: (run: StripToolsMotion, began: CFTimeInterval)?
 
-    init(words: UIView) {
+    init(words: UIView, rail: [StripTool]) {
         self.words = words
+        tools = rail.map { ($0, ToolButton(tool: $0)) }
         super.init(frame: .zero)
         backgroundColor = .clear
         for (tool, button) in tools {
@@ -184,7 +193,7 @@ final class StripToolsView: UIView {
 
     /// A tool's cell, in this view's coordinates.
     func frame(of tool: StripTool) -> CGRect {
-        let index = CGFloat(StripTool.allCases.firstIndex(of: tool) ?? 0)
+        let index = CGFloat(rail.firstIndex(of: tool) ?? 0)
         let width = toolWidth(in: bounds.width)
         let x = Self.cellWidth + index * width
         return CGRect(x: mirrored ? bounds.width - x - width : x, y: 0, width: width, height: bounds.height)

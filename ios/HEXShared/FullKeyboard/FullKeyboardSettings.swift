@@ -101,6 +101,8 @@ struct FullKeyboardSettings {
     static let noCommaKeyLaunchArgument = "--experiment-no-comma-key"
     /// Simulator scenes pass `--experiment-bar-tools` for Settings › Labs › Tools in the bar.
     static let barToolsLaunchArgument = "--experiment-bar-tools"
+    /// Simulator scenes pass `--experiment-macros` for Settings › Labs › Macros.
+    static let macrosLaunchArgument = "--experiment-macros"
     /// Simulator scenes pass `--experiment-live-words` for Settings › Labs › Words fix
     /// themselves as you type.
     static let liveWordsLaunchArgument = "--experiment-live-words"
@@ -178,6 +180,7 @@ struct FullKeyboardSettings {
         static let commaPeriodKeys = "experiments.commaPeriodKeys"
         static let noCommaKey = "experiments.noCommaKey"
         static let barTools = "experiments.barTools"
+        static let macros = "experiments.macros"
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
         static let emojiFavourites = "experiments.emojiFavourites"
@@ -679,6 +682,14 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.barTools) }
     }
 
+    /// Settings › Labs › Macros (off by default): a Macros tool among Tools in the bar types saved
+    /// text, its tokens filled and its script run (`KeyboardMacro`). Stored as
+    /// `experiments.macros`; the macros themselves are `KeyboardMacroStore`'s.
+    var macros: Bool {
+        get { defaults?.bool(forKey: Key.macros) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.macros) }
+    }
+
     /// Settings › Labs › Words fix themselves as you type: the word being typed is read again
     /// as a whole after every letter, so a slip corrects itself before space
     /// (`FullKeyboardEngine+LiveWords`). Off by default; it reads taps with Spatial autocorrect's
@@ -817,6 +828,9 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.barToolsLaunchArgument) {
             barTools = true
+        }
+        if arguments.contains(Self.macrosLaunchArgument) {
+            macros = true
         }
         if arguments.contains(Self.liveWordsLaunchArgument) {
             liveWords = true
