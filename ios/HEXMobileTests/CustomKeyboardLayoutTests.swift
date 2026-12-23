@@ -333,6 +333,35 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(row3.suffix(2).map(\.shifted), ["!", "?"])
     }
 
+    /// A docked iPad draws a custom layout's top row above row 1, growing upward, and a touch
+    /// on a band key types it; the Number row switch alone still adds nothing there.
+    func testADockedIPadDrawsACustomTopRow() throws {
+        var layout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty)
+        layout.pages[0].topRow = ["!", "?", "@", "#"].map { .init(output: $0) }
+        let plain = KeyboardLayout(width: 744, custom: layout, pad: .docked(.mini))
+        let banded = KeyboardLayout(width: 744, custom: layout, pad: .docked(.mini), numberRow: true)
+        XCTAssertEqual(banded.keys.filter(\.isNumberRow).compactMap(\.character), ["!", "?", "@", "#"])
+        XCTAssertEqual(banded.totalHeight - plain.totalHeight, banded.metrics.numberRowPitch, accuracy: 0.01)
+        let q = try XCTUnwrap(plain.key(.character("q"))), bandQ = try XCTUnwrap(banded.key(.character("q")))
+        XCTAssertEqual(bandQ.frame.minY - q.frame.minY, banded.metrics.numberRowPitch, accuracy: 0.01, "row 1 moves down by the band")
+        let at = try XCTUnwrap(banded.key(.character("@")))
+        XCTAssertLessThanOrEqual(at.hitFrame.maxY, bandQ.hitFrame.minY + 0.01, "the band's targets stop where row 1's start")
+
+        let target = FixtureTextTarget()
+        let engine = FullKeyboardEngine(suggestionExecution: .immediate, target: target)
+        engine.pad = .docked(.mini)
+        engine.width = 744
+        engine.configureForField()
+        engine.showsNumberRow = true
+        XCTAssertFalse(engine.hasNumberRow, "the switch stays iPhone-only")
+        engine.customLayout = layout
+        XCTAssertTrue(engine.hasNumberRow)
+        let key = try XCTUnwrap(engine.layout.key(.character("@")))
+        engine.touchBegan(id: 1, at: CGPoint(x: key.frame.midX, y: key.frame.midY))
+        engine.touchEnded(id: 1, at: CGPoint(x: key.frame.midX, y: key.frame.midY))
+        XCTAssertEqual(target.text, "@")
+    }
+
     /// Settings › Labs › Custom layouts off: the keys type on the layout the copy came from,
     /// and the layout and its choice stay saved for when it's back on.
     func testTurningTheLabOffKeepsWhatYouMade() {
@@ -389,6 +418,37 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(keyboard.hapticFeel.intensity, 0.3, accuracy: 0.001, "a key the profile doesn't hold stays")
         XCTAssertEqual(defaults.string(forKey: "keyboard.notInProfiles"), "kept")
         XCTAssertEqual(profiles.activeID, work.id)
+    }
+
+    /// Applying a profile turns on the Labs switches its setup needs and leaves the rest alone:
+    /// Custom layouts for its layout, Key colors for its theme, never one turned off.
+    func testAProfileTurnsOnTheLabsItUses() throws {
+        let settings = LanguageSettings(defaults: defaults)
+        let keyboard = FullKeyboardSettings(defaults: defaults)
+        let profiles = KeyboardProfileStore(defaults: defaults)
+        keyboard.customLayouts = true
+        let layout = CustomKeyboardLayout.duplicate(.english, letters: .dvorak)
+        CustomLayoutStore(defaults: defaults).save(layout)
+        settings.setCustomLayout(layout)
+        keyboard.keyboardTheme = .navy
+        let mine = profiles.capture(name: "Mine")
+        settings.setLetterLayout(.qwerty, for: .english)
+        keyboard.keyboardTheme = .automatic
+        let plain = profiles.capture(name: "Plain")
+
+        keyboard.customLayouts = false
+        keyboard.keyboardThemesEnabled = false
+        keyboard.deletesSwipedWordsLetterByLetter = true
+        profiles.apply(plain)
+        XCTAssertFalse(keyboard.customLayouts, "a built-in layout needs no lab")
+        XCTAssertFalse(keyboard.keyboardThemesEnabled)
+        profiles.apply(mine)
+        XCTAssertTrue(keyboard.customLayouts)
+        XCTAssertTrue(keyboard.keyboardThemesEnabled)
+        XCTAssertEqual(settings.customLayout(for: .english)?.id, layout.id, "its layout types, not the one it came from")
+        XCTAssertTrue(keyboard.deletesSwipedWordsLetterByLetter, "a lab it doesn't use stays as it was")
+        profiles.apply(plain)
+        XCTAssertTrue(keyboard.customLayouts, "switching away never turns a lab off")
     }
 
     /// One file carries a profile and the layouts it types on; reading it back gives the same,

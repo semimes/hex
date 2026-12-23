@@ -411,7 +411,8 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
 
     /// `windowInset` is how far iOS set the keyboard in from each side of the screen (the Duo).
     /// `pad` is the iPad keyboard to draw, nil on an iPhone. `numberRow` adds Settings ›
-    /// Keyboard › Number row's band above row 1, on an iPhone only (the iPad keeps Apple's rows).
+    /// Keyboard › Number row's band above row 1 (on an iPad, only for a custom layout's top row;
+    /// `FullKeyboardEngine.hasNumberRow`).
     /// `joinsUnfoldedKeyboard` is Settings › Labs › Join the keyboard when unfolded: the
     /// Duo unfolded upright draws its joined rows rather than the split keyboard's.
     static func `for`(
@@ -433,7 +434,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         )
         if gboard, pad == nil, posture == .phone { rows = rows.gboarded(orientation, phoneSize: phoneSize) }
         if compact, pad == nil, posture == .phone { return rows.compacted() }
-        return numberRow && pad == nil ? rows.withNumberRow(ratio: numberRowRatio) : rows
+        return numberRow ? rows.withNumberRow(ratio: numberRowRatio) : rows
     }
 
     /// The number row's pitch as a share of the letter rows': Apple's iPhone keyboard has no
@@ -753,7 +754,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let innerWidth = width - 2 * self.horizontalInset
         var metrics = KeyboardMetrics.for(
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset, phoneSize: phoneSize, pad: pad,
-            numberRow: numberRow, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard, gboard: gboard,
+            // An iPad draws the band only for a custom layout's top row, never for the switch.
+            numberRow: numberRow && (pad == nil || custom?.hasTopRow == true),
+            joinsUnfoldedKeyboard: joinsUnfoldedKeyboard, gboard: gboard,
             // A number pad keeps the strip, where its Hex key is, and fits its keys under it.
             compact: compact && !field.isNumberPad,
             numberRowRatio: numberRowRatio

@@ -104,10 +104,23 @@ extension KeyboardLayout {
         let g = m.gap, pitch = lw + g
         let left = inset + m.side, right = width - inset - m.side
 
-        func rowY(_ row: Int) -> CGFloat { m.stripArea + m.keysTop + CGFloat(row) * (m.keyHeight + m.rowGap) }
+        func rowY(_ row: Int) -> CGFloat {
+            if row == numberRowIndex { return m.stripArea + m.keysTop }
+            return m.stripArea + m.keysTop + m.numberRowPitch + CGFloat(row) * (m.keyHeight + m.rowGap)
+        }
         var drawn: [(kind: KeyKind, row: Int, frame: CGRect, label: String, shifted: String?)] = []
         func add(_ kind: KeyKind, _ row: Int, _ x: CGFloat, _ w: CGFloat, _ label: String, shifted: String? = nil) {
-            drawn.append((kind, row, CGRect(x: x, y: rowY(row), width: w, height: m.keyHeight), label, shifted))
+            let h = row == numberRowIndex ? m.numberRowHeight : m.keyHeight
+            drawn.append((kind, row, CGRect(x: x, y: rowY(row), width: w, height: h), label, shifted))
+        }
+
+        // A custom layout's top row (`CustomKeyboardLayout.Page.topRow`) above row 1, its keys
+        // a letter wide and centred; the iPad has no Number row switch of its own.
+        if drawsNumberRow(m) {
+            let band = numberRowKeys(for: layer, language: language, custom: custom)
+            let bandW = min(lw, (right - left - CGFloat(band.count - 1) * g) / CGFloat(max(1, band.count)))
+            var bx = (left + right - CGFloat(band.count) * bandW - CGFloat(band.count - 1) * g) / 2
+            for ch in band { add(.character(ch), numberRowIndex, bx, bandW, ch); bx += bandW + g }
         }
 
         // Row 1: the top row, then delete to the edge.
@@ -160,10 +173,11 @@ extension KeyboardLayout {
         // strip's band and row 4 to the keyboard's bottom, as the iPhone's (`buildKeys`).
         let top = m.stripArea - max(m.stripBottom, stripTouchBand)
         var keys: [KeyboardKey] = []
-        for row in 0..<4 {
+        let firstRow = drawsNumberRow(m) ? numberRowIndex : 0
+        for row in [numberRowIndex, 0, 1, 2, 3] {
             let rowKeys = drawn.filter { $0.row == row }.sorted { $0.frame.minX < $1.frame.minX }
-            let y0 = row == 0 ? top : rowY(row) - m.rowGap / 2
-            let y1 = row == 3 ? m.totalHeight : rowY(row + 1) - m.rowGap / 2
+            let y0 = row == firstRow ? top : rowY(row) - m.rowGap / 2
+            let y1 = row == 3 ? m.totalHeight : rowY(row == numberRowIndex ? 0 : row + 1) - m.rowGap / 2
             for (i, item) in rowKeys.enumerated() {
                 let x0 = i == 0 ? 0 : (rowKeys[i - 1].frame.maxX + item.frame.minX) / 2
                 let x1 = i == rowKeys.count - 1 ? width : (item.frame.maxX + rowKeys[i + 1].frame.minX) / 2

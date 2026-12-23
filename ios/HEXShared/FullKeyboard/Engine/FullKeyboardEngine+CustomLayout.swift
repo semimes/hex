@@ -3,10 +3,10 @@ import Foundation
 /// Settings › Keyboard › Layouts on the keys: a custom layout's held options and its keys' actions.
 @MainActor
 extension FullKeyboardEngine {
-    /// Whether the keys have the number row's band: its switch is on, or a custom layout's page
-    /// has a top row (`CustomKeyboardLayout.hasTopRow`), and this is an iPhone (the iPad keeps
-    /// Apple's rows; `KeyboardMetrics.for`).
-    var hasNumberRow: Bool { (showsNumberRow || customLayout?.hasTopRow == true) && pad == nil && !compact }
+    /// Whether the keys have the number row's band: a custom layout's page has a top row
+    /// (`CustomKeyboardLayout.hasTopRow`), on an iPhone or iPad, or its switch is on and this is
+    /// an iPhone (the iPad keeps Apple's digits on its keys; `KeyboardMetrics.for`).
+    var hasNumberRow: Bool { !compact && (customLayout?.hasTopRow == true || showsNumberRow && pad == nil) }
 
     /// The new custom layout drawn; a page of your own it doesn't have goes back to the letters.
     func customLayoutChanged() {

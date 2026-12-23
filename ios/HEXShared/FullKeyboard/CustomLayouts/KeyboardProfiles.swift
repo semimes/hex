@@ -84,6 +84,19 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
         return String(theme.dropFirst("custom:".count))
     }
 
+    /// The Settings › Labs switches this profile's setup needs, which applying it turns on (never
+    /// off): Custom layouts for a layout you made, Key colors for a theme other than Automatic,
+    /// and the compact keyboard's menu for the compact keyboard.
+    var labs: [String] {
+        var keys: [String] = []
+        if !customLayoutIDs.isEmpty { keys.append(CustomLayoutStore.labKey) }
+        if case .string(let theme) = settings["settings.keyboardTheme"], theme != KeyboardTheme.automatic.rawValue {
+            keys.append("experiments.keyboardThemes")
+        }
+        if settings["settings.keyboardCompact"] == .bool(true) { keys.append("experiments.compactKeyboard") }
+        return keys
+    }
+
     /// The custom layouts this profile types on (`custom:<id>` in its layout choices).
     var customLayoutIDs: [UUID] {
         guard case .table(let layouts) = settings[LanguageSettings.letterLayoutsKey] else { return [] }
@@ -183,13 +196,15 @@ nonisolated struct KeyboardProfileStore {
     }
 
     /// Makes `profile` the keyboard's setup: each setting it keeps written back, only those in
-    /// `KeyboardProfileSettings.keys`, so a file can't change anything else.
+    /// `KeyboardProfileSettings.keys`, so a file can't change anything else, and the Labs
+    /// switches it needs turned on (`KeyboardProfile.labs`).
     func apply(_ profile: KeyboardProfile) {
         guard let defaults else { return }
         let allowed = Set(KeyboardProfileSettings.keys)
         for (key, value) in profile.settings where allowed.contains(key) {
             value.write(to: defaults, key: key)
         }
+        for key in profile.labs { defaults.set(true, forKey: key) }
         defaults.set(profile.id.uuidString, forKey: Self.activeKey)
     }
 
