@@ -562,6 +562,13 @@ extension FullKeyboardEngine {
               !retroactiveRepair.isSuppressed(wrong: finished.text, right: finalChoice) else {
             return nil
         }
+        // Romanian's model counts text typed without diacritics, so its pairs can't choose
+        // between two words that differ only in them ("vreau ca tu", which it reads as "că"):
+        // a word the dictionary knows keeps the spelling it has (`knownAccentsNeedPair`).
+        if autocorrect.language == .romanian, autocorrect.knowsAsTyped(finished.text),
+           AutocorrectEngine.differsInAccentsAlone(finalChoice, finished.text) {
+            return nil
+        }
         autocorrect.lastRevisionLanguage = autocorrect.language
         return (finished.text, finalChoice, verified.rawBefore, verified.oldRawSpan, verified.charBeforeSpan)
     }
