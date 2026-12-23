@@ -27,18 +27,34 @@ nonisolated enum RomanianDiacritics {
 
     static func isPlain(_ word: String) -> Bool { fold(word) == word }
 
-    private static func spellings(_ text: String?) -> [(String, Double)] {
-        guard let parts = text?.split(separator: " "), parts.count.isMultiple(of: 2) else { return [] }
+    /// `plain`'s line: its spellings with their counts ("față 76825 fața 25763 …", or one
+    /// spelling alone, counted once), then its contexts, "|<previous i n …" or "|>next i n …",
+    /// each spelling given as its position among the word's.
+    private static func spellings(_ head: Substring) -> [(String, Double)] {
+        let parts = head.split(separator: " ")
+        if parts.count == 1 { return [(String(parts[0]), 1)] }
+        guard parts.count.isMultiple(of: 2) else { return [] }
         return stride(from: 0, to: parts.count, by: 2).compactMap { i in Double(parts[i + 1]).map { (String(parts[i]), $0) } }
+    }
+
+    /// The counts after `mark` ("<" or ">") and `word` on `line`, as `family`'s spellings.
+    private static func context(_ line: String, _ mark: Character, _ word: String?, family: [(String, Double)]) -> [(String, Double)] {
+        guard let word, let start = line.range(of: "|\(mark)\(word) ")?.upperBound else { return [] }
+        let end = line[start...].firstIndex(of: "|") ?? line.endIndex
+        let parts = line[start..<end].split(separator: " ")
+        return stride(from: 0, to: parts.count - 1, by: 2).compactMap { i in
+            guard let at = Int(parts[i]), family.indices.contains(at), let n = Double(parts[i + 1]) else { return nil }
+            return (family[at].0, n)
+        }
     }
 
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
     /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil.
     static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
-        let family = spellings(list.text(of: plain))
+        guard let line = list.text(of: plain) else { return [] }
+        let family = spellings(line.prefix { $0 != "|" })
         let total = family.reduce(0) { $0 + $1.1 }
-        let left = previous.map { spellings(list.text(of: plain + "<" + $0)) } ?? []
-        let right = next.map { spellings(list.text(of: plain + ">" + $0)) } ?? []
+        let left = context(line, "<", previous, family: family), right = context(line, ">", next, family: family)
         return family.map { spelling, n in
             let prior = (n + 0.5) / (total + 0.5 * Double(family.count))
             var score = log(prior)
@@ -78,7 +94,7 @@ nonisolated enum RomanianDiacritics {
 
     /// The share of `plain`'s sightings written with a mark: 0 for a word the list lacks.
     static func markedShare(of plain: String, in list: HexWordList) -> Double {
-        let family = spellings(list.text(of: plain))
+        let family = list.text(of: plain).map { spellings($0.prefix { $0 != "|" }) } ?? []
         let total = family.reduce(0) { $0 + $1.1 }
         return total > 0 ? family.filter { $0.0 != plain }.reduce(0) { $0 + $1.1 } / total : 0
     }

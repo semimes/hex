@@ -452,8 +452,13 @@ nonisolated struct TypingDecoder: Sendable {
         var spaceTapWeight = 0.25
         /// A space tap is read as a letter meant on the row above ("deli ate" for "delicate")
         /// only when the row is at most this many nats less likely than the space bar for it:
-        /// within about the bar's top fifth, a little deeper than the system keyboard merges.
-        var mergeReach = 3.0
+        /// down to about 40% of the bar's height, where a thumb meaning "n" lands ("la gauge" for
+        /// "language"); its middle stays a space. The reach is also the join's cost, so a deeper
+        /// tap needs a likelier word.
+        var mergeReach = 6.0
+        /// The same when either word is no word as typed ("pro lem" for "problem"): down to
+        /// about three quarters of the bar, since keeping two words still leaves one nobody knows.
+        var unknownMergeReach = 10.0
         var maxEdits = 1
         var beam = 48
         /// Widened beam used only for strip-only near-misses when `beam` yields no candidate for
@@ -1134,7 +1139,8 @@ nonisolated struct TypingDecoder: Sendable {
     ) -> String? {
         guard firstTaps.count == first.count, secondTaps.count == second.count, !second.isEmpty,
               let firstCodes = model.encode(first.lowercased()), let secondCodes = model.encode(second.lowercased()),
-              let reach = rowCost(of: space, keys: keys), reach <= parameters.mergeReach else { return nil }
+              let reach = rowCost(of: space, keys: keys),
+              reach <= (firstIsValid && secondIsValid ? parameters.mergeReach : parameters.unknownMergeReach) else { return nil }
         let taps = firstTaps + [space] + secondTaps
         guard let costs = Self.tapCostMatrix(taps: taps, model: model, keys: keys, parameters: parameters) else { return nil }
         let prev = previous.flatMap { model.index(of: $0) }
