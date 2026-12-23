@@ -904,6 +904,21 @@ final class AutocorrectEngine {
     /// keys, else the keyboard's own language's. Held-out English benchmark, French beside it:
     /// 7.56% WER before, 5.79% now, against 5.75% alone.
     func cautiousReplacement(for token: String) -> String? {
+        let fix = replacementBeforeDiacritics(for: token)
+        // Romanian typed without diacritics gets them from the word before (`ro.diacritics`);
+        // the next word may still change them (`RetroactiveWordRepair`).
+        guard shortcut(for: token) == nil, vocabularyTerm(for: token) == nil else { return fix }
+        let before = beforeInput ?? ""
+        guard let spelled = romanianSpelling(
+            of: fix ?? token, typed: token, previous: Self.previousWord(before, token: token), next: nil,
+            startsSentence: Self.startsSentence(before: before, token: token),
+            around: Self.sentenceWords(before.hasSuffix(token) ? String(before.dropLast(token.count)) : before)
+        ) else { return fix }
+        lastFixLanguage = .romanian
+        return spelled
+    }
+
+    private func replacementBeforeDiacritics(for token: String) -> String? {
         lastFixNeuralDiagnostic = nil
         if let shortcut = shortcut(for: token) {
             lastFixLanguage = nil

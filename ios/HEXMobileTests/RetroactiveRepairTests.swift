@@ -173,12 +173,17 @@ final class RetroactiveRepairTests: XCTestCase {
                 XCTAssertEqual(autocorrect.lastRevisionLanguage, .english)
             }
 
-            for typed in ["Its name", "In its place", "Were you", "Well done", "Cred ca its better", "Its aici"] {
+            for typed in ["Its name", "In its place", "Were you", "Well done", "Its aici"] {
                 rig.reset()
                 rig.typeText(typed)
                 rig.tapKey(ending)
                 XCTAssertEqual(rig.target.text, typed + delimiter)
             }
+            // Romanian typed without diacritics takes them, and the English after is left.
+            rig.reset()
+            rig.typeText("Cred ca its better")
+            rig.tapKey(ending)
+            XCTAssertEqual(rig.target.text, "Cred că its better" + delimiter)
 
             rig.reset()
             rig.typeText("I think its ")
