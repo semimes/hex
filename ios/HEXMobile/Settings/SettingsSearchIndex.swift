@@ -246,6 +246,25 @@ extension SettingsSearch {
             ),
             lab(String(localized: "Tools in the bar"), String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"), "toolbar arrow redo"),
             lab(
+                String(localized: "Sidekick"),
+                String(localized: "A column beside the keys with the bar's tools, your recent clips and macros. The Sidekick tool in the bar shows it"),
+                "side column panel ipad landscape"
+            ),
+            Item(
+                page: .experiments, title: String(localized: "Placement"), keywords: "sidekick side column",
+                under: String(localized: "Sidekick"), isShown: { SidekickSettings().isEnabled }
+            ),
+            lab(
+                String(localized: "Panels"),
+                String(localized: "A Panels tool in the bar shows small tools in place of the keys, such as a calculator, each a short script you can change or write"),
+                "calculator symbols javascript custom tools"
+            ),
+            lab(
+                String(localized: "Adaptive rules"),
+                String(localized: "Change a few keyboard settings by field, orientation, width or language, only while a rule matches"),
+                "context conditions automatic"
+            ),
+            lab(
                 String(localized: "Typing statistics"),
                 String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
                 "stats words per minute wpm streak count"

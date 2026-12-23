@@ -1563,6 +1563,95 @@ a row with a word, a day with none yet today keeping yesterday's), the last seve
 bars, today's keys and the best day's speed, and Reset statistics. Scene:
 `settings-experiments-on-stats`, with example counts.
 
+## Sidekick (full keyboard, Settings › Labs › Sidekick)
+
+Off until turned on (`experiments.sidekick`, `--experiment-sidekick`), and only with Tools in the
+bar on, whose rail gets a Sidekick tool after Macros. Off, the keyboard is held by `SidekickHost` at
+its full size and nothing else changes.
+
+`SidekickHost` holds the keyboard and puts the Sidekick column beside it (`SidekickLayout`), by the
+width inside the safe area alone, never the device model:
+
+- **Side by side** (Automatic from 600 pt: an iPad, the unfolded Duo, a turned iPhone): the keys
+  narrow to make room for a column of about a third of the width, 180 to 300 pt. The Sidekick tool
+  hides and shows it, and that's kept (`keyboard.sidekick.hiddenBesideKeys`).
+- **Slide aside** (Automatic under 600 pt: an upright iPhone, the folded Duo, a narrow iPad window):
+  the Sidekick tool slides the keys away at their own size, leaving their last 52 pt as an edge
+  that takes them back. It always opens on the keys.
+- Placement in the Labs card picks Automatic, Slide aside or Side by side. The keyboard's height
+  never changes, and touches under way are cancelled as the keys move.
+
+The column holds the rail's tools that act at once (Clipboard, Macros, Undo, Hide keyboard,
+Settings) and a button that moves it to the other side (`keyboard.sidekick.side`), then up to 8
+recent clips while Clipboard history is on and the macros while Macros is on, never in a password
+field. A clip or macro goes in as from its panel; a slid Sidekick then gives the keys back. With
+one-handed mode (#36), the Sidekick host holds the one-handed host (`SidekickHost(content:keyboard:)`).
+
+Scenes: `full-keyboard-sidekick[-dark]`, `-sidekick-closed` and `-sidekick-beside` (Side by side at
+any width), with `--experiment-bar-tools --experiment-macros --experiment-sidekick`.
+
+## Adaptive rules (full keyboard, Settings › Labs › Adaptive rules)
+
+Off until turned on (`experiments.adaptiveRules`, `--experiment-adaptive-rules`); off, no rule
+changes anything. After Clink's adaptive setups, each rule (`AdaptiveRule`, up to 32, as JSON in
+the App Group at `keyboard.adaptiveRules`) says when it applies and what it changes while it does:
+
+- **When**, each Any or one choice, all of which must match: the field (Text, Search, Web
+  address, Email or Numbers, from `KeyboardFieldKind`), the orientation, the width (Wide from
+  600 pt in the safe area, Sidekick's cutoff, so an iPad, an unfolded Duo or a turned iPhone; the
+  whole keyboard's width, a Sidekick column included) and the keyboard language. Hex can't tell
+  which app it's in, so there are no per-app rules.
+- **Then**, each Keep, On or Off: Autocorrect, Auto-capitalization, Swipe typing and Number row,
+  and Sidekick placement while Sidekick is on.
+
+Rules apply top to bottom: where two change the same setting, the lower one wins, and each rule's
+up and down arrows in Labs move it (`AdaptiveRuleStore.move`). The keyboard
+works out the matching rules' changes (`AdaptiveRules.active`) as it appears, when the field or
+language changes, and on layout (turned, unfolded or resized), and `FullKeyboardSettings` and
+`SidekickSettings` return them in place of the saved values. Nothing is saved over: the saved
+setting comes back once no rule changes it, and the app's Settings always shows what's saved.
+
+Scenes: `settings-experiments-on-rules[-edit]` (two sample rules, the editor open).
+
+## Panels (full keyboard, Settings › Labs › Panels)
+
+Off until turned on (`experiments.panels`, `--experiment-panels`), and only with Tools in the bar
+on, whose rail gets a Panels tool after Macros (Sidekick's column gets it too). After Clink's
+panels, each panel (`KeyboardPanel`, up to 20, as JSON in the App Group at `settings.panels`) is a
+short JavaScript program run in JavaScriptCore:
+
+- `view(state, context)` returns the panel as nodes (`KeyboardPanelNode`): `text` (`text`,
+  `size: "large"`, `align: "right"`), `button` (`label`, `action`, `insert`, `style`: `key`,
+  `accent` or `plain`), `row`, `column` and `grid` (`columns`), each with `children`; `flex`
+  weights a row's children. An array is a column and a string a line of text. At most 400
+  nodes, 8 deep.
+- A button's `insert` types its text without running the script; its `action` calls
+  `action(state, id, context)`, whose result is the next state (none keeps it). `insert(text)`
+  types from a script. `initial(context)` gives the first state. `context` has `selection`,
+  `before`, `after`, `language` and `date`, never the clipboard.
+
+The Panels tool shows the last panel used over the bar and the keys, with a pill per panel and
+the way back (`KeyboardPanelView`). Buttons share the height text leaves, 32 to 54 pt, so the
+calculator fills an iPhone's keyboard and stays the same size on an iPad; past that it scrolls.
+One JavaScript context (`KeyboardPanelRuntime`) lives on its own queue while a panel shows and
+ends when it closes, another panel is picked, or memory runs low. Each call gets a second; a
+script past it is given up on, as a macro's is, and the panel says so with the way back to the keys
+still there. JavaScriptCore can't stop a script, so its thread keeps a CPU core busy until iOS ends
+the keyboard; a script that was stopped isn't run again in that process (the panel says it was
+stopped earlier) until its text changes, so reopening it never starts another. A script that
+throws shows its error under the bar and keeps the panel as it was. The state is kept as JSON (`keyboard.panelState`,
+up to 16,000 characters each) between openings.
+
+Starters: Calculator (types its result with Type) and Symbols (arrows, maths, money and marks).
+Labs' editor shows the panel live with the keyboard's own view and runtime, keeping no state.
+
+Memory, in the real keyboard in Safari (iPhone 17 Pro simulator, iOS 27.3): 32.3 MB with the rail
+open, 35.7 MB with the Calculator showing, 36.2 MB at most while using it, 34.4 MB once closed
+(JavaScriptCore's one-time setup), and 34.4 MB again after a second opening and closing.
+
+Scenes: `full-keyboard-panels[-dark]` and `-panels-symbols` with `--experiment-bar-tools
+--experiment-panels`; `settings-experiments-on-panels[-edit]`.
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so

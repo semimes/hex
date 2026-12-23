@@ -54,6 +54,8 @@ final class SettingsSearchTests: XCTestCase {
         let elsewhere: Set = [
             "Key flicks", "Join the keyboard when unfolded", "Undo last import",
             "Include fixes Hex learned", "Open a words file…", "Preset",
+            // An adaptive rule's editor.
+            "Rule on",
         ]
         let indexed = Set(SettingsSearch.items.map(\.title))
         let rows = source.matches(of: row).map { String($0.output.1) }
