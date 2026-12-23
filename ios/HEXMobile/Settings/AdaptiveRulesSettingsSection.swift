@@ -32,15 +32,23 @@ struct AdaptiveRulesSettingsSection: View {
             )
 
             if isOn {
-                ForEach(rules) { rule in
+                let all = rules
+                ForEach(Array(all.enumerated()), id: \.element.id) { index, rule in
                     SettingsDivider()
-                    Button {
-                        isNew = false
-                        editing = rule
-                    } label: {
-                        AdaptiveRuleRow(rule: rule)
+                    HStack(spacing: 0) {
+                        Button {
+                            isNew = false
+                            editing = rule
+                        } label: {
+                            AdaptiveRuleRow(rule: rule)
+                        }
+                        .buttonStyle(.plain)
+                        if all.count > 1 {
+                            moveButton(rule, by: -1, enabled: index > 0)
+                            moveButton(rule, by: 1, enabled: index < all.count - 1)
+                                .padding(.trailing, 8)
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
                 SettingsDivider()
                 Button {
@@ -57,7 +65,7 @@ struct AdaptiveRulesSettingsSection: View {
                 .buttonStyle(.plain)
                 .disabled(rules.count >= AdaptiveRuleStore.limit)
                 if rules.count > 1 {
-                    Text("Where two rules change the same setting, the lower one wins.")
+                    Text("Where two rules change the same setting, the lower one wins. The arrows move a rule up or down.")
                         .font(.footnote)
                         .foregroundStyle(HexTheme.textMuted)
                         .padding(.horizontal, 16)
@@ -90,6 +98,24 @@ struct AdaptiveRulesSettingsSection: View {
                 }
             )
         }
+    }
+}
+
+extension AdaptiveRulesSettingsSection {
+    private func moveButton(_ rule: AdaptiveRule, by step: Int, enabled: Bool) -> some View {
+        Button {
+            AdaptiveRuleStore().move(rule.id, by: step)
+            revision += 1
+        } label: {
+            Image(systemName: step < 0 ? "chevron.up" : "chevron.down")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(enabled ? HexTheme.textBase : HexTheme.textMuted.opacity(0.4))
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(step < 0 ? String(localized: "Move \(rule.name) up") : String(localized: "Move \(rule.name) down"))
     }
 }
 

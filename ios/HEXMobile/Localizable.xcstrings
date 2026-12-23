@@ -9637,16 +9637,6 @@
         }
       }
     },
-    "Where two rules change the same setting, the lower one wins." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "两条规则更改同一设置时，以靠下的规则为准。"
-          }
-        }
-      }
-    },
     "Wide" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9673,6 +9663,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宽度"
+          }
+        }
+      }
+    },
+    "Where two rules change the same setting, the lower one wins. The arrows move a rule up or down." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两条规则更改同一设置时，以靠下的规则为准。用箭头上下移动规则。"
+          }
+        }
+      }
+    },
+    "Move %@ up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移%@"
+          }
+        }
+      }
+    },
+    "Move %@ down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移%@"
           }
         }
       }

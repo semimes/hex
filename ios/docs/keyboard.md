@@ -1601,7 +1601,8 @@ the App Group at `keyboard.adaptiveRules`) says when it applies and what it chan
 - **Then**, each Keep, On or Off: Autocorrect, Auto-capitalization, Swipe typing and Number row,
   and Sidekick placement while Sidekick is on.
 
-Rules apply top to bottom: where two change the same setting, the lower one wins. The keyboard
+Rules apply top to bottom: where two change the same setting, the lower one wins, and each rule's
+up and down arrows in Labs move it (`AdaptiveRuleStore.move`). The keyboard
 works out the matching rules' changes (`AdaptiveRules.active`) as it appears, when the field or
 language changes, and on layout (turned, unfolded or resized), and `FullKeyboardSettings` and
 `SidekickSettings` return them in place of the saved values. Nothing is saved over: the saved

@@ -69,6 +69,16 @@ final class AdaptiveRulesTests: XCTestCase {
         // A changed rule is read again, not the one decoded before.
         store.rules = [AdaptiveRule(name: "Row", numberRow: true)]
         XCTAssertEqual(store.overrides(in: phone).numberRow, true)
+        // Moving a rule changes which one wins; past either end nothing moves.
+        let off = AdaptiveRule(name: "No row", numberRow: false)
+        store.rules = [off, AdaptiveRule(name: "Row", numberRow: true)]
+        store.move(off.id, by: -1)
+        XCTAssertEqual(store.overrides(in: phone).numberRow, true)
+        store.move(off.id, by: 1)
+        XCTAssertEqual(store.rules.map(\.name), ["Row", "No row"])
+        XCTAssertEqual(store.overrides(in: phone).numberRow, false, "now lower, it wins")
+        store.move(off.id, by: 1)
+        XCTAssertEqual(store.rules.map(\.name), ["Row", "No row"])
         defaults.set(Data("not json".utf8), forKey: AdaptiveRuleStore.rulesKey)
         XCTAssertEqual(store.overrides(in: phone), AdaptiveOverrides())
         XCTAssertEqual(store.rules, [])

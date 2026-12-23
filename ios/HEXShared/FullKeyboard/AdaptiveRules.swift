@@ -161,6 +161,14 @@ struct AdaptiveRuleStore {
         }
     }
 
+    /// Moves the rule one place up (`-1`) or down (`1`), which decides which of two rules wins.
+    func move(_ id: AdaptiveRule.ID, by step: Int) {
+        var all = rules
+        guard let from = all.firstIndex(where: { $0.id == id }), all.indices.contains(from + step) else { return }
+        all.swapAt(from, from + step)
+        rules = all
+    }
+
     /// What the rules change in `context`, or nothing with the lab off. The keyboard asks on
     /// every layout, so the rules are decoded again only when their JSON changed.
     func overrides(in context: AdaptiveContext) -> AdaptiveOverrides {
