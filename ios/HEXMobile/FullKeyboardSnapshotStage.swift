@@ -272,8 +272,10 @@ struct FullKeyboardSnapshotStage: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
             FullKeyboardFixture(state: state, draft: draft, darkKeyboard: darkApp || darkField)
-                .frame(height: KeyboardLayout.height(for: .portrait, numberRow: FullKeyboardSettings().numberRow)
-                    + (state == "emoji-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
+                .frame(height: KeyboardLayout.height(
+                    for: .portrait, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().activeKeySize
+                )
+                    + (state == "emoji-search" || state == "clipboard-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
                     // `--short-by 20`: a view shorter than the keyboard asks for, as iOS gives in Spotlight.
                     - (Self.argument(after: "--short-by").flatMap(Double.init).map { CGFloat($0) } ?? 0))
                 .background(Color(uiColor: backdrop).ignoresSafeArea(edges: .bottom))
@@ -478,6 +480,44 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 if state != "strip-tools-closed" { view.debugToggleTools() }
                 if state == "strip-tools-style" { view.debugUse(.style) }
                 if state == "strip-tools-translation" { view.debugUse(.translate) }
+            case "macros":
+                // Settings › Labs › Macros (with `--experiment-bar-tools --experiment-macros`):
+                // the rail's Macros tool opens its panel.
+                view.keyboardDidAppear()
+                view.debugToggleTools()
+                view.debugUse(.macros)
+            case "clipboard", "clipboard-groups", "clipboard-group", "clipboard-search":
+                // Clipboard history with Settings › Labs › Clipboard search and groups on: the
+                // panel, a clip's actions with Group, a group's pill, and a search. In memory,
+                // so the App Group's clips are left alone.
+                let suite = "snapshot.clipboard"
+                UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+                let settings = ClipboardHistorySettings(defaults: UserDefaults(suiteName: suite))
+                settings.isEnabled = true
+                settings.searchAndGroups = true
+                settings.groups = ["Work", "Addresses"]
+                let store = ClipboardHistoryStore(fileURL: nil, settings: settings)
+                let now = Date()
+                store.loadPreviewEntries([
+                    ClipboardEntry(text: "Flat 4, 12 Strada Ion Câmpineanu, Bucharest", kind: .clip, createdAt: now.addingTimeInterval(-86_400 * 3), pinned: true, group: "Addresses"),
+                    ClipboardEntry(text: "Standup moved to 10:30, same room", kind: .clip, createdAt: now.addingTimeInterval(-7_200), pinned: true, group: "Work"),
+                    ClipboardEntry(text: "https://github.com/semimes/hex/pull/37", kind: .clip, createdAt: now.addingTimeInterval(-60)),
+                    ClipboardEntry(text: "Running 10 min late, start without me", kind: .dictation, createdAt: now.addingTimeInterval(-600)),
+                    ClipboardEntry(text: "Invoice 2026-114 is attached, due in 14 days", kind: .clip, createdAt: now.addingTimeInterval(-3_600 * 5)),
+                ])
+                model.hasFullAccess = true
+                view.clipboardStore = store
+                view.clipboardHistoryOverride = true
+                view.openClipboardPanel()
+                if state == "clipboard-groups", let id = store.entries.first(where: { $0.isURL })?.id {
+                    view.clipboardPanel?.setExpanded(id: id)
+                }
+                if state == "clipboard-group" { view.clipboardPanel?.selectGroup("Work", notifyFeedback: false) }
+                if state == "clipboard-search" {
+                    view.beginClipboardSearch()
+                    for letter in "inv" { view.routedTarget.insertText(String(letter)) }
+                    view.refreshClipboardSearch()
+                }
             case "tools-sequence":
                 // The rail opening and closing, then turned back midway each way.
                 let slow = MotionDebug.slow

@@ -101,6 +101,8 @@ struct FullKeyboardSettings {
     static let noCommaKeyLaunchArgument = "--experiment-no-comma-key"
     /// Simulator scenes pass `--experiment-bar-tools` for Settings › Labs › Tools in the bar.
     static let barToolsLaunchArgument = "--experiment-bar-tools"
+    /// Simulator scenes pass `--experiment-macros` for Settings › Labs › Macros.
+    static let macrosLaunchArgument = "--experiment-macros"
     /// Simulator scenes pass `--experiment-live-words` for Settings › Labs › Words fix
     /// themselves as you type.
     static let liveWordsLaunchArgument = "--experiment-live-words"
@@ -158,6 +160,11 @@ struct FullKeyboardSettings {
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
         static let compactKeyboardMenu = "experiments.compactKeyboard"
         static let numberRowHeight = "settings.keyboardNumberRowHeight"
+        static let keySizeLab = "experiments.keySize"
+        static let keyHeight = "settings.keyboardKeyHeight"
+        static let keySpacing = "settings.keyboardKeySpacing"
+        static let keyRoundness = "settings.keyboardKeyRoundness"
+        static let landscapeKeyHeight = "settings.keyboardLandscapeKeyHeight"
         static let periodComma = "experiments.periodComma"
         static let gboardDelete = "experiments.gboardDelete"
         static let autocorrectStrength = "experiments.autocorrectStrength"
@@ -173,6 +180,7 @@ struct FullKeyboardSettings {
         static let commaPeriodKeys = "experiments.commaPeriodKeys"
         static let noCommaKey = "experiments.noCommaKey"
         static let barTools = "experiments.barTools"
+        static let macros = "experiments.macros"
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
         static let emojiFavourites = "experiments.emojiFavourites"
@@ -509,6 +517,34 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
     }
 
+    /// Settings › Labs › Key size (off by default): shows Settings › Keyboard › Key size, and
+    /// the keyboard uses its size (`activeKeySize`). Off, the chosen size is kept for later.
+    var keySizeLab: Bool {
+        get { defaults?.object(forKey: Key.keySizeLab) as? Bool ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.keySizeLab) }
+    }
+
+    /// The keys' size as the keyboard draws them: Key size's while its lab is on, Apple's otherwise.
+    var activeKeySize: KeyboardKeySize { keySizeLab ? keySize : .standard }
+
+    /// Settings › Keyboard › Key size: the keys' height upright and turned, their spacing and
+    /// their roundness, each a share of Apple's (`KeyboardKeySize`); Apple's keys until changed.
+    var keySize: KeyboardKeySize {
+        get {
+            func value(_ key: String) -> CGFloat { (defaults?.object(forKey: key) as? Double).map { CGFloat($0) } ?? 1 }
+            return KeyboardKeySize(
+                height: value(Key.keyHeight), spacing: value(Key.keySpacing),
+                roundness: value(Key.keyRoundness), landscapeHeight: value(Key.landscapeKeyHeight)
+            )
+        }
+        nonmutating set {
+            defaults?.set(Double(newValue.height), forKey: Key.keyHeight)
+            defaults?.set(Double(newValue.spacing), forKey: Key.keySpacing)
+            defaults?.set(Double(newValue.roundness), forKey: Key.keyRoundness)
+            defaults?.set(Double(newValue.landscapeHeight), forKey: Key.landscapeKeyHeight)
+        }
+    }
+
     /// Settings › Labs › Your tweaks › Steady suggestion bar (on by default): the bar keeps its
     /// height in every app (the keys give way when iOS gives less room) and its three words share
     /// one size (`KeyboardMetrics.keepsStripHeight`, `KeyboardStripView.steadyBar`).
@@ -637,6 +673,14 @@ struct FullKeyboardSettings {
     var barTools: Bool {
         get { defaults?.bool(forKey: Key.barTools) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.barTools) }
+    }
+
+    /// Settings › Labs › Macros (off by default): a Macros tool among Tools in the bar types saved
+    /// text, its tokens filled and its script run (`KeyboardMacro`). Stored as
+    /// `experiments.macros`; the macros themselves are `KeyboardMacroStore`'s.
+    var macros: Bool {
+        get { defaults?.bool(forKey: Key.macros) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.macros) }
     }
 
     /// Settings › Labs › Words fix themselves as you type: the word being typed is read again
@@ -777,6 +821,9 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.barToolsLaunchArgument) {
             barTools = true
+        }
+        if arguments.contains(Self.macrosLaunchArgument) {
+            macros = true
         }
         if arguments.contains(Self.liveWordsLaunchArgument) {
             liveWords = true

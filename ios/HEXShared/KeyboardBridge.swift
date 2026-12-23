@@ -85,6 +85,8 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     case pasteSettings
     /// Opens Settings › Keyboard: the bar's Settings tool.
     case keyboardSettings
+    /// Opens Settings › Labs at Macros: the keyboard's Macros panel's edit button.
+    case macroSettings
     /// Opens Hex at Home: the Hex key menu's Open Hex.
     case home
     case startSession(requestedAt: TimeInterval?)
@@ -118,6 +120,8 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
             self = .pasteSettings
         case "/settings":
             self = .keyboardSettings
+        case "/macros":
+            self = .macroSettings
         case "/home":
             self = .home
         case "/start":
@@ -137,14 +141,14 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     /// Opens a page of Hex, starting no session.
     var opensPage: Bool {
         switch self {
-        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .home: true
+        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .macroSettings, .home: true
         case .startSession, .startRecording: false
         }
     }
 
     var requestedAt: TimeInterval? {
         switch self {
-        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .home:
+        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .macroSettings, .home:
             nil
         case .startSession(let ts), .startRecording(_, let ts, _):
             ts
@@ -174,6 +178,9 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
 
         case .keyboardSettings:
             components.path = "/settings"
+
+        case .macroSettings:
+            components.path = "/macros"
 
         case .home:
             components.path = "/home"
