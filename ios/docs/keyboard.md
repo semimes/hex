@@ -1672,8 +1672,11 @@ short JavaScript program run in JavaScriptCore:
   `before`, `after`, `language` and `date`, never the clipboard.
 
 The Panels tool shows the last panel used over the bar and the keys, with a pill per panel and
-the way back (`KeyboardPanelView`). Buttons share the height text leaves, 32 to 54 pt, so the
-calculator fills an iPhone's keyboard and stays the same size on an iPad; past that it scrolls.
+the way back (`KeyboardPanelView`). Buttons share the height text leaves, 22 to 54 pt, so the
+calculator fits a turned iPhone and stays the same size on an iPad; text in a row of buttons
+takes their height. A taller panel scrolls, from a
+drag that starts on a button too, and flashes its scroll bar; iOS's scroll-edge blur is off on the
+pills and the body, as on the clipboard and emoji panels.
 One JavaScript context (`KeyboardPanelRuntime`) lives on its own queue while a panel shows and
 ends when it closes, another panel is picked, or memory runs low. Each call gets a second; a
 script past it is given up on, as a macro's is, and the panel says so with the way back to the keys

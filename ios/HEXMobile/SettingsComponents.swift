@@ -703,6 +703,14 @@ enum SettingsSnapshotFixture {
                 function action(s, id) { if (id === "throw") throw new Error("Broke on purpose"); while (true) {} }
                 """),
                 KeyboardPanel(name: "Loop", script: "function view() { while (true) {} }"),
+            ] : []) + (scene.contains("-panels-tall") ? [
+                // `settings-experiments-on-panels-tall`: 40 buttons, far taller than any keyboard.
+                KeyboardPanel(name: "Tall", script: """
+                function view() {
+                  var b = []; for (var i = 1; i <= 40; i++) b.push({ type: "button", label: "Item " + i, insert: "#" + i })
+                  return [{ type: "text", text: "Forty items" }, { type: "grid", columns: 2, children: b }]
+                }
+                """),
             ] : [])
         }
         let stats = TypingStatsSettings()

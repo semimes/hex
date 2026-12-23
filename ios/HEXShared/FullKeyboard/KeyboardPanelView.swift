@@ -2,10 +2,12 @@ import UIKit
 
 /// Settings › Labs › Panels in the keyboard: a bar with the way back and a pill per panel, then
 /// the panel's nodes (`KeyboardPanelNode`), at the keyboard's own height like the macros'.
-/// Buttons share the room left after text, between `buttonHeights`; past that it scrolls.
+/// Buttons share the room left after text, between `buttonHeights`; past that it scrolls, from
+/// a drag on a button too, and flashes its scroll bar to say so.
 @MainActor
 final class KeyboardPanelView: UIView {
-    static let buttonHeights: ClosedRange<CGFloat> = 32...54
+    /// From 22 pt, so the Calculator's six rows fit a turned iPhone's keyboard.
+    static let buttonHeights: ClosedRange<CGFloat> = 22...54
     private static let gap: CGFloat = 6
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { applyPalette() } } }
@@ -22,7 +24,7 @@ final class KeyboardPanelView: UIView {
     private var pillButtons: [UIButton] = []
     private let topSeparator = UIView()
     private let messageLabel = UILabel()
-    private let body = UIScrollView()
+    private let body = PanelScrollView()
     private var root: KeyboardPanelNode = .column([])
     private var nodeViews: [UIView] = []
     private struct BuildKey: Equatable { var body: CGRect, inset: CGFloat, buttonHeight: CGFloat }
@@ -44,6 +46,9 @@ final class KeyboardPanelView: UIView {
         messageLabel.font = .systemFont(ofSize: 12)
         messageLabel.numberOfLines = 2
         messageLabel.isHidden = true
+        // iOS 26's edge blur would cover the whole 30 pt row of pills, and the body's first row.
+        pills.hideEdgeEffects()
+        body.hideEdgeEffects()
         body.showsHorizontalScrollIndicator = false
         body.delaysContentTouches = false
         body.backgroundColor = .clear
@@ -144,7 +149,7 @@ final class KeyboardPanelView: UIView {
         topSeparator.frame = CGRect(x: col.minX + side, y: barBottom - hairline, width: col.width - 2 * side, height: hairline)
 
         let inset = max(6, side + 3)
-        var top = barBottom + Self.gap
+        var top = barBottom + 4
         if !messageLabel.isHidden {
             let labelWidth = col.width - 2 * inset
             let height = ceil(messageLabel.sizeThatFits(CGSize(width: labelWidth, height: 40)).height)
@@ -169,6 +174,16 @@ final class KeyboardPanelView: UIView {
         let height = place(root, in: CGRect(x: inset, y: 0, width: max(0, col.width - 2 * inset), height: 0), buttonHeight: buttonHeight)
         body.contentSize = CGSize(width: col.width, height: height)
         body.contentInset.bottom = bottom
+        body.verticalScrollIndicatorInsets.bottom = bottom
+        if overflows { body.flashScrollIndicators() }
+    }
+
+    /// Taller than the keyboard: the rest is a scroll away.
+    var overflows: Bool { body.contentSize.height + body.contentInset.bottom > body.bounds.height + 0.5 }
+
+    /// Lets a drag that starts on a button scroll the panel, as a table does.
+    private final class PanelScrollView: UIScrollView {
+        override func touchesShouldCancel(in view: UIView) -> Bool { true }
     }
 
     /// A node's height as text's fixed points plus how many rows of buttons it stacks.
@@ -178,8 +193,9 @@ final class KeyboardPanelView: UIView {
         case .button: return (0, 1)
         case .row(let children):
             let parts = children.map(measure)
+            // With buttons, text fills their height; only what holds buttons adds fixed points.
             let rows = parts.map(\.rows).max() ?? 0
-            let fixed = rows > 0 ? 0 : parts.map(\.fixed).max() ?? 0
+            let fixed = parts.filter { rows == 0 || $0.rows > 0 }.map(\.fixed).max() ?? 0
             return (fixed, rows)
         case .column(let children):
             let parts = children.map(measure)
@@ -188,8 +204,9 @@ final class KeyboardPanelView: UIView {
         case .grid(let columns, let children):
             let lines = CGFloat((children.count + columns - 1) / columns)
             let parts = children.map(measure)
+            // With buttons, text fills their height; only what holds buttons adds fixed points.
             let rows = parts.map(\.rows).max() ?? 0
-            let fixed = rows > 0 ? 0 : parts.map(\.fixed).max() ?? 0
+            let fixed = parts.filter { rows == 0 || $0.rows > 0 }.map(\.fixed).max() ?? 0
             return (lines * fixed + max(0, lines - 1) * gap, lines * rows)
         }
     }
@@ -213,7 +230,9 @@ final class KeyboardPanelView: UIView {
             label.minimumScaleFactor = 0.5
             label.textAlignment = alignRight ? .right : .natural
             label.textColor = palette.textBase
-            let height = max(large ? 40 : 22, frame.height)
+            // In a row of buttons, as tall as they are (`measure`); on its own line, its own height.
+            let height = frame.height > 0 ? frame.height : (large ? 40 : 22)
+            label.font = label.font.withSize(min(label.font.pointSize, height * 0.8))
             label.frame = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: height)
             add(label)
             return height
@@ -224,7 +243,8 @@ final class KeyboardPanelView: UIView {
             add(button)
             return button.frame.height
         case .row(let children):
-            let height = children.map { Self.measure($0) }.map { $0.fixed + $0.rows * buttonHeight }.max() ?? 0
+            let (fixed, rows) = Self.measure(node)
+            let height = fixed + rows * buttonHeight
             let weights = children.map(Self.flex)
             let total = CGFloat(weights.reduce(0, +))
             let room = frame.width - CGFloat(max(0, children.count - 1)) * gap
@@ -243,7 +263,9 @@ final class KeyboardPanelView: UIView {
             return max(0, y - frame.minY - (children.isEmpty ? 0 : gap))
         case .grid(let columns, let children):
             let cellWidth = (frame.width - CGFloat(columns - 1) * gap) / CGFloat(columns)
-            let cellHeight = children.map { Self.measure($0) }.map { $0.fixed + $0.rows * buttonHeight }.max() ?? 0
+            let lines = CGFloat((children.count + columns - 1) / columns)
+            let (fixed, rows) = Self.measure(node)
+            let cellHeight = lines > 0 ? (fixed + rows * buttonHeight - (lines - 1) * gap) / lines : 0
             for (index, child) in children.enumerated() {
                 let row = index / columns, column = index % columns
                 let cell = CGRect(
@@ -252,7 +274,6 @@ final class KeyboardPanelView: UIView {
                 )
                 _ = place(child, in: cell, buttonHeight: buttonHeight)
             }
-            let lines = CGFloat((children.count + columns - 1) / columns)
             return max(0, lines * (cellHeight + gap) - gap)
         }
     }
@@ -274,7 +295,7 @@ final class KeyboardPanelView: UIView {
             layer.cornerRadius = 9
             layer.cornerCurve = .continuous
             label.text = title
-            label.font = .systemFont(ofSize: title.count <= 2 ? 22 : 15, weight: title.count <= 2 ? .regular : .medium)
+            label.font = Self.font(for: title, height: 54)
             label.textAlignment = .center
             label.adjustsFontSizeToFitWidth = true
             label.minimumScaleFactor = 0.6
@@ -307,7 +328,14 @@ final class KeyboardPanelView: UIView {
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            label.frame = bounds.insetBy(dx: 4, dy: 2)
+            label.frame = bounds.insetBy(dx: 4, dy: 1)
+            label.font = Self.font(for: label.text ?? "", height: bounds.height)
+        }
+
+        /// A symbol at 22 pt and a word at 15, smaller only where the button is too short for it.
+        private static func font(for title: String, height: CGFloat) -> UIFont {
+            let short = title.count <= 2
+            return .systemFont(ofSize: min(short ? 22 : 15, max(11, height * 0.72)), weight: short ? .regular : .medium)
         }
     }
 }
