@@ -62,6 +62,31 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         XCTAssertNil(KeyboardLayout(width: 402, layer: .numbers).keys.first { $0.row == 3 && $0.character == "," })
     }
 
+    /// Rares: "I have an emoji. The gboard layout yk": 123, emoji, space, period, return in every
+    /// field. Search keeps that row; email's @ and a web address's / stand left of the space bar,
+    /// where Gboard's comma is, so 123, emoji, the period and return never move.
+    func testGboardFieldsKeepThePeriodBesideReturn() throws {
+        for width in [CGFloat(375), 402, 440] {
+            func at(_ key: KeyboardKey?) -> [CGFloat] {
+                key.map { [$0.frame.minX, $0.frame.width].map { ($0 * 100).rounded() } } ?? []
+            }
+            func row(_ field: KeyboardFieldKind) -> [KeyboardKey] {
+                KeyboardLayout(width: width, field: field, showsEmoji: true, numberRow: true, commaPeriodKeys: true, noCommaKey: true, gboard: true)
+                    .keys.filter { $0.row == 3 }.sorted { $0.frame.minX < $1.frame.minX }
+            }
+            let text = row(.text)
+            XCTAssertEqual(text.map(\.label), ["123", "emoji", "space", ".", "return"])
+            XCTAssertEqual(row(.webSearch).map(at), text.map(at), "search: \(width)")
+            for (field, extra) in [(KeyboardFieldKind.email, "@"), (.url, "/")] {
+                let keys = row(field)
+                XCTAssertEqual(keys.map(\.label), ["123", "emoji", extra, "space", ".", "return"], "\(field) \(width)")
+                for label in ["123", "emoji", ".", "return"] {
+                    XCTAssertEqual(at(keys.first { $0.label == label }), at(text.first { $0.label == label }), "\(field) \(label) \(width)")
+                }
+            }
+        }
+    }
+
     func testGboardLetterHintsHideDigitsWhenTheNumberRowIsVisible() {
         for language in [KeyboardLanguage.english, .romanian] {
             let layout = KeyboardLayout(width: 402, language: language, gboard: true)
