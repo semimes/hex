@@ -114,6 +114,11 @@ nonisolated struct CustomKeyboardLayout: Codable, Equatable, Hashable, Identifia
     /// its height from page to page.
     var hasTopRow: Bool { pages.contains { $0.topRow?.isEmpty == false } }
 
+    /// The macros this layout's keys run, in key order.
+    var macroIDs: [UUID] {
+        pages.flatMap { ($0.topRow ?? []) + ($0.rows ?? []).joined() }.compactMap(\.action?.macro)
+    }
+
     /// `layer`'s keys in `row` (`KeyboardLayout.numberRowIndex` the top row), in order.
     func keys(on layer: KeyboardLayer, row: Int) -> [Key] {
         guard let page = page(layer) else { return [] }
@@ -231,7 +236,8 @@ nonisolated struct CustomKeyboardLayout: Codable, Equatable, Hashable, Identifia
 /// later Hex can add actions (macros, snippets, cursor moves) without changing the file
 /// format. A Hex that doesn't know an action's type types the key's output instead.
 nonisolated struct KeyAction: Codable, Equatable, Hashable, Sendable {
-    /// "page" opens the page named in `value` (`KeyboardLayer`'s saved form).
+    /// "page" opens the page named in `value` (`KeyboardLayer`'s saved form); "macro" runs the
+    /// macro whose id is `value` (Settings › Labs › Macros, `KeyboardMacroStore`).
     var type: String
     var value: String?
     /// A list for actions that take one (a macro's steps).
@@ -250,6 +256,15 @@ nonisolated struct KeyAction: Codable, Equatable, Hashable, Sendable {
     /// The page this action opens, if it opens one.
     var page: KeyboardLayer? {
         type == "page" ? value.flatMap(KeyboardLayer.init(savedName:)) : nil
+    }
+
+    static func macro(_ id: UUID) -> KeyAction {
+        KeyAction(type: "macro", value: id.uuidString)
+    }
+
+    /// The macro this action runs, if it runs one.
+    var macro: UUID? {
+        type == "macro" ? value.flatMap(UUID.init(uuidString:)) : nil
     }
 }
 

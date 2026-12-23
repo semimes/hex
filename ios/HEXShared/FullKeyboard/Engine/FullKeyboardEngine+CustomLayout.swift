@@ -24,8 +24,13 @@ extension FullKeyboardEngine {
     }
 
     /// Runs a custom layout key's action instead of typing it: a page key opens its page, as 123
-    /// and #+= do. False for a key without one, or with one this Hex doesn't know, which types.
+    /// and #+= do, and a macro key runs its macro (`runsMacro`). False for a key without one,
+    /// or with one this Hex doesn't know or can't run, which types.
     func runAction(of key: KeyboardKey) -> Bool {
+        if let macro = key.action?.macro {
+            commitHangulComposition()
+            return runsMacro?(macro) ?? false
+        }
         guard let page = key.action?.page,
               page == .letters || page == .numbers || page == .symbols || layout.custom?.page(page) != nil else { return false }
         commitHangulComposition()

@@ -321,6 +321,39 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(engine.layout.layer, .letters, "without the layout its page goes")
     }
 
+    /// A key with a macro action runs that macro instead of typing, and types its text when the
+    /// macro can't run (Macros off, or the macro deleted).
+    func testAKeyRunsAMacro() throws {
+        var layout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty)
+        let date = KeyboardMacro.starters[0].id
+        layout.letters[2].append(.init(output: "date", label: "Date", action: .macro(date)))
+        XCTAssertEqual(layout.macroIDs, [date])
+        let saved = try JSONDecoder().decode(CustomKeyboardLayout.self, from: JSONEncoder().encode(layout))
+        XCTAssertEqual(saved.sanitized(), layout, "the macro action survives saving")
+
+        let target = FixtureTextTarget()
+        target.autocapitalizationType = UITextAutocapitalizationType.none
+        let engine = FullKeyboardEngine(suggestionExecution: .immediate, target: target)
+        engine.width = 402
+        engine.configureForField()
+        engine.customLayout = layout
+        var ran: [UUID] = []
+        var runs = true
+        engine.runsMacro = { ran.append($0); return runs }
+        let key = try XCTUnwrap(engine.layout.key(.character("date")))
+        XCTAssertEqual(key.label, "Date")
+        func tap() {
+            engine.touchBegan(id: 5, at: CGPoint(x: key.frame.midX, y: key.frame.midY))
+            engine.touchEnded(id: 5, at: CGPoint(x: key.frame.midX, y: key.frame.midY))
+        }
+        tap()
+        XCTAssertEqual(ran, [date])
+        XCTAssertEqual(target.text, "", "the macro types, not the key")
+        runs = false
+        tap()
+        XCTAssertEqual(target.text, "date", "a macro it can't run types the key")
+    }
+
     /// A docked iPad types on the custom letters, with Apple's two-symbol keys after row 3.
     func testADockedIPadTypesOnCustomLetters() throws {
         var layout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty)
@@ -449,6 +482,28 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         XCTAssertTrue(keyboard.deletesSwipedWordsLetterByLetter, "a lab it doesn't use stays as it was")
         profiles.apply(plain)
         XCTAssertTrue(keyboard.customLayouts, "switching away never turns a lab off")
+
+        // Keys of a size other than Apple's turn on Key size; Apple's size doesn't.
+        keyboard.keySize = .standard
+        let standard = profiles.capture(name: "Standard")
+        keyboard.keySize = KeyboardKeySize.Preset.roomy.size
+        let roomy = profiles.capture(name: "Roomy")
+        keyboard.keySizeLab = false
+        profiles.apply(standard)
+        XCTAssertFalse(keyboard.keySizeLab)
+        profiles.apply(roomy)
+        XCTAssertTrue(keyboard.keySizeLab)
+        XCTAssertEqual(keyboard.activeKeySize, KeyboardKeySize.Preset.roomy.size)
+
+        // A layout whose keys run a macro turns on Macros.
+        var withMacro = layout
+        withMacro.letters[2].append(.init(output: "d", label: "Date", action: .macro(KeyboardMacro.starters[0].id)))
+        CustomLayoutStore(defaults: defaults).save(withMacro)
+        keyboard.macros = false
+        profiles.apply(plain)
+        XCTAssertFalse(keyboard.macros)
+        profiles.apply(mine)
+        XCTAssertTrue(keyboard.macros)
     }
 
     /// One file carries a profile and the layouts it types on; reading it back gives the same,
@@ -486,6 +541,21 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         let imported = SavedKeyboardThemes(defaults: elsewhere).themes
         XCTAssertEqual(imported.map { $0["name"] }, ["Dusk"], "replaced by id, not added")
         XCTAssertEqual(imported.first, try JSONDecoder().decode(SetupJSON.self, from: Data(theme.utf8)), "every field kept")
+
+        // A layout whose keys run a macro carries that macro, and importing adds it by id.
+        var macroLayout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty, name: "Signed")
+        let signOff = KeyboardMacro(name: "Sign-off", text: "Thanks,\nRares")
+        KeyboardMacroStore(defaults: defaults).macros = KeyboardMacro.starters + [signOff]
+        macroLayout.letters[2].append(.init(output: "sig", action: .macro(signOff.id)))
+        store.save(macroLayout)
+        LanguageSettings(defaults: defaults).setCustomLayout(macroLayout)
+        let signed = KeyboardProfileStore(defaults: defaults).capture(name: "Signed")
+        let macroFile = try KeyboardSetupFile.read(KeyboardSetupFile.exporting(profiles: [signed], layouts: store).data())
+        XCTAssertEqual(macroFile.macros, [signOff], "only the macros its keys run")
+        let fresh = UserDefaults(suiteName: suiteName + ".macros")!
+        defer { fresh.removePersistentDomain(forName: suiteName + ".macros") }
+        macroFile.importInto(layouts: CustomLayoutStore(defaults: fresh), profiles: KeyboardProfileStore(defaults: fresh))
+        XCTAssertEqual(KeyboardMacroStore(defaults: fresh).macros.map(\.id), KeyboardMacro.starters.map(\.id) + [signOff.id], "added beside the starters")
 
         XCTAssertThrowsError(try KeyboardSetupFile.read(Data("{}".utf8)))
         XCTAssertThrowsError(try KeyboardSetupFile.read(Data(#"{"format":"hex.keyboard-setup","version":99}"#.utf8))) {

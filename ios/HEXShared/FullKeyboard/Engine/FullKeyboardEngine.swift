@@ -276,6 +276,8 @@ final class FullKeyboardEngine {
     var onSelectionStep: (() -> Void)?
     /// Called just before the return key types its line break, so a send can be noticed.
     var onReturn: (() -> Void)?
+    /// Runs a custom layout key's macro (`KeyAction.macro`); false when it can't, so the key types.
+    var runsMacro: ((UUID) -> Bool)?
     /// Called when the emoji key is let go.
     var onEmojiKey: (() -> Void)?
     /// The iPad's hide-keyboard key was let go on.

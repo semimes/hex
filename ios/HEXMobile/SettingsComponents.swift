@@ -430,7 +430,11 @@ enum LayoutEditorFixture {
         layout.pages.append(.init(id: pageLayer, name: "Code", rows: [
             ["{", "}", "[", "]", "(", ")", "<", ">", "=", ";"].map { .init(output: $0) },
             ["func", "let", "var", "if", "else", "return"].map { .init(output: $0) },
-            [.init(output: "=>"), .init(output: "->"), .init(output: "//"), .init(output: "ABC", action: .page(.letters))],
+            [
+                .init(output: "=>"), .init(output: "->"), .init(output: "//"),
+                .init(output: "date", label: "Date", action: .macro(KeyboardMacro.starters[0].id)),
+                .init(output: "ABC", action: .page(.letters)),
+            ],
         ]))
         let store = CustomLayoutStore()
         store.layouts.forEach { store.delete(id: $0.id) }
@@ -438,6 +442,7 @@ enum LayoutEditorFixture {
         LanguageSettings().keyboardLanguages = [.english, .romanian]
         FullKeyboardSettings().customLayouts = true
         FullKeyboardSettings().keyboardProfiles = true
+        FullKeyboardSettings().macros = true
         LanguageSettings().setCustomLayout(layout)
         // Three setups that look different: Everyday on My QWERTY, Work on the built-in QWERTZ
         // with the number row, Romanian first with English.

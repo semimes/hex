@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One key of the layout being edited: what a tap types, what the keycap shows, what holding it
-/// offers (space-separated), whether it opens a page instead, and buttons to move it along its
+/// offers (space-separated), whether it opens a page or runs a macro instead, and buttons to move it along its
 /// row or to the next row, or remove it.
 struct LayoutKeySheet: View {
     @Binding var layout: CustomKeyboardLayout
@@ -9,14 +9,15 @@ struct LayoutKeySheet: View {
     @State private var output = ""
     @State private var label = ""
     @State private var alternates = ""
-    @State private var opens: KeyboardLayer?
+    /// What a tap does instead of typing: open a page, or run a macro (Settings › Labs › Macros).
+    @State private var action: KeyAction?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    if opens == nil {
+                    if action == nil {
                         TextField(String(localized: "Types"), text: $output)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -40,20 +41,24 @@ struct LayoutKeySheet: View {
                     Text("Separate them with spaces. Leave empty to keep the language's own.")
                 }
                 Section {
-                    Picker(String(localized: "Tap"), selection: $opens) {
-                        Text("Types its text").tag(KeyboardLayer?.none)
+                    Picker(String(localized: "Tap"), selection: $action) {
+                        Text("Types its text").tag(KeyAction?.none)
                         ForEach(layout.pages.filter { $0.id != position.page }, id: \.id) { page in
-                            Text(String(localized: "Opens \(LayoutPages.name(of: page))")).tag(KeyboardLayer?.some(page.id))
+                            Text(String(localized: "Opens \(LayoutPages.name(of: page))")).tag(KeyAction?.some(.page(page.id)))
+                        }
+                        ForEach(macros) { macro in
+                            Text(String(localized: "Runs \(macro.name)")).tag(KeyAction?.some(.macro(macro.id)))
                         }
                     }
-                    .onChange(of: opens) { _, page in
-                        if let page, label.isEmpty, output.isEmpty {
-                            label = layout.page(page).map(LayoutPages.name(of:)) ?? ""
+                    .onChange(of: action) { _, action in
+                        if label.isEmpty, output.isEmpty {
+                            if let page = action?.page { label = layout.page(page).map(LayoutPages.name(of:)) ?? "" }
+                            if let id = action?.macro { label = macros.first { $0.id == id }?.name ?? "" }
                         }
                         save()
                     }
                 } footer: {
-                    Text("A key that opens a page shows its label and types nothing.")
+                    Text("A key that opens a page or runs a macro shows its label and types nothing.")
                 }
                 Section {
                     HStack {
@@ -79,9 +84,15 @@ struct LayoutKeySheet: View {
             .onAppear(perform: load)
             .onDisappear {
                 // A key left typing nothing goes.
-                if output.trimmingCharacters(in: .whitespaces).isEmpty, opens == nil { LayoutKeyEdits.remove(position, from: &layout) }
+                if output.trimmingCharacters(in: .whitespaces).isEmpty, action == nil { LayoutKeyEdits.remove(position, from: &layout) }
             }
         }
+    }
+
+    /// Macros a key can run, while Settings › Labs › Macros is on (and the one it runs already).
+    private var macros: [KeyboardMacro] {
+        let all = KeyboardMacroStore().macros
+        return FullKeyboardSettings().macros ? all : all.filter { $0.id == action?.macro }
     }
 
     private func moveButton(_ icon: String, _ title: String, by step: Int = 0, rows: Int = 0) -> some View {
@@ -98,8 +109,8 @@ struct LayoutKeySheet: View {
         let keys = LayoutKeyEdits.keys(layout, page: position.page, row: position.row)
         guard keys.indices.contains(position.index) else { return }
         let key = keys[position.index]
-        opens = key.action?.page
-        output = opens == nil ? key.output : ""
+        action = key.action?.page != nil || key.action?.macro != nil ? key.action : nil
+        output = action == nil ? key.output : ""
         label = key.label ?? ""
         alternates = (key.alternates ?? []).joined(separator: " ")
     }
@@ -108,13 +119,13 @@ struct LayoutKeySheet: View {
         var keys = LayoutKeyEdits.keys(layout, page: position.page, row: position.row)
         guard keys.indices.contains(position.index) else { return }
         let list = alternates.split(whereSeparator: \.isWhitespace).map(String.init)
-        // A page key types nothing: its output is its label, which the keyboard draws.
-        let typed = opens == nil ? output.lowercased() : (label.isEmpty ? "⋯" : label)
+        // A page or macro key types nothing: its output is its label, which the keyboard draws.
+        let typed = action == nil ? output.lowercased() : (label.isEmpty ? "⋯" : label)
         keys[position.index] = CustomKeyboardLayout.Key(
             output: String(typed.prefix(CustomKeyboardLayout.maxOutputLength)),
             label: label.isEmpty ? nil : label,
-            alternates: list.isEmpty || opens != nil ? nil : list,
-            action: opens.map(KeyAction.page)
+            alternates: list.isEmpty || action != nil ? nil : list,
+            action: action
         )
         LayoutKeyEdits.set(keys, in: &layout, page: position.page, row: position.row)
     }

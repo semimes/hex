@@ -86,7 +86,8 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
 
     /// The Settings › Labs switches this profile's setup needs, which applying it turns on (never
     /// off): Custom layouts for a layout you made, Key colors for a theme other than Automatic,
-    /// and the compact keyboard's menu for the compact keyboard.
+    /// the compact keyboard's menu for the compact keyboard, and Key size for keys not Apple's
+    /// size. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
     var labs: [String] {
         var keys: [String] = []
         if !customLayoutIDs.isEmpty { keys.append(CustomLayoutStore.labKey) }
@@ -94,6 +95,11 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
             keys.append("experiments.keyboardThemes")
         }
         if settings["settings.keyboardCompact"] == .bool(true) { keys.append("experiments.compactKeyboard") }
+        if KeyboardProfileSettings.keySizeKeys.contains(where: {
+            if case .number(let value) = settings[$0] { value != 1 } else { false }
+        }) {
+            keys.append("experiments.keySize")
+        }
         return keys
     }
 
@@ -124,11 +130,6 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardCompact",
         "settings.keyboardHexKeyLeft",
         "settings.keyboardKeyFlicks",
-        // Key size (Settings › Keyboard › Key size, `FullKeyboardSettings.keySize`).
-        "settings.keyboardKeyHeight",
-        "settings.keyboardKeySpacing",
-        "settings.keyboardKeyRoundness",
-        "settings.keyboardLandscapeKeyHeight",
         // Feel.
         "settings.keyboardHaptics",
         "settings.keyboardHapticStrength",
@@ -146,6 +147,14 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardSuggestSwearWords",
         "settings.keyboardEmojiSuggestions",
         "experiments.hideWordSuggestions",
+    ] + keySizeKeys
+
+    /// Settings › Keyboard › Key size (`FullKeyboardSettings.keySize`), each a share of Apple's.
+    static let keySizeKeys = [
+        "settings.keyboardKeyHeight",
+        "settings.keyboardKeySpacing",
+        "settings.keyboardKeyRoundness",
+        "settings.keyboardLandscapeKeyHeight",
     ]
 }
 
@@ -205,6 +214,10 @@ nonisolated struct KeyboardProfileStore {
             value.write(to: defaults, key: key)
         }
         for key in profile.labs { defaults.set(true, forKey: key) }
+        let layouts = Set(profile.customLayoutIDs)
+        if CustomLayoutStore(defaults: defaults).layouts.contains(where: { layouts.contains($0.id) && !$0.macroIDs.isEmpty }) {
+            defaults.set(true, forKey: "experiments.macros")
+        }
         defaults.set(profile.id.uuidString, forKey: Self.activeKey)
     }
 
@@ -293,11 +306,14 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     /// Themes you made that the profiles use (`SavedKeyboardThemes`). A profile whose theme is
     /// missing draws Automatic.
     var themes: [SetupJSON]
+    /// Macros the layouts' keys run (`KeyAction.macro`, Settings › Labs › Macros).
+    var macros: [KeyboardMacro]
 
-    init(layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = [], themes: [SetupJSON] = []) {
+    init(layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = [], themes: [SetupJSON] = [], macros: [KeyboardMacro] = []) {
         self.layouts = layouts
         self.profiles = profiles
         self.themes = themes
+        self.macros = macros
     }
 
     enum ImportError: Error, Equatable {
@@ -316,6 +332,7 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
         layouts = (try container.decodeIfPresent([Lossy<CustomKeyboardLayout>].self, forKey: .layouts) ?? []).compactMap(\.value)
         profiles = (try container.decodeIfPresent([Lossy<KeyboardProfile>].self, forKey: .profiles) ?? []).compactMap(\.value)
         themes = (try container.decodeIfPresent([Lossy<SetupJSON>].self, forKey: .themes) ?? []).compactMap(\.value)
+        macros = (try container.decodeIfPresent([Lossy<KeyboardMacro>].self, forKey: .macros) ?? []).compactMap(\.value?.clamped)
     }
 
     static func read(_ data: Data) throws(ImportError) -> KeyboardSetupFile {
@@ -333,19 +350,30 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
         return (try? encoder.encode(self)) ?? Data()
     }
 
-    /// The file for `profiles`, with the custom layouts they type on and the themes they use.
+    /// The file for `profiles`, with the custom layouts they type on, the macros those layouts'
+    /// keys run and the themes they use.
     static func exporting(profiles: [KeyboardProfile], layouts store: CustomLayoutStore, themes: SavedKeyboardThemes? = nil) -> KeyboardSetupFile {
         let ids = Set(profiles.flatMap(\.customLayoutIDs))
         let themeIDs = Set(profiles.compactMap(\.customThemeID))
         let themes = (themes ?? SavedKeyboardThemes(defaults: store.storage)).themes.filter { $0["id"].map(themeIDs.contains) == true }
-        return KeyboardSetupFile(layouts: store.layouts.filter { ids.contains($0.id) }, profiles: profiles, themes: themes)
+        let layouts = store.layouts.filter { ids.contains($0.id) }
+        let macroIDs = Set(layouts.flatMap(\.macroIDs))
+        let macros = KeyboardMacroStore.saved(in: store.storage).filter { macroIDs.contains($0.id) }
+        return KeyboardSetupFile(layouts: layouts, profiles: profiles, themes: themes, macros: macros)
     }
 
-    /// Saves the file's layouts and profiles beside yours; one with the id of one you have
-    /// replaces it (a backup restored, or a newer copy of a layout shared before).
+    /// Saves the file's layouts, profiles, themes and macros beside yours; one with the id of one
+    /// you have replaces it (a backup restored, or a newer copy of a layout shared before).
     func importInto(layouts: CustomLayoutStore, profiles: KeyboardProfileStore) {
         self.layouts.forEach(layouts.save)
         self.profiles.forEach(profiles.save)
         SavedKeyboardThemes(defaults: layouts.storage).save(themes)
+        if !macros.isEmpty {
+            var all = KeyboardMacroStore.saved(in: layouts.storage)
+            for macro in macros {
+                if let index = all.firstIndex(where: { $0.id == macro.id }) { all[index] = macro } else { all.append(macro) }
+            }
+            KeyboardMacroStore.save(all, in: layouts.storage)
+        }
     }
 }

@@ -329,6 +329,7 @@ final class FullKeyboardView: UIView {
             self?.onReturnKey?()
         }
         engine.onEmojiKey = { [weak self] in self?.emojiKeyTapped() }
+        engine.runsMacro = { [weak self] in self?.runMacroKey($0) ?? false }
         engine.onDismissKey = { [weak self] in self?.hostController?.dismissKeyboard() }
         engine.onLanguageSwipe = { [weak self] step in self?.switchLanguage(by: step) }
         engine.onHoldSpaceDictate = { [weak self] in self?.hexKeyHeld(from: "space_hold") }
