@@ -452,8 +452,10 @@ nonisolated struct TypingDecoder: Sendable {
         var spaceTapWeight = 0.25
         /// A space tap is read as a letter meant on the row above ("deli ate" for "delicate")
         /// only when the row is at most this many nats less likely than the space bar for it:
-        /// within about the bar's top fifth, a little deeper than the system keyboard merges.
-        var mergeReach = 3.0
+        /// down to about 40% of the bar's height, where a thumb meaning "n" lands ("la gauge" for
+        /// "language"); its middle stays a space. The reach is also the join's cost, so a deeper
+        /// tap needs a likelier word.
+        var mergeReach = 6.0
         var maxEdits = 1
         var beam = 48
         /// Widened beam used only for strip-only near-misses when `beam` yields no candidate for

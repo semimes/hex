@@ -2400,7 +2400,8 @@ final class AutocorrectEngineTests: XCTestCase {
     /// X (Justin): "Space bar accidental taps or lack of taps don't seem to be factored in." A
     /// space tapped at the space bar's top edge, under a letter the word needed, joins the
     /// words at the next word's space, as the system keyboard does ("deli ate" -> "delicate");
-    /// one tapped well inside the bar never does, and the strip's revert puts back both words.
+    /// so does one a third of the way down ("la gauge" -> "language"); one at the bar's middle
+    /// never does, and the strip's revert puts back both words.
     func testASpaceTappedAtTheSpaceBarsEdgeForALetterJoinsTheWords() throws {
         try useDecoder()
         engine.letterOdds = engine.autocorrect.decoder?.model
@@ -2428,6 +2429,16 @@ final class AutocorrectEngineTests: XCTestCase {
         edgeSpace(under: "n")
         typeTaps("ded")
         XCTAssertTrue(target.text.hasSuffix(" so handed "), target.text)
+
+        // A third of the way down the bar, where a thumb meaning "n" lands (Rares: "la gauge").
+        typeTaps("select")
+        for ch in "la" { tapCentre(ch) }
+        let n = engine.layout.key(.character("n"))!.frame
+        let deeper = CGPoint(x: n.midX, y: space.frame.minY + space.frame.height / 3)
+        XCTAssertEqual(engine.layout.hitTest(deeper)?.kind, .space)
+        tap(at: deeper)
+        typeTaps("gauge")
+        XCTAssertTrue(target.text.hasSuffix(" select language "), target.text)
 
         for ch in "deli" { tapCentre(ch) }
         tap(.space)
