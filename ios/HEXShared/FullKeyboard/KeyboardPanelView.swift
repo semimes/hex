@@ -346,6 +346,8 @@ final class KeyboardPanelSession {
         if keepsState { store.lastPanel = id }
         view.setPanels(panels, current: id)
         view.show(message: nil)
+        // Never the last panel's buttons under this one's name, even if this one never draws.
+        view.show(.column([]))
         runtime = KeyboardPanelRuntime(source: panel.script, savedState: keepsState ? store.state(of: id) : nil)
         running = false
         run(action: nil)
@@ -373,6 +375,8 @@ final class KeyboardPanelSession {
                 self.view.show(message: "\(panel.name): \(error)")
             case .timedOut:
                 self.view.show(message: String(localized: "\(panel.name) took longer than a second and was stopped"))
+            case .stoppedEarlier:
+                self.view.show(message: String(localized: "\(panel.name) was stopped for taking longer than a second. Change its script in Hex to run it again."))
             }
         }
     }

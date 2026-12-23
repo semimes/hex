@@ -75,6 +75,8 @@ struct PanelsSettingsSection: View {
         .onAppear {
             // `settings-experiments-on-panels-edit`: the Calculator's editor, open.
             if SettingsSnapshotFixture.scene?.hasSuffix("-panels-edit") == true { editing = panels.first }
+            // `settings-experiments-on-panels-broken-edit`: the Loop panel's editor, open.
+            if SettingsSnapshotFixture.scene?.hasSuffix("-panels-broken-edit") == true { editing = panels.last }
         }
         .sheet(item: $editing) { panel in
             PanelEditSheet(

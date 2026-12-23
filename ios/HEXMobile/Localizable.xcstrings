@@ -9826,6 +9826,16 @@
           }
         }
       }
+    },
+    "%@ was stopped for taking longer than a second. Change its script in Hex to run it again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 因运行超过一秒已被停止。在 Hex 中修改其脚本后可再次运行。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1632,7 +1632,11 @@ the way back (`KeyboardPanelView`). Buttons share the height text leaves, 32 to 
 calculator fills an iPhone's keyboard and stays the same size on an iPad; past that it scrolls.
 One JavaScript context (`KeyboardPanelRuntime`) lives on its own queue while a panel shows and
 ends when it closes, another panel is picked, or memory runs low. Each call gets a second; a
-script past it is given up on, as a macro's is. The state is kept as JSON (`keyboard.panelState`,
+script past it is given up on, as a macro's is, and the panel says so with the way back to the keys
+still there. JavaScriptCore can't stop a script, so its thread keeps a CPU core busy until iOS ends
+the keyboard; a script that was stopped isn't run again in that process (the panel says it was
+stopped earlier) until its text changes, so reopening it never starts another. A script that
+throws shows its error under the bar and keeps the panel as it was. The state is kept as JSON (`keyboard.panelState`,
 up to 16,000 characters each) between openings.
 
 Starters: Calculator (types its result with Type) and Symbols (arrows, maths, money and marks).

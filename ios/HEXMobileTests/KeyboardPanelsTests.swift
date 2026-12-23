@@ -100,6 +100,16 @@ final class KeyboardPanelsTests: XCTestCase {
         }
         wait(for: [done], timeout: 2)
         XCTAssertTrue(runtime.isStuck)
+        // Opening it again doesn't start another thread that can't be stopped: it says so at once.
+        let again = KeyboardPanelRuntime(source: "function view() { while (true) {} }", savedState: nil)
+        let started = Date()
+        let refused = expectation(description: "refused")
+        again.run(action: nil, context: [:], timeLimit: 5) { outcome in
+            XCTAssertEqual(outcome, .stoppedEarlier)
+            XCTAssertLessThan(Date().timeIntervalSince(started), 0.5)
+            refused.fulfill()
+        }
+        wait(for: [refused], timeout: 2)
     }
 
     func testTheStoreStartsWithTheStartersAndForgetsADeletedPanelsState() throws {

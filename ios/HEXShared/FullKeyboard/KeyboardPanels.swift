@@ -189,6 +189,8 @@ nonisolated final class KeyboardPanelRuntime: @unchecked Sendable {
         case shown(KeyboardPanelNode, state: String?, insert: String)
         case failed(String)
         case timedOut
+        /// Not run: this script already ran past its second in this process.
+        case stoppedEarlier
     }
 
     private let source: String
@@ -199,6 +201,9 @@ nonisolated final class KeyboardPanelRuntime: @unchecked Sendable {
     private var thrown: String?
     // Only on the main actor.
     private(set) var isStuck = false
+    /// Scripts that ran past their second in this process. Their thread can't be stopped, so
+    /// they aren't run again (each run would spin up another) until the script changes.
+    @MainActor private static var stuckSources: Set<String> = []
 
     init(source: String, savedState: String?) {
         self.source = source
@@ -211,7 +216,10 @@ nonisolated final class KeyboardPanelRuntime: @unchecked Sendable {
         action: String?, context: [String: String], timeLimit: TimeInterval = timeLimit,
         completion: @escaping @MainActor @Sendable (Outcome) -> Void
     ) {
-        guard !isStuck else { return completion(.timedOut) }
+        guard !isStuck, !Self.stuckSources.contains(source) else {
+            isStuck = true
+            return completion(.stoppedEarlier)
+        }
         let once = Once()
         queue.async { [self] in
             let outcome = evaluate(action: action, context: context)
@@ -220,7 +228,10 @@ nonisolated final class KeyboardPanelRuntime: @unchecked Sendable {
         DispatchQueue.main.asyncAfter(deadline: .now() + timeLimit) { [weak self] in
             guard once.claim() else { return }
             MainActor.assumeIsolated {
-                self?.isStuck = true
+                if let self {
+                    self.isStuck = true
+                    Self.stuckSources.insert(self.source)
+                }
                 completion(.timedOut)
             }
         }
