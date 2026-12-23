@@ -240,6 +240,7 @@ extension SettingsSearch {
                 page: .experiments, title: String(localized: "Keep clips for"), keywords: "clipboard retention days",
                 under: clipboard, isShown: clipboardOn
             ),
+            lab(String(localized: "Tools in the bar"), String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"), "toolbar arrow redo"),
             lab(String(localized: "Comma and period keys"), String(localized: "Comma and period beside the space bar"), "punctuation"),
             lab(String(localized: "No comma key"), String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period")),
             lab(String(localized: "Emoji favourites"), String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"), "favorites"),
@@ -263,6 +264,11 @@ extension SettingsSearch {
         }
         return items + [
             lab(String(localized: "Smart context autocorrect"), String(localized: "Understands the sentence to catch wrong words across languages")),
+            lab(
+                String(localized: "Words fix themselves as you type"),
+                String(localized: "Reads the whole word from your taps, so a slip corrects itself before you press space"),
+                "autocorrect live typo"
+            ),
             lab(adaptive, String(localized: "Learns where you tap each key"), "reset touch learning"),
             Item(
                 page: .experiments, title: String(localized: "Shift key targets"),
