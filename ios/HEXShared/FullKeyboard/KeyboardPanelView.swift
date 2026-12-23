@@ -103,8 +103,14 @@ final class KeyboardPanelView: UIView {
         messageLabel.textColor = palette.textMuted
         for button in pillButtons {
             let lit = button.tag == 1
-            button.backgroundColor = lit ? palette.chipFill : .clear
-            button.tintColor = lit ? palette.textBase : palette.textMuted
+            // The open panel's tab: a chip on the glass, or under a theme a key of its colour.
+            if palette.hasSystemKeys {
+                button.backgroundColor = lit ? palette.chipFill : .clear
+                button.tintColor = lit ? palette.textBase : palette.textMuted
+            } else {
+                button.backgroundColor = lit ? palette.keyFill : .clear
+                button.tintColor = lit ? palette.keyText : palette.textMuted
+            }
         }
         for view in nodeViews { view.removeFromSuperview() }
         nodeViews = []

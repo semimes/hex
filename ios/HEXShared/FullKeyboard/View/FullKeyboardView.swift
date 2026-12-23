@@ -881,6 +881,8 @@ final class FullKeyboardView: UIView {
         clipboardResults?.palette = next
         macroPanel?.palette = next
         panelSession?.view.palette = next
+        // Sidekick's column takes the palette as its host lays out.
+        sidekickHost?.setNeedsLayout()
     }
 
     func refreshReturnKey() {

@@ -269,9 +269,11 @@ final class SidekickView: UIView {
     }
 
     private func applyPalette() {
+        // As in the bar's rail: on the system keys the tools are chips on the glass; under a
+        // theme each sits on a key of the theme's colour, in its label colour.
         for (_, button) in toolButtons {
-            button.backgroundColor = palette.functionFill
-            button.tintColor = palette.textBase
+            button.backgroundColor = palette.hasSystemKeys ? palette.functionFill : palette.keyFill
+            button.tintColor = palette.hasSystemKeys ? palette.textBase : palette.keyText
         }
         for row in rows {
             if let label = row as? UILabel {
