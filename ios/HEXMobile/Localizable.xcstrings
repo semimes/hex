@@ -10251,6 +10251,166 @@
         }
       }
     },
+    "Full-width keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全宽键盘"
+          }
+        }
+      }
+    },
+    "Move keyboard left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将键盘移到左侧"
+          }
+        }
+      }
+    },
+    "Move keyboard right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将键盘移到右侧"
+          }
+        }
+      }
+    },
+    "One-handed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单手"
+          }
+        }
+      }
+    },
+    "Split keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离键盘"
+          }
+        }
+      }
+    },
+    "Keys under one thumb. The Hex key's menu turns it on and off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键位于一个拇指下方。可在 Hex 键菜单中开启或关闭。"
+          }
+        }
+      }
+    },
+    "Side" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        }
+      }
+    },
+    "Of the screen's width" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占屏幕宽度的比例"
+          }
+        }
+      }
+    },
+    "Pulls the keys to both sides. The Hex key's menu turns it on and off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将按键分到两侧。可在 Hex 键菜单中开启或关闭。"
+          }
+        }
+      }
+    },
+    "Gap" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "间距"
+          }
+        }
+      }
+    },
+    "Of the keyboard's width, between the halves" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两半之间的间距，占键盘宽度的比例"
+          }
+        }
+      }
+    },
+    "One-handed keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单手键盘"
+          }
+        }
+      }
+    },
+    "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键置于一个拇指下方"
+          }
+        }
+      }
+    },
+    "Settings › Keyboard and the Hex key's menu can split the keys to both sides" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键分到两侧"
+          }
+        }
+      }
+    },
+    "One-handed and split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单手与分离"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离"
+          }
+        }
+      }
+    },
     "Solid" : {
       "localizations" : {
         "zh-Hans" : {

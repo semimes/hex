@@ -369,6 +369,7 @@ final class FullKeyboardView: UIView {
             syncHexPlacement()
             syncNumberRow()
             syncJoinsUnfoldedKeyboard()
+            syncPlacement()
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
             syncNoCommaKey()
@@ -463,8 +464,9 @@ final class FullKeyboardView: UIView {
         guard let screen = window?.windowScene?.screen ?? window?.screen else { return }
         let size = screen.bounds.size
         let posture = KeyboardPosture.current(screenSize: size, isFoldable: Self.isFoldable)
-        // Sidekick narrows this view inside its host; the platter is the host's width.
-        let platterWidth = sidekickHost?.bounds.width ?? bounds.width
+        // Sidekick and one-handed mode narrow this view inside their hosts; the platter is the
+        // outermost host's width.
+        let platterWidth = sidekickHost?.bounds.width ?? (superview as? OneHandedKeyboardHost)?.bounds.width ?? bounds.width
         let inset = posture == .phone ? 0 : max(0, (size.width - platterWidth) / 2)
         let phoneSize = KeyboardPhoneSize.current(screenSize: size)
         let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: platterWidth) : nil
@@ -1422,6 +1424,7 @@ final class FullKeyboardView: UIView {
             menu.compactKeyboard = engine.compact
             menu.onCompactToggle = { [weak self] on in self?.setCompactKeyboard(on) }
         }
+        configurePlacementRows(of: menu)
         menu.onDismiss = { [weak self] in self?.dismissStyleMenu() }
         addSubview(menu)
         styleMenu = menu

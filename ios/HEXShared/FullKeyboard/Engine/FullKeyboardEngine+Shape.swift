@@ -21,6 +21,8 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var numberRowRatio = KeyboardMetrics.numberRowPitchRatio
     /// Settings › Keyboard › Key size (`KeyboardMetrics.sized`).
     var keySize = KeyboardKeySize.standard
+    /// Settings › Keyboard › Split keyboard (`KeyboardPlacementSettings.split`); nil while off.
+    var split: KeyboardSplitChoice?
 
     /// Whether the layout drops its strip now.
     var compactNow: Bool { compact && !compactShowsStrip }

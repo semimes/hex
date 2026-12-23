@@ -164,7 +164,14 @@ final class SettingsOverridesUITests: XCTestCase {
         let viewport = app.frame.insetBy(dx: 0, dy: margin)
         for _ in 0..<40 {
             if element.isHittable && viewport.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) { return }
-            if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            // A slow drag no longer than the distance left, so a row that comes into view
+            // isn't flung past a narrow viewport (a fixed swipe skipped over some rows).
+            var dy: CGFloat = down ? -300 : 300
+            if element.exists, !element.frame.isEmpty {
+                dy = max(-300, min(300, viewport.midY - element.frame.midY))
+            }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTFail("Could not reveal \(element)")
     }

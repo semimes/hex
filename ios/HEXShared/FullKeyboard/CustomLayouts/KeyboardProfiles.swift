@@ -87,7 +87,8 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
     /// The Settings › Labs switches this profile's setup needs, which applying it turns on (never
     /// off): Custom layouts for a layout you made, Key colors for a theme other than Automatic,
     /// the compact keyboard's menu for the compact keyboard, Key size for keys not Apple's
-    /// size, and Sidekick for a placement other than Automatic. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
+    /// size, Sidekick for a placement other than Automatic, and One-handed or Split keyboard for
+    /// the mode it has on. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
     var labs: [String] {
         var keys: [String] = []
         if !customLayoutIDs.isEmpty { keys.append(CustomLayoutStore.labKey) }
@@ -103,6 +104,9 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
         if case .string(let placement) = settings["keyboard.sidekick.placement"], placement != SidekickPlacement.automatic.rawValue {
             keys.append("experiments.sidekick")
         }
+        // One-handed or Split (Settings › Labs) for the mode the profile has on.
+        if settings[KeyboardPlacementSettings.oneHandedKey] == .bool(true) { keys.append(KeyboardPlacementSettings.oneHandedLabKey) }
+        if settings[KeyboardPlacementSettings.splitKey] == .bool(true) { keys.append(KeyboardPlacementSettings.splitLabKey) }
         return keys
     }
 
@@ -133,6 +137,12 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardCompact",
         "settings.keyboardHexKeyLeft",
         "settings.keyboardKeyFlicks",
+        // One-handed and split (Settings › Keyboard, `KeyboardPlacementSettings`).
+        KeyboardPlacementSettings.oneHandedKey,
+        KeyboardPlacementSettings.oneHandedSideKey,
+        KeyboardPlacementSettings.oneHandedWidthKey,
+        KeyboardPlacementSettings.splitKey,
+        KeyboardPlacementSettings.splitGapKey,
         // Feel.
         "settings.keyboardHaptics",
         "settings.keyboardHapticStrength",

@@ -92,10 +92,12 @@ extension FullKeyboardView {
     }
 
     /// Settings › Labs › Join the keyboard when unfolded: the Duo unfolded upright draws
-    /// one keyboard rather than the split one. The rows keep their heights, so the host is asked
-    /// for nothing.
+    /// one keyboard rather than the split one. With Settings › Labs › Split keyboard on, Settings ›
+    /// Keyboard › Split keyboard decides instead (`KeyboardPlacementSettings`). The rows keep their
+    /// heights, so the host is asked for nothing.
     func syncJoinsUnfoldedKeyboard() {
-        let joins = FullKeyboardSettings().joinsKeyboardWhenUnfolded
+        let placement = KeyboardPlacementSettings()
+        let joins = placement.splitLab ? placement.split == nil : FullKeyboardSettings().joinsKeyboardWhenUnfolded
         guard engine.joinsUnfoldedKeyboard != joins else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
@@ -247,6 +249,7 @@ extension FullKeyboardView {
             syncHexPlacement()
             syncNumberRow()
             syncJoinsUnfoldedKeyboard()
+            syncPlacement()
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
             syncNoCommaKey()
