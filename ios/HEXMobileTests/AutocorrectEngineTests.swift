@@ -2404,7 +2404,8 @@ final class AutocorrectEngineTests: XCTestCase {
     /// space tapped at the space bar's top edge, under a letter the word needed, joins the
     /// words at the next word's space, as the system keyboard does ("deli ate" -> "delicate");
     /// so does one a third of the way down ("la gauge" -> "language"); one at the bar's middle
-    /// never does, and the strip's revert puts back both words.
+    /// joins only when a half is no word ("pro lem" -> "problem", never "deli ate"), and the
+    /// strip's revert puts back both words.
     func testASpaceTappedAtTheSpaceBarsEdgeForALetterJoinsTheWords() throws {
         try useDecoder()
         engine.letterOdds = engine.autocorrect.decoder?.model
@@ -2447,6 +2448,16 @@ final class AutocorrectEngineTests: XCTestCase {
         tap(.space)
         typeTaps("ate")
         XCTAssertTrue(target.text.hasSuffix(" deli ate "), "a space inside the bar: \(target.text)")
+
+        // At the bar's middle, a half that is no word joins: "pro lem" is "problem", never "pro Lem".
+        typeTaps("a")
+        for ch in "pro" { tapCentre(ch) }
+        let b = engine.layout.key(.character("b"))!.frame
+        let middle = CGPoint(x: b.midX, y: space.frame.midY)
+        XCTAssertEqual(engine.layout.hitTest(middle)?.kind, .space)
+        tap(at: middle)
+        typeTaps("lem")
+        XCTAssertTrue(target.text.hasSuffix(" a problem "), target.text)
 
         // Two words space would fix on their own stay two ("i dkdnt" is "I didn't", never one word).
         tapCentre("i")
