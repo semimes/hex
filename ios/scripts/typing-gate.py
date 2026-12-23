@@ -14,6 +14,10 @@ fresh process each, so one language's UITextChecker state never meets another's)
 HEXMobileTests/RealThumbGateTests whenever `en` is included (without altering typing-quality.json
 or thresholds).
 
+Bilingual typing: TEST_RUNNER_HEX_TYPING_GATE_PARTNER=ro gives each keyboard that second language, and
+TEST_RUNNER_HEX_TYPING_GATE_KEYS=en types every language's sentences on English's keyboard and model
+(TypingGateReplayTests' header). Give each such run its own OUT.
+
 Inputs, as quality-gate.py builds them:
 - noisy: the 2,000 sentences' hit keys and taps, moved onto Hex's layout key by key from the
   synthetic layout they were made on (402 pt wide, rows at y 66.5 / 122.5 / 178.5, space bar
@@ -48,12 +52,12 @@ IOS = Path(__file__).resolve().parents[1]
 BENCH = IOS.parent / 'android/benchmark/typing'
 MODELS = IOS / 'HEXKeyboard/TypingModel'
 ANDROID_MODELS = IOS.parent / 'android/app/src/main/assets/typing'
-LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'nb', 'pl']
+LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'nb', 'pl', 'ro']
 ROW_Y, SPACE = [66.5, 122.5, 178.5], [64.76, 212.0, 238.34, 45.0]
 ROWS = {'en': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], 'es': ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'],
         'de': ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm'], 'nb': ['qwertyuiopå', 'asdfghjkløæ', 'zxcvbnm'],
         'fr': ['azertyuiop', 'qsdfghjklm', "wxcvbn'"], 'it': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-        'pl': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']}
+        'pl': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], 'ro': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']}
 
 
 def config(name):
@@ -198,9 +202,11 @@ def score(out, langs):
     for lang in langs:
         outputs = json.loads((out / f'output-{lang}.json').read_text(encoding='utf-8'))
         lists = lists_dir(lang)
-        scored = model_words(lists / (lang + '.hextm'))
+        scored = model_words(next(d / (lang + '.hextm') for d in (lists, MODELS) if (d / (lang + '.hextm')).exists()))
         packed = lists / (lang + '.validb')
-        if packed.exists():
+        if not packed.exists() and not (lists / (lang + '.valid')).exists():
+            valid = set()  # Romanian: no valid-words list, only the model's words
+        elif packed.exists():
             import runpy
             unpack = runpy.run_path(str(IOS / 'scripts' / 'pack-valid-words.py'))['unpack']
             valid = {word.decode('utf-8') for word in unpack(packed.read_bytes())}
