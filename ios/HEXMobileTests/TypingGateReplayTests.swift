@@ -28,6 +28,10 @@ import XCTest
 /// - `HEX_TYPING_GATE_CONTEXT_MARGIN=7`: `TypingDecoder.Parameters.contextualValidMargin`.
 /// - `HEX_TYPING_GATE_REVERTS=1`: where an item lists each word's `truth`, a word typed right
 ///   that space changed is taken back as people do it: delete, the strip's revert, space.
+/// - `HEX_TYPING_GATE_KEYS=en`: the language's items typed on that language's keyboard and model
+///   instead of their own (the same letter rows), as someone who leaves the keyboard on English.
+/// - `HEX_TYPING_GATE_PARTNER=ro`: bilingual autocorrect's second language beside the keyboard's,
+///   with its model, as `FullKeyboardView` pairs them (`KeyboardLanguageList.partner`).
 /// - `HEX_TYPING_GATE_SMART_CONTEXT=1`: Labs › Smart context autocorrect on, with the typing
 ///   model in the folder `HEX_TYPING_LM_DIR` names. Its answers are worked out on the test's
 ///   own thread, so each is there by the next key (and the decode times include them).
@@ -73,6 +77,8 @@ final class TypingGateReplayTests: XCTestCase {
         var pool: Int?
         var smartContext = false
         var live = false
+        var keys: KeyboardLanguage?
+        var partner: KeyboardLanguage?
 
         init(_ environment: [String: String]) {
             persists = environment["HEX_TYPING_GATE_PERSIST"] == "1"
@@ -87,6 +93,8 @@ final class TypingGateReplayTests: XCTestCase {
             pool = environment["HEX_TYPING_GATE_POOL"].flatMap { Int($0) }
             smartContext = environment["HEX_TYPING_GATE_SMART_CONTEXT"] == "1"
             live = environment["HEX_TYPING_GATE_LIVE"] == "1"
+            keys = environment["HEX_TYPING_GATE_KEYS"].flatMap(KeyboardLanguage.init(rawValue:))
+            partner = environment["HEX_TYPING_GATE_PARTNER"].flatMap(KeyboardLanguage.init(rawValue:))
         }
 
         var keepsAWorld: Bool { persists || adaptive }
@@ -120,6 +128,18 @@ final class TypingGateReplayTests: XCTestCase {
     private var letters = (typed: 0, wrong: 0, rewritten: 0)
     /// `HEX_TYPING_GATE_SMART_CONTEXT`: the typing model every keyboard of the run reads.
     private var typingModel: KeyboardNeuralLM?
+    /// `HEX_TYPING_GATE_PARTNER`: every keyboard of the run's second language.
+    private var partner: KeyboardLanguage?
+
+    /// Bilingual autocorrect's second language and its model, as `FullKeyboardView` sets them.
+    private func pair(_ engine: FullKeyboardEngine) {
+        guard let partner else { return }
+        engine.partnerLanguage = partner
+        guard let other = engine.autocorrect.partner else { return XCTFail("\(partner) can't pair with \(engine.language)") }
+        let model = TypingDecoderModel.bundled(partner.rawValue)
+        other.contextModel = model
+        other.decoder = model.map { TypingDecoder(model: $0) }
+    }
 
     func testReplaysTheHeldOutGate() throws {
         let environment = ProcessInfo.processInfo.environment
@@ -127,13 +147,14 @@ final class TypingGateReplayTests: XCTestCase {
             throw XCTSkip("set HEX_TYPING_GATE and HEX_TYPING_GATE_LANGUAGE (scripts/typing-gate.py run)")
         }
         let input = try JSONDecoder().decode(Input.self, from: Data(contentsOf: URL(fileURLWithPath: folder + "/input.json")))
-        let language = try XCTUnwrap(KeyboardLanguage(rawValue: code), code)
+        let options = Options(environment)
+        let language = try options.keys ?? XCTUnwrap(KeyboardLanguage(rawValue: code), code)
         let geo = try XCTUnwrap(input.geometry[code], "no geometry for \(code)")
         // A language without a bundled model (Bokmål) types as the keyboard does today: no decoder.
-        let model = TypingDecoderModel.bundled(code)
+        let model = TypingDecoderModel.bundled(language.rawValue)
         let checker = SystemTextChecker()
         checker.warmUp()
-        let options = Options(environment)
+        partner = options.partner
         if options.smartContext {
             let installed = try XCTUnwrap(TypingLMModelStore.installed(), "HEX_TYPING_LM_DIR names no typing model")
             let suite = "TypingGateReplayTests-model-\(UUID().uuidString)"
@@ -253,6 +274,7 @@ final class TypingGateReplayTests: XCTestCase {
             engine.adaptiveTouch = world.adaptive
             engine.adaptiveHitTest = world.hitTest
             engine.configureForField()
+            pair(engine)
             syncTapOffsets(engine, journal: world.journal, model: model)
             world.rig = (target, engine)
             world.session = item.session
@@ -272,6 +294,7 @@ final class TypingGateReplayTests: XCTestCase {
         var now: TimeInterval = 1000
         engine.clock = { now }
         engine.configureForField()
+        pair(engine)
         return (target, engine, { defaults.removePersistentDomain(forName: suite) }, { now += $0 })
     }
 
