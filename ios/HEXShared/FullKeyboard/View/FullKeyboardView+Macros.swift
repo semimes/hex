@@ -5,12 +5,13 @@ import UIKit
 @MainActor
 extension FullKeyboardView {
     /// A panel covers the bar and the keys: the clipboard's or the macros'.
-    var showsToolPanel: Bool { clipboardPanel != nil || macroPanel != nil }
+    var showsToolPanel: Bool { clipboardPanel != nil || macroPanel != nil || panelSession != nil }
 
     func openMacroPanel() {
         guard macroPanel == nil, !showsRecording, engine.target.isSecureTextEntry != true else { return }
         if emojiPanel != nil { closeEmojiPanel() }
         closeClipboardPanel()
+        closePanels()
         engine.commitHangulComposition()
         typingLog?.ui("macros_open")
         dismissStyleMenu()
