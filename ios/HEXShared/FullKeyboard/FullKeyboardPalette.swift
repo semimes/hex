@@ -11,17 +11,25 @@ struct FullKeyboardPalette: Equatable {
     /// Light or dark, as iOS's glass behind the keyboard is: everything drawn on the glass
     /// follows it, with or without a theme.
     let isDark: Bool
-    /// Settings › Labs › Key colors: the keys' own colours. Automatic keeps
+    /// Settings › Labs › Key colors: the keys' own colours and material. Automatic keeps
     /// iOS's light or dark keys; a theme changes the keys and nothing on the glass around them.
-    let theme: KeyboardTheme
+    let style: KeyboardKeyStyle
 
-    init(isDark: Bool, theme: KeyboardTheme = .automatic) {
-        self.theme = theme
+    init(isDark: Bool, style: KeyboardKeyStyle = .automatic) {
+        self.style = style
         self.isDark = isDark
     }
 
+    init(isDark: Bool, theme: KeyboardTheme) {
+        self.init(isDark: isDark, style: KeyboardKeyStyle(preset: theme))
+    }
+
     /// The theme's key colours, nil for Automatic.
-    private var colors: KeyboardThemeColors? { theme.colors }
+    private var colors: KeyboardThemeColors? { style.colors }
+    /// Whether the keys are Apple's own (Automatic), with no colours of a theme.
+    var hasSystemKeys: Bool { colors == nil }
+    /// The keycaps' surface: Solid, Gloss or Glass.
+    var material: KeyboardKeyMaterial { style.material }
 
     static func isDark(traits: UITraitCollection) -> Bool {
         traits.userInterfaceStyle == .dark
@@ -169,16 +177,64 @@ enum HexMarkPath {
 }
 
 extension CGContext {
-    /// Draws a continuous-corner iOS 26 Liquid Glass keycap with no legacy under-shadow.
-    func fillKeycap(_ rect: CGRect, fill: UIColor, shadow: UIColor = .clear, radius: CGFloat = FullKeyboardPalette.cornerRadius) {
+    /// Draws a continuous-corner iOS 26 Liquid Glass keycap with no legacy under-shadow, in a
+    /// theme's material: Solid is the fill alone; Gloss adds a highlight over its top half and a
+    /// shade at its foot; Glass thins the fill so the glass behind shows and rims it in light.
+    func fillKeycap(
+        _ rect: CGRect,
+        fill: UIColor,
+        shadow: UIColor = .clear,
+        radius: CGFloat = FullKeyboardPalette.cornerRadius,
+        material: KeyboardKeyMaterial = .solid
+    ) {
         let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
         saveGState()
         if shadow != .clear {
             setShadow(offset: CGSize(width: 0, height: 1), blur: 0.5, color: shadow.cgColor)
         }
         addPath(path)
-        setFillColor(fill.cgColor)
+        let fillColor = material == .glass ? fill.withAlphaComponent(fill.cgColor.alpha * 0.78) : fill
+        setFillColor(fillColor.cgColor)
         fillPath()
         restoreGState()
+        switch material {
+        case .solid:
+            break
+        case .gloss:
+            saveGState()
+            addPath(path)
+            clip()
+            let space = CGColorSpaceCreateDeviceRGB()
+            let shine = [UIColor(white: 1, alpha: 0.3).cgColor, UIColor(white: 1, alpha: 0.06).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: space, colors: shine, locations: [0, 0.45, 0.55]) {
+                drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+            }
+            let shade = [UIColor(white: 0, alpha: 0).cgColor, UIColor(white: 0, alpha: 0.16).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: space, colors: shade, locations: [0.6, 1]) {
+                drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+            }
+            restoreGState()
+        case .glass:
+            saveGState()
+            addPath(path)
+            clip()
+            let space = CGColorSpaceCreateDeviceRGB()
+            // A soft sheen from the top, as light falls on glass.
+            let sheen = [UIColor(white: 1, alpha: 0.22).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: space, colors: sheen, locations: [0, 0.5]) {
+                drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+            }
+            // The rim: bright along the top edge, fading round the sides to a faint line below.
+            let rimPath = UIBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, radius - 0.5)).cgPath
+            addPath(rimPath)
+            setLineWidth(1)
+            replacePathWithStrokedPath()
+            clip()
+            let rim = [UIColor(white: 1, alpha: 0.7).cgColor, UIColor(white: 1, alpha: 0.12).cgColor, UIColor(white: 1, alpha: 0.28).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: space, colors: rim, locations: [0, 0.6, 1]) {
+                drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+            }
+            restoreGState()
+        }
     }
 }

@@ -166,7 +166,8 @@ final class HexKeyControl: UIControl {
                 cap,
                 fill: isHighlighted ? palette.keyPressedFill : palette.keyFill,
                 shadow: palette.keyShadow,
-                radius: cornerRadius
+                radius: cornerRadius,
+                material: palette.material
             )
         } else if isHighlighted {
             // In the strip the mark floats on iOS's glass at rest; draw its capsule only while pressed.
@@ -555,9 +556,15 @@ final class PanelKeyButton: UIControl {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         if isHighlighted {
             // A plain one (the emoji panel's ABC and delete) is on the glass, not a key.
-            context.fillKeycap(bounds, fill: isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius)
+            context.fillKeycap(
+                bounds, fill: isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius,
+                material: isPlain ? .solid : palette.material
+            )
         } else if !isPlain {
-            context.fillKeycap(bounds, fill: isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius)
+            context.fillKeycap(
+                bounds, fill: isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius,
+                material: isPrimary ? palette.material : .solid
+            )
         }
         // A label on a key's own fill takes the keys' label colour; on the glass, or the
         // secondary fill over it, the glass's ink.

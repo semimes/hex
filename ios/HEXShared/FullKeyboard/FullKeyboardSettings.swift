@@ -373,19 +373,26 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.keyboardThemes) }
     }
 
-    /// Settings › Labs › Key colors: the theme the full keyboard draws with.
-    /// Automatic when unset, unknown, or without the App Group.
-    var keyboardTheme: KeyboardTheme {
+    /// Settings › Labs › Key colors: the theme the full keyboard draws with, a preset or one
+    /// made in the builder (`custom:<UUID>`, kept in `KeyboardThemeLibrary`). Automatic when
+    /// unset, unknown, or without the App Group.
+    var keyboardTheme: KeyboardThemeSelection {
         get {
-            defaults?.string(forKey: Key.keyboardTheme).flatMap(KeyboardTheme.init(rawValue:)) ?? .automatic
+            defaults?.string(forKey: Key.keyboardTheme).flatMap(KeyboardThemeSelection.init(rawValue:)) ?? .automatic
         }
         nonmutating set { defaults?.set(newValue.rawValue, forKey: Key.keyboardTheme) }
     }
 
-    /// The theme the full keyboard actually draws with: Automatic until the experiment is
-    /// turned on, whatever theme is stored.
-    var effectiveKeyboardTheme: KeyboardTheme {
-        keyboardThemesEnabled ? keyboardTheme : .automatic
+    /// The keys the full keyboard actually draws: Automatic until the experiment is turned on,
+    /// whatever theme is stored, and Automatic for a made theme that's no longer in the library.
+    var effectiveKeyStyle: KeyboardKeyStyle {
+        guard keyboardThemesEnabled else { return .automatic }
+        switch keyboardTheme {
+        case .preset(let preset):
+            return KeyboardKeyStyle(preset: preset)
+        case .custom(let id):
+            return KeyboardThemeLibrary(defaults: defaults).theme(id: id)?.style ?? .automatic
+        }
     }
 
     /// Settings › Labs › Shift key targets: while Adaptive touch has a profile in use, a touch
@@ -851,9 +858,16 @@ struct FullKeyboardSettings {
         if arguments.contains(Self.keyboardThemesLaunchArgument) {
             keyboardThemesEnabled = true
         }
-        if let index = arguments.firstIndex(of: Self.keyboardThemeLaunchArgument), index + 1 < arguments.count,
-           let theme = KeyboardTheme(rawValue: arguments[index + 1]) {
-            keyboardTheme = theme
+        // `--keyboard-theme navy` picks a preset; `--keyboard-theme '{"format":"hex.keyboard-theme",…}'`
+        // saves that theme file to the library and picks it.
+        if let index = arguments.firstIndex(of: Self.keyboardThemeLaunchArgument), index + 1 < arguments.count {
+            let value = arguments[index + 1]
+            if let preset = KeyboardTheme(rawValue: value) {
+                keyboardTheme = .preset(preset)
+            } else if let theme = try? KeyboardThemeDocument.read(Data(value.utf8)) {
+                KeyboardThemeLibrary(defaults: defaults).save(theme)
+                keyboardTheme = .custom(theme.id)
+            }
         }
         if arguments.contains(Self.swipeLaunchArgument) {
             swipeTyping = true
