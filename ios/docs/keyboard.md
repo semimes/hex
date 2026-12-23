@@ -1545,9 +1545,9 @@ heights. Keys never grow past 1.25 times the Duo's pitch (a 71 pt pitch, about a
 iPad's own letters), so on a wide iPad the middle grows instead. Every page splits, the
 number row too; a number pad keeps its grid, and a floating iPad keyboard, an upright iPhone
 and the folded Duo stay joined. On the split docked iPad the keys are the iPhone's rows, not
-Apple's iPad rows, and key flicks are off. Unit tests (`KeyboardPlacementTests`) and simulator
-screenshots of an iPhone 17 Pro upright and turned; a docked iPad's split keys and any
-device are unchecked.
+Apple's iPad rows, and key flicks are off. Unit tests (`KeyboardPlacementTests`), simulator
+screenshots of an iPhone 17 Pro upright and turned, and the extension itself split in Safari
+on an iPad Pro 13-inch simulator (iPadOS 27.3) either way up; no device has run it.
 
 ## iPad
 
