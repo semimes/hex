@@ -434,9 +434,9 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
-    /// `settings-experiments-stats`: Labs scrolled to Typing statistics, on, with two weeks of counts.
+    /// `settings-experiments-on-stats`: Labs scrolled to Typing statistics, on, with two weeks of counts.
     static var opensAtTypingStats: Bool {
-        scene == "settings-experiments-stats"
+        scene == "settings-experiments-on-stats"
     }
 
     static var scrollsToEnd: Bool {
@@ -545,7 +545,10 @@ enum SettingsSnapshotFixture {
         keyboard.coreHapticsKeyTicks = on
         let stats = TypingStatsSettings()
         stats.isEnabled = opensAtTypingStats
-        stats.days = opensAtTypingStats ? Self.sampleTypingStats() : [:]
+        // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.
+        if !ProcessInfo.processInfo.arguments.contains("--keep-typing-stats") {
+            stats.days = opensAtTypingStats ? Self.sampleTypingStats() : [:]
+        }
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
         if scene == "settings-review-prompt" {

@@ -1490,7 +1490,7 @@ to the App Group (`keyboard.typingStats.days`, one entry per local date, the las
 The Labs card shows today's words, WPM (words per minute, from 30 s of typing), the day streak (days in
 a row with a word, a day with none yet today keeping yesterday's), the last seven days' words as
 bars, today's keys and the best day's speed, and Reset statistics. Scene:
-`settings-experiments-stats`, with example counts.
+`settings-experiments-on-stats`, with example counts.
 
 ## Background (full keyboard and dictation bar)
 
