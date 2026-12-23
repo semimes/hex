@@ -265,6 +265,24 @@ extension SettingsSearch {
                 "context conditions automatic"
             ),
             lab(
+                String(localized: "Custom layouts"),
+                String(localized: "Make your own keyboard layouts, every page, in Settings › Keyboard › Layouts. Off, the keyboard goes back to its built-in layout and keeps what you made"),
+                "keys rows editor remap"
+            ),
+            Item(
+                page: .keyboard, title: String(localized: "Layouts"), keywords: "custom layout keys rows editor",
+                under: String(localized: "Languages"), isShown: { FullKeyboardSettings().customLayouts }
+            ),
+            lab(
+                String(localized: "Keyboard profiles"),
+                String(localized: "Save keyboard setups under names and switch them from the Hex key's menu. Off, your profiles stay saved"),
+                "presets setups switch"
+            ),
+            Item(
+                page: .keyboard, title: String(localized: "Profiles"), keywords: "keyboard setups presets switch",
+                under: String(localized: "Languages"), isShown: { FullKeyboardSettings().keyboardProfiles }
+            ),
+            lab(
                 String(localized: "Typing statistics"),
                 String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
                 "stats words per minute wpm streak count"

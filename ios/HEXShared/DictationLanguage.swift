@@ -35,6 +35,9 @@ nonisolated struct LanguageSettings {
     static let setAsideDuration: TimeInterval = 3 * 24 * 60 * 60
 
     private let defaults: UserDefaults?
+    /// The store these settings read, for the custom layouts and profiles kept beside them.
+    var storage: UserDefaults? { defaults }
+    static let letterLayoutsKey = Key.letterLayouts
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
         self.defaults = defaults
@@ -140,8 +143,10 @@ nonisolated struct LanguageSettings {
 
     /// Settings › Keyboard › Languages › Layout: how each language arranges its letters
     /// (`KeyboardLetterLayout`), by language code. A language never set, or set to one it no
-    /// longer offers, types on its own layout, as it always did.
+    /// longer offers, types on its own layout, as it always did. A custom layout
+    /// (`customLayout(for:)`) answers the layout it was copied from.
     func letterLayout(for language: KeyboardLanguage) -> KeyboardLetterLayout {
+        if let custom = savedCustomLayout(for: language) { return custom.base }
         let stored = letterLayouts[language.rawValue].flatMap(KeyboardLetterLayout.init(rawValue:))
         return language.offered(stored)
     }

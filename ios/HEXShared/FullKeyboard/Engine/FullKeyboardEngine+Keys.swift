@@ -125,10 +125,24 @@ extension FullKeyboardEngine {
     /// Apple's own pairs).
     func displayLabel(for key: KeyboardKey) -> String {
         guard let character = key.character else { return key.label }
+        if let label = customLabel(for: key, character: character) { return label }
         if typesFrenchApostrophe(character) { return SmartPunctuation.apostrophe }
         guard isUppercase, layerState.layer == .letters else { return character }
         if let shifted = key.shifted, layout.metrics.pad?.isDocked != true, shift.isUserShift { return shifted }
-        return layout.language == .korean ? HangulComposer.shifted(character) : character.uppercased()
+        return layout.language == .korean ? HangulComposer.shifted(character) : shiftedText(character)
+    }
+
+    /// A custom layout's keycap that shows other text than it types, in capitals with shift.
+    private func customLabel(for key: KeyboardKey, character: String) -> String? {
+        guard layout.custom != nil, key.label != character else { return nil }
+        return isUppercase && layerState.layer == .letters ? shiftedText(key.label) : key.label
+    }
+
+    /// What a key types with shift: its capital, or for a custom layout's key typing more than one
+    /// letter (".com", "th"), only its first letter capitalized.
+    func shiftedText(_ character: String) -> String {
+        guard layout.custom != nil, character.count > 1 else { return character.uppercased() }
+        return character.prefix(1).uppercased() + character.dropFirst()
     }
 
     /// Whether the letter keys read as capitals.
@@ -137,10 +151,11 @@ extension FullKeyboardEngine {
     /// A key's label as its keycap shows it (`keycapsUppercase`); pop-ups use `displayLabel`.
     func keycapLabel(for key: KeyboardKey) -> String {
         guard let character = key.character else { return key.label }
+        if let label = customLabel(for: key, character: character) { return label }
         if typesFrenchApostrophe(character) { return SmartPunctuation.apostrophe }
         guard keycapsUppercase else { return character }
         if let shifted = key.shifted, layout.metrics.pad?.isDocked != true, shift.isUserShift { return shifted }
-        return layout.language == .korean ? HangulComposer.shifted(character) : character.uppercased()
+        return layout.language == .korean ? HangulComposer.shifted(character) : shiftedText(character)
     }
 
     /// The key a touch going down at `point` presses: the one under it, or a neighbouring

@@ -381,8 +381,14 @@ final class KeyboardKeyPlaneView: UIView {
     }
 
     private func drawText(_ text: String, in frame: CGRect, font: UIFont, color: UIColor, yOffset: CGFloat = 0) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-        let size = (text as NSString).size(withAttributes: attributes)
+        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+        var size = (text as NSString).size(withAttributes: attributes)
+        // Text wider than its key (a custom layout's ".com") shrinks to fit; every built-in
+        // label fits and draws as it did.
+        if size.width > frame.width - 4, size.width > 0 {
+            attributes[.font] = font.withSize(font.pointSize * max(0.4, (frame.width - 4) / size.width))
+            size = (text as NSString).size(withAttributes: attributes)
+        }
         let origin = CGPoint(
             x: frame.midX - size.width / 2,
             y: frame.midY - size.height / 2 + yOffset

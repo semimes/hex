@@ -919,6 +919,12 @@ final class KeyboardViewController: UIInputViewController {
             keyboard.allowsHaptics = { [weak self] in
                 self?.allowsKeyHaptics ?? false
             }
+            // A profile switched from the Hex menu: its haptics and the rest are read now.
+            keyboard.onProfileApplied = { [weak self] in
+                guard let self else { return }
+                self.lastSettingsSyncAt = 0
+                self.syncFromBridge(animated: false)
+            }
             keyboard.onTextEdit = { [weak self] in self?.observeDictationEdits(fromKeys: true) }
             keyboard.onUndoDictation = { [weak self] in
                 self?.dictationEdits.didUndo()

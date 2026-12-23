@@ -570,6 +570,22 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "Custom layouts"),
+                detail: String(localized: "Make your own keyboard layouts, every page, in Settings › Keyboard › Layouts. Off, the keyboard goes back to its built-in layout and keeps what you made"),
+                isOn: keyboardBinding(\.customLayouts)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Keyboard profiles"),
+                detail: String(localized: "Save keyboard setups under names and switch them from the Hex key's menu. Off, your profiles stay saved"),
+                isOn: keyboardBinding(\.keyboardProfiles)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Hold space to dictate"),
                 detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space"),
                 isOn: keyboardBinding(\.holdSpaceDictates)
