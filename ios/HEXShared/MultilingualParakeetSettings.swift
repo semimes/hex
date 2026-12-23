@@ -1,4 +1,14 @@
 import Foundation
+import NaturalLanguage
+
+/// The models Settings › Dictation › Speech model offers for the 25 languages: one architecture,
+/// so the app and the keyboard load either the same way.
+nonisolated enum MultilingualModel: String, CaseIterable, Sendable {
+    /// Parakeet Ultra: the more accurate one, and the one Multilingual always was.
+    case ultra
+    /// NVIDIA's Parakeet TDT 0.6B v3: about 150 MB smaller.
+    case v3
+}
 
 /// Settings › Dictation › Model: Multilingual, in the shared App Group so the keyboard reads
 /// it too. Off by default. While it's on and Hex has the model ready, Hex dictates its 25
@@ -9,6 +19,7 @@ import Foundation
 /// it's ready, Hex dictates as it would with the experiment off.
 nonisolated struct MultilingualParakeetSettings {
     static let enabledKey = "experiments.multilingualParakeet"
+    static let modelKey = "experiments.multilingualParakeet.model"
     static let launchArgument = "--experiment-multilingual-parakeet"
 
     /// Parakeet Ultra's languages (ISO 639-1), those of NVIDIA Parakeet TDT 0.6B v3.
@@ -29,6 +40,12 @@ nonisolated struct MultilingualParakeetSettings {
     var isEnabled: Bool {
         get { defaults?.bool(forKey: Self.enabledKey) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
+    }
+
+    /// The picked one of the two models. Ultra until V3 is picked.
+    var model: MultilingualModel {
+        get { defaults?.string(forKey: Self.modelKey).flatMap(MultilingualModel.init(rawValue:)) ?? .ultra }
+        nonmutating set { defaults?.set(newValue.rawValue, forKey: Self.modelKey) }
     }
 
     /// Turned off by the person, as stored: never set reads false here, and so does an App
@@ -64,6 +81,33 @@ nonisolated struct MultilingualParakeetSettings {
         guard let wanted = set ?? keyboard ?? preferred.first else { return nil }
         return Self.supports(wanted) ? wanted : nil
     }
+
+    /// The language (BCP 47) `text` came out in, for the steps after it (fillers, spoken
+    /// punctuation, numbers, cleanup). The model hears its languages without being told which;
+    /// with Labs › Two-language dictation on, the text itself decides between `language` and the
+    /// first other keyboard or iPhone language the model knows, so neither has to be selected.
+    /// `language` when the switch is off, there is no other language, or the text is unclear.
+    func language(
+        of text: String,
+        dictatedIn language: String,
+        preferred: [String] = Locale.preferredLanguages
+    ) -> String {
+        guard TwoLanguageDictationSettings(defaults: defaults).isEnabled else { return language }
+        func code(_ identifier: String) -> String? { Locale(identifier: identifier).language.languageCode?.identifier }
+        let keyboard = LanguageSettings(defaults: defaults).keyboardLanguages.map(\.inputModeLanguage)
+        guard let primary = code(language),
+              let other = (keyboard + preferred).first(where: { code($0) != primary && Self.supports($0) }),
+              let second = code(other) else { return language }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [NLLanguage(primary), NLLanguage(second)]
+        recognizer.processString(text)
+        let likelihood = recognizer.languageHypotheses(withMaximum: 2)[NLLanguage(second)] ?? 0
+        return likelihood >= Self.clearlyOther ? other : language
+    }
+
+    /// How sure the text must be in the other language: "OK" or a name alone stays with the
+    /// dictation language.
+    static let clearlyOther = 0.8
 
     /// Simulator scenes pass `--experiment-multilingual-parakeet` to turn the experiment on.
     func applyLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {

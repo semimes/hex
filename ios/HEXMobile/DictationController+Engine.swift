@@ -13,6 +13,7 @@ extension DictationController {
         let parakeetInterrupted = parakeetLoads.lastLoadWasInterrupted
         if prepareCohereNanoAtLaunch() { return }
         if prepareMultilingualParakeetAtLaunch() { return }
+        if prepareOwnModelAtLaunch(hasCachedModel: hasCachedModel) { return }
         guard #available(iOS 26.0, *) else {
             prepareBeforeAppleSpeechAtLaunch(hasCachedModel: hasCachedModel)
             return
@@ -148,6 +149,68 @@ extension DictationController {
         return true
     }
 
+    /// Only Hex's speech models at launch: true, so Apple's never gets ready. The picked model
+    /// loads if it's on the iPhone, a first compile included; one that ended Hex twice while
+    /// loading waits for Try again, and one not downloaded yet for its download.
+    private func prepareOwnModelAtLaunch(hasCachedModel: Bool) -> Bool {
+        guard OwnSpeechModelsSettings().isActive() else { return false }
+        if CohereNanoTranscriber.chosenLanguage() != nil, CohereNanoModelStore.isInstalled() {
+            // On the iPhone but not compiled for this iOS: its first load, with nothing before it.
+            engine = .cohereNano
+            syncCohereNano()
+            return true
+        }
+        let own = Self.ownTranscriber()
+        let multilingual = own is ParakeetUltraTranscriber
+        engine = own.engine
+        let loads = multilingual ? ParakeetLoadGuard(model: ParakeetUltraTranscriber.loadGuardModel) : ParakeetLoadGuard()
+        if loads.lastLoadWasInterrupted {
+            failModel(multilingual ? ParakeetUltraTranscriber.setAsideMessage : ParakeetLoadGuard.message)
+        } else if (own as? ParakeetUltraTranscriber).map({
+            ParakeetUltraModel.isDownloaded(in: SpeechModelStore.folder(of: $0.model))
+        }) ?? hasCachedModel {
+            prepareModel()
+        }
+        return true
+    }
+
+    /// The transcriber while only Hex's speech models dictate, the 14-language one aside: the
+    /// picked one, ready or not. Getting it ready says what is missing.
+    nonisolated static func ownTranscriber(
+        multilingual: String? = MultilingualParakeetSettings().language(),
+        wanted: String? = wantedLanguage()
+    ) -> any LocalTranscribing {
+        if let multilingual {
+            // While the picked one downloads, a model of Hex's from before that knows the language.
+            let onDisk = SpeechModelStore.multilingualOnDisk()
+            if !ParakeetUltraModel.isDownloaded(in: SpeechModelStore.folder(of: onDisk)),
+               SpeechLanguagePicker.isEnglish(multilingual), ParakeetTranscriber.hasCachedModel {
+                return ParakeetTranscriber()
+            }
+            return ParakeetUltraTranscriber(language: multilingual, model: onDisk)
+        }
+        if let wanted, !SpeechLanguagePicker.isEnglish(wanted) {
+            return ParakeetUltraTranscriber(language: wanted, takesLanguage: false)
+        }
+        return ParakeetTranscriber()
+    }
+
+    /// Settings › Dictation › Speech model: Parakeet V3 in Ultra's place, or back. The one Hex
+    /// has keeps dictating until the new one is on the iPhone and loaded.
+    func pickMultilingualModel(_ model: MultilingualModel) async {
+        let settings = MultilingualParakeetSettings()
+        guard settings.model != model else { return }
+        // Nothing writes to the other folder any more once `stop` returns.
+        await multilingualDownload.stop()
+        ParakeetUltraModel.removeUnlessComplete()
+        settings.model = model
+        // What the keyboard said and compiled was the other model's.
+        let keyboard = KeyboardParakeetSettings()
+        keyboard.setLoadedOnce(false, multilingual: true)
+        if keyboard.keyboardStateIsMultilingual { keyboard.setKeyboardState(nil) }
+        keyboard.purgesCompiled = true
+    }
+
     /// What Hex does about Parakeet Ultra: nothing (off, a language it doesn't take, set
     /// aside), download it, load it beside the engine that dictates meanwhile (a first load
     /// compiles for a minute or more), or dictate with it.
@@ -206,7 +269,7 @@ extension DictationController {
         case .download:
             startMultilingualDownloadIfWanted()
         case .loadBeside, .dictate:
-            if engine == .parakeetUltra, isModelReady {
+            if isModelReady, (transcriber as? ParakeetUltraTranscriber)?.model == MultilingualParakeetSettings().model {
                 multilingualDownload.settle()
             } else if let language {
                 loadMultilingualParakeetBeside(language: language)
@@ -233,6 +296,12 @@ extension DictationController {
     /// next load. Whenever Hex comes to the front (launch included) and once Ultra loaded here.
     func keepOnlyThePickedSpeechModel() {
         let keyboard = KeyboardParakeetSettings()
+        let picked = MultilingualParakeetSettings().model
+        if MultilingualParakeetSettings().isEnabled,
+           ParakeetUltraTranscriber.isCompiled || keyboard.hasLoadedOnce(multilingual: true),
+           (transcriber as? ParakeetUltraTranscriber).map({ $0.model == picked }) ?? true {
+            ParakeetUltraModel.removeUnpicked(picked: picked)
+        }
         let hexModel: KeyboardParakeetPlan.Model? = switch engine {
         case .parakeetV2: .parakeetV2
         case .parakeetUltra: .parakeetUltra
@@ -251,7 +320,9 @@ extension DictationController {
             try? FileManager.default.removeItem(at: ParakeetTranscriber.cacheDirectory)
             ParakeetCompileRecord().forget()
         case .parakeetUltra:
-            ParakeetUltraModel.remove()
+            for model in MultilingualModel.allCases {
+                ParakeetUltraModel.remove(from: SpeechModelStore.folder(of: model))
+            }
         }
         keyboard.setLoadedOnce(false, multilingual: removed.isMultilingual)
         if keyboard.keyboardState != nil, keyboard.keyboardStateIsMultilingual == removed.isMultilingual {
@@ -265,6 +336,11 @@ extension DictationController {
     /// (`ParakeetLoadGuard`) until Try again, so Hex doesn't try at every launch.
     func multilingualParakeetFailedToLoad(_ error: Error) {
         guard MultilingualParakeetSettings().isEnabled, !(error is CancellationError) else {
+            multilingualDownload.settle()
+            return
+        }
+        if case .languageNotTaken = error as? ParakeetUltraTranscriber.TranscriberError {
+            // Nothing wrong with the model: it stays for its own languages.
             multilingualDownload.settle()
             return
         }
@@ -339,6 +415,7 @@ extension DictationController {
            CohereNanoTranscriber.isCompiled {
             return CohereNanoTranscriber(language: choice.identifier, tokenID: choice.tokenID)
         }
+        if OwnSpeechModelsSettings().isActive() { return ownTranscriber() }
         // Settings › Dictation › Model: Multilingual, for its languages once it's downloaded and
         // compiled; until then (and off) the engine Hex uses without it.
         if let language = ParakeetUltraTranscriber.chosenLanguage(),

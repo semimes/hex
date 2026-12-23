@@ -296,10 +296,10 @@ nonisolated enum KeyboardParakeetBudget {
         return footprint + available >= requiredLimit && available >= loadHeadroom
     }
 
-    /// Whether Parakeet may transcribe `audioSeconds` of audio now: no longer than `longestAudio`,
+    /// Whether Parakeet may transcribe `audioSeconds` of audio now: no longer than `longest`,
     /// and (where iOS sets a limit) the room it needs left.
-    static func allowsTranscription(footprint: Int, available: Int, audioSeconds: Double) -> Bool {
-        guard audioSeconds <= longestAudio else { return false }
+    static func allowsTranscription(footprint: Int, available: Int, audioSeconds: Double, longest: TimeInterval = longestAudio) -> Bool {
+        guard audioSeconds <= longest else { return false }
         guard available > 0 else { return true }
         return footprint + available >= requiredLimit && available >= transcribeHeadroom(audioSeconds: audioSeconds)
     }

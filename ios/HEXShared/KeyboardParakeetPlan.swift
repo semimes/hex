@@ -14,7 +14,8 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
 
     /// Switch is off or this iPhone lacks the physical memory (`fitsDevice == false`).
     case off
-    /// Two-language dictation is on; Parakeet does not take the keyboard's dictation.
+    /// Two-language dictation is on and the multilingual model, which hears both languages by
+    /// itself, isn't picked or doesn't know this one: Parakeet does not take the dictation.
     case twoLanguage
     /// Multilingual Parakeet takes this language.
     /// `fitsKeyboardLimit` is false only when the keyboard measured a limit below `requiredLimit`.
@@ -47,12 +48,12 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         ultraDownloaded: Bool
     ) -> KeyboardParakeetPlan {
         guard isEnabled, fitsDevice else { return .off }
-        if twoLanguageEnabled { return .twoLanguage }
         let fitsLimit = keyboardLimit.map { $0 >= KeyboardParakeetBudget.requiredLimit } ?? true
         if let multilingualLanguage {
             // Until the multilingual model is here, English's, if it still is, keeps dictating
-            // English (it goes only once the multilingual one has loaded once).
-            if !ultraDownloaded, v2Downloaded, SpeechLanguagePicker.isEnglish(multilingualLanguage),
+            // English (it goes only once the multilingual one has loaded once). Not with
+            // Two-language dictation on, whose other language it would hear as English.
+            if !twoLanguageEnabled, !ultraDownloaded, v2Downloaded, SpeechLanguagePicker.isEnglish(multilingualLanguage),
                let keyboardLimit, keyboardLimit >= KeyboardParakeetBudget.requiredLimit {
                 return .readyV2(language: multilingualLanguage)
             }
@@ -62,6 +63,7 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
                 fitsKeyboardLimit: fitsLimit
             )
         }
+        if twoLanguageEnabled { return .twoLanguage }
         guard let wantedLanguage, SpeechLanguagePicker.isEnglish(wantedLanguage) else {
             return .notEnglish
         }
@@ -82,7 +84,9 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         preferred: [String] = Locale.preferredLanguages,
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
         v2Downloaded: Bool = SpeechModelStore.isComplete(SpeechModelStore.parakeetV2),
-        ultraDownloaded: Bool = SpeechModelStore.isComplete(SpeechModelStore.availableParakeetUltra)
+        ultraDownloaded: Bool = SpeechModelStore.isComplete(
+            SpeechModelStore.availableFolder(of: SpeechModelStore.multilingualOnDisk())
+        )
     ) -> KeyboardParakeetPlan {
         let parakeet = KeyboardParakeetSettings(defaults: defaults)
         let languages = LanguageSettings(defaults: defaults)
@@ -96,7 +100,10 @@ nonisolated enum KeyboardParakeetPlan: Equatable, Sendable {
         return resolve(
             isEnabled: parakeet.isEnabled,
             fitsDevice: KeyboardParakeetSettings.fits(physicalMemory: physicalMemory),
-            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
+            // Without the multilingual model, two languages take Apple's speech recognition, which
+            // Only Hex's speech models rules out: English's model then keeps dictating English.
+            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled
+                && !OwnSpeechModelsSettings(defaults: defaults).isActive(physicalMemory: physicalMemory),
             multilingualLanguage: multilingual,
             wantedLanguage: wanted,
             keyboardLimit: parakeet.keyboardLimit,

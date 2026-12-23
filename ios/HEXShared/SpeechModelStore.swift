@@ -10,6 +10,8 @@ nonisolated enum SpeechModelStore {
     static let parakeetV2Folder = "parakeet-tdt-0.6b-v2"
     /// FluidAudio's `Repo.parakeetUltra.folderName`: its `.ultra` loader finds the files by this name.
     static let parakeetUltraFolder = "parakeet-ultra"
+    /// FluidAudio's `Repo.parakeetV3.folderName`, for its `.v3` loader.
+    static let parakeetV3Folder = "parakeet-tdt-0.6b-v3"
     /// Where 0.15.5 kept Parakeet Ultra before FluidAudio added `.ultra`; renamed in place by
     /// `moveLegacyDownloads`, and read by the keyboard until Hex next opens.
     static let legacyParakeetUltraFolder = "parakeet-ultra-coreml-95eaa59"
@@ -44,6 +46,25 @@ nonisolated enum SpeechModelStore {
         let legacy = speechModelsRoot.appendingPathComponent(legacyParakeetUltraFolder, isDirectory: true)
         if isComplete(legacy) { return legacy }
         return current
+    }
+
+    static func folder(of model: MultilingualModel) -> URL {
+        switch model {
+        case .ultra: parakeetUltra
+        case .v3: root.appendingPathComponent(parakeetV3Folder, isDirectory: true)
+        }
+    }
+
+    /// The multilingual model the keyboard loads: the picked one, or while that still downloads
+    /// the other if it is on the iPhone, so switching between them never stops dictation.
+    static func multilingualOnDisk(picked: MultilingualModel = MultilingualParakeetSettings().model) -> MultilingualModel {
+        func isHere(_ model: MultilingualModel) -> Bool { isComplete(availableFolder(of: model)) }
+        guard !isHere(picked) else { return picked }
+        return MultilingualModel.allCases.first(where: isHere) ?? picked
+    }
+
+    static func availableFolder(of model: MultilingualModel) -> URL {
+        model == .ultra ? availableParakeetUltra : folder(of: model)
     }
 
     /// Every file of the model in `directory` is on disk.

@@ -710,6 +710,7 @@ final class DictationSSOTTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         let languages = LanguageSettings(defaults: defaults)
         XCTAssertEqual(languages.wantedDictationLanguage(preferred: ["fr-FR", "en-US"]), "fr-FR")
         XCTAssertNil(languages.wantedDictationLanguage(preferred: []))

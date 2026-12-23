@@ -29,6 +29,13 @@ Split View) shows within a second; on a Settings page it doesn't run. Home's spe
 card opens Settings › Dictation at Speech model in keyboard; the page opened from Home's
 list starts at the top.
 
+Above the four rows, **Search settings** (this fork; Settings › Labs › Your tweaks › Settings search
+turns it off) finds any settings row by its title, description, page or another word for it
+(`SettingsSearch`, `SettingsSearchIndex.swift`). While searching, an iPhone's Home shows only the
+field and its results; a result opens its page scrolled to the row, lit for a moment, or to the
+switch that shows it while it's hidden. A new settings row needs an entry in the index:
+`SettingsSearchTests` fails without one.
+
 In a wide window (a regular width: the iPhone Duo unfolded, an iPad) Home is two columns
 from the top: the header, Dictate, its transcript and model cards on the left; the four pages
 and every link below them on the right. The Settings pages keep one column, 680 pt wide,
@@ -48,9 +55,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   switch while it's on: its list, then the **Word replacements** and **Words file** rows,
   and **Undo last import** while an import can still be undone; see
   [dictation.md](dictation.md#word-replacements-and-hex-words-files-settings--dictation--custom-vocabulary));
-  and last Speech model in keyboard, then **Model**: **English** (the
-  default) or **Multilingual** (`SpeechModelChoice`, from Experiments until 2026-11-24, on
-  iPhones with 6 GB or more), with what the picked one means and its status below,
+  and last Speech model in keyboard, then **Speech model**: Parakeet Ultra, V3 or V2 (the
+  default), or Cohere Nano, with the picked one's status below
+  ([dictation.md](dictation.md#speech-model-picker-settings--dictation--speech-model-this-fork)),
   Keep mic warm and Microphone.
 - **Keyboard:** Keyboard, **Full** (the default) or **Dictation bar** (stored
   as `FullKeyboardSettings.isEnabled`, App Group key `experiments.fullKeyboard`

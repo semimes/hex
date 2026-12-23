@@ -171,8 +171,16 @@ final class KeyboardParakeetDownload {
     /// What holds the download back now, nil once it may start by itself.
     var hold: Hold? {
         let network = SpeechModelDownloadNetwork.shared
+        var plan = KeyboardParakeetPlan.current()
+        // Only Hex's speech models: Hex itself dictates with it, whatever the keyboard has room for.
+        if OwnSpeechModelsSettings().isActive() {
+            switch plan {
+            case .unmeasured, .tooSmall: plan = .awaitingV2Download(language: "en-US")
+            default: break
+            }
+        }
         return Self.hold(
-            plan: KeyboardParakeetPlan.current(),
+            plan: plan,
             unmetered: network.isUnmetered,
             freeBytes: Self.freeBytes(),
             mobileData: network.usesMobileData(for: .english)
@@ -242,6 +250,12 @@ final class KeyboardParakeetDownload {
                 self.task = nil
                 self.state = .idle
                 SpeechModelDownloadNetwork.shared.forgetMobileData(for: .english)
+                // Only Hex's speech models: Hex itself was waiting for it too.
+                let controller = DictationController.shared
+                if OwnSpeechModelsSettings().isActive(), controller.engine == .parakeetV2,
+                   !controller.isModelReady, controller.phase != .preparingModel {
+                    controller.prepareModel()
+                }
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 print("speech model in keyboard: download stopped: \(error)")
@@ -387,7 +401,7 @@ struct KeyboardParakeetStatus: View {
         TimelineView(.periodic(from: .now, by: 2)) { context in
             if let line = line(now: context.date) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(line)
+                    Text(ownModelsLine ?? line)
                         .font(.subheadline)
                         .foregroundStyle(HexTheme.textBase)
                         .fixedSize(horizontal: false, vertical: true)
@@ -446,6 +460,20 @@ struct KeyboardParakeetStatus: View {
                 .background(framed ? Color.white.opacity(0.055) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
+    }
+
+    /// Only Hex's speech models: where a line would say the keyboard uses Apple's speech
+    /// recognition instead, what it does now. Nil while the model is fine or on its way.
+    private var ownModelsLine: String? {
+        let own = OwnSpeechModelsSettings()
+        let isHere = multilingual ? ParakeetUltraModel.isDownloaded() : download.isDownloaded
+        guard own.isActive(), isHere, download.state == .idle, !own.keyboardHasModel() else { return nil }
+        let takesLanguage = multilingual
+            ? MultilingualParakeetSettings().language() != nil
+            : SpeechLanguagePicker.isEnglish(LanguageSettings().wantedDictationLanguage())
+        return takesLanguage
+            ? String(localized: "The keyboard couldn't load it, so Dictate offers Open Hex there. It tries again the next time it opens.")
+            : String(localized: "Doesn't know this dictation language. Pick another model.")
     }
 
     private func line(now: Date) -> String? {

@@ -943,6 +943,7 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(bridge.defaultWarmDuration(osMajorVersion: 26, now: now), .off, "the keyboard dictated by itself again")
 
         let languages = LanguageSettings(defaults: defaults)
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         languages.markKeyboardNeedsHex(at: now)
         XCTAssertEqual(bridge.defaultWarmDuration(osMajorVersion: 26, now: now), .fifteenMinutes, "no speech model in the keyboard")
         languages.clearKeyboardNeedsHex()

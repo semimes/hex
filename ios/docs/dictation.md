@@ -386,17 +386,45 @@ misheard words and spoken self-corrections, within a 2 s budget. A
 timeout, error, empty or implausible output keeps the raw transcript, and
 the toggle is disabled with a reason when Apple Intelligence is unusable.
 
-## Multilingual model (Settings › Dictation › Model: Multilingual, iOS 18+)
+## Speech model picker (Settings › Dictation › Speech model, this fork)
 
-Settings › Dictation's speech model card has **Model: English · Multilingual**
-(`SpeechModelChoice`, `SpeechModelChoiceRow`) under Speech model in keyboard, English
-until Multilingual is picked, on iPhones with 6 GB or more (under that the switch above
-says it needs 6 GB, and the row doesn't show). It moved there from Experiments on
-2026-11-24. Each choice says what it means before anything downloads: English, "A 464.4 MB
-download on Wi-Fi"; Multilingual, "25 European languages, even mixed in one sentence. A
-632.2 MB download on Wi-Fi." (its languages are no longer named there, since 1.0.5); both,
-"Other languages use Apple's speech recognition. Switching models downloads the new one and
-removes the old." Only the
+Under Speech model in keyboard, one row per model (`SpeechModelPicker`), one picked at a time,
+each with its languages, its size or "On this iPhone", and what this iPhone can't do with it:
+
+| Model | Languages | Download | Needs |
+| --- | --- | --- | --- |
+| Parakeet Ultra | 25 European, mixed freely | 632 MB | 6 GB |
+| Parakeet V3 | the same 25 | 483 MB | 6 GB |
+| Parakeet V2 (the default) | English | 464 MB | 6 GB |
+| Cohere Nano | 14, with Arabic, Chinese, Japanese, Korean, Vietnamese | 418 MB | 8 GB in the keyboard |
+
+`SpeechModelOption` sits on the settings from before: Cohere Nano is
+`experiments.cohereNano`'s switch, which Labs had; Ultra and V3 are Multilingual with
+`MultilingualParakeetSettings.model` (App Group `experiments.multilingualParakeet.model`, `ultra`
+unless `v3`), and V2 is English. V3's files have Ultra's layout and go through Ultra's download,
+load guard and transcriber (`ParakeetUltraModel`, `ParakeetUltraTranscriber`), in
+`parakeet-tdt-0.6b-v3`. While the picked one of the two downloads, the other keeps dictating if it's
+on the iPhone (`SpeechModelStore.multilingualOnDisk`), and goes once the picked one has loaded.
+
+## Only Hex's speech models (Settings › Labs › Your tweaks, this fork)
+
+On by default (`OwnSpeechModelsSettings`, App Group `experiments.ownSpeechModelsOnly`), and active
+only on iPhones with 6 GB or more: a smaller one has no model but Apple's. While active, Apple's
+speech recognition writes nothing, in Hex or the keyboard, and every "until then, Apple's" below
+doesn't apply:
+
+- Hex picks the picked model, or one of Hex's from before that knows the language while that
+  downloads (`DictationController.ownTranscriber`). With none for the language, it says to pick one.
+- The keyboard waits up to 90 s for a model still loading (`loadPatience`) and reads recordings up to
+  ten minutes, where Apple's took those over 90 s. With no model it can use, Dictate says "Hex's
+  speech model isn't ready here" with Open Hex (`KeyboardSelfDictation.Reason.ownModel`).
+- Live words come from Hex's model, whatever Live words from the speech model says.
+
+Unmeasured on an iPhone: memory for recordings over 90 s in the keyboard, and V3's load there.
+
+## Multilingual model (Parakeet Ultra or V3, iOS 18+)
+
+Multilingual moved to Settings › Dictation from Experiments on 2026-11-24. Only the
 picked one is kept, but the other goes only once the picked one is downloaded and has loaded
 once, in Hex or the keyboard (`SpeechModelChoice.unpicked`, checked whenever Hex comes to the
 front and when Hex has loaded the multilingual model; `KeyboardParakeetSettings.hasLoadedOnce`),
@@ -492,7 +520,7 @@ multilingual line has the same action; Home's English card opens Settings instea
 keyboard would use it (`SpeechModelHomeCard`: the switch on, an iPhone that fits, English
 and no other engine); once it's ready in the keyboard the card can be dismissed, for good. The keyboard's own dictation transcribes with Parakeet in
 the keyboard's process (`HEXKeyboard/KeyboardParakeet.swift`), with the app closed:
-V2 for English, and Parakeet Ultra for a language Settings › Dictation › Model: Multilingual
+V2 for English, and Parakeet Ultra or V3 for a language the picked one
 dictates once its files are there. Parakeet's files moved from the app's Application Support into the App
 Group (`SpeechModelStore`), renamed in place at launch (`moveLegacyDownloads`) rather
 than downloaded again; each folder is marked complete (`.hex-complete`) once every file
@@ -820,7 +848,15 @@ the mode changes a recording's level.
 
 ## Two-language dictation (Settings › Labs › Two-language dictation, iOS 26+)
 
-Off by default (`experiments.twoLanguageDictation`, App Group). While on, and while
+Off by default (`experiments.twoLanguageDictation`, App Group). With Parakeet Ultra or V3 picked,
+in Hex and the keyboard, the model hears both languages by itself, with neither selected; the switch
+then lets the text say which one was spoken (`MultilingualParakeetSettings.language(of:dictatedIn:)`,
+`NLLanguageRecognizer` between the dictation language and the first other keyboard or iPhone
+language, 0.8 sure or it stays), so spoken punctuation, numbers and cleanup follow it. With Only
+Hex's speech models and Parakeet V2, it does nothing. The rest of this section is Apple's two
+readings, with Only Hex's speech models off.
+
+While on, and while
 dictation uses Apple Speech's `SpeechTranscriber`, one recording is read twice: in the
 language dictation resolved (unchanged) and in the first other language in Settings ›
 Keyboard › Languages whose base language differs from it, mapped by the same rule the
@@ -828,8 +864,8 @@ keyboard-follow language uses (`LanguageSettings.dictationLanguage(for:)`), else
 iPhone's next preferred language (`AppleSpeechTwoLanguage.secondaryCandidates`): with
 the keyboard on Automatic there was no second language, and an English iPhone's German was
 read only in English, which writes German as German-looking pseudo-words ("über
-dieschbrach, erke nunges sprockhen"). In Hex, Multilingual takes its languages ahead of
-it; the keyboard keeps Two-language over Multilingual (`KeyboardParakeetPlan`, #2526). Both must
+dieschbrach, erke nunges sprockhen"). Multilingual takes its languages ahead of
+it, in Hex and in the keyboard (`KeyboardParakeetPlan`). Both must
 resolve to `SpeechTranscriber`, and the second language's model must already be installed
 (`AssetInventory.status`): dictation never downloads for it, and a language whose
 `SpeechTranscriber` model was set aside as failing is skipped. So the switch does

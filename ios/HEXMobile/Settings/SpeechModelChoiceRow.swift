@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings › Dictation › Model: the speech model the keyboard dictates with, English or
-/// Multilingual. Multilingual is `MultilingualParakeetSettings` (the setting Experiments had),
+/// Which kind of model Settings › Dictation › Speech model has picked beside the 14-language one:
+/// English's or a multilingual one. Multilingual is `MultilingualParakeetSettings` (the setting Experiments had),
 /// so Hex's own dictation follows it too. English unless picked.
 enum SpeechModelChoice: String, CaseIterable, Hashable {
     case english
@@ -9,25 +9,6 @@ enum SpeechModelChoice: String, CaseIterable, Hashable {
 
     static var current: SpeechModelChoice {
         MultilingualParakeetSettings().isEnabled ? .multilingual : .english
-    }
-
-    var label: String {
-        switch self {
-        case .english: String(localized: "English")
-        case .multilingual: String(localized: "Multilingual")
-        }
-    }
-
-    /// What the choice means, before anything downloads: its download, and Multilingual's
-    /// languages (all 25 of `MultilingualParakeetSettings.languages` are European).
-    @MainActor
-    var detail: String {
-        switch self {
-        case .english:
-            String(localized: "A \(KeyboardParakeetDownload.format(KeyboardParakeetDownload.bytes)) download on Wi-Fi")
-        case .multilingual:
-            String(localized: "25 European languages, even mixed in one sentence. A \(ParakeetUltraTranscriber.downloadSize) download on Wi-Fi.")
-        }
     }
 
     /// Picked in Settings: Multilingual downloads beside the engine Hex dictates with, on Wi-Fi
@@ -66,36 +47,5 @@ extension SpeechModelChoice {
             guard multilingualDownloaded, englishDownloaded, englishLoaded, hexDictatesWith != .parakeetUltra else { return nil }
             return .parakeetUltra
         }
-    }
-}
-
-/// The Model row in the speech model card: English · Multilingual, what the picked one means,
-/// and that a downloaded model stays.
-struct SpeechModelChoiceRow: View {
-    let choice: SpeechModelChoice
-    let onSelect: (SpeechModelChoice) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SettingsAdaptiveRow(title: String(localized: "Model")) {
-                SettingsSegments(
-                    items: SpeechModelChoice.allCases,
-                    selected: choice,
-                    label: \.label,
-                    onSelect: onSelect
-                )
-            }
-            Text(choice.detail)
-                .font(.subheadline)
-                .foregroundStyle(HexTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("speech-model-choice-detail")
-            Text("Other languages use Apple's speech recognition. Switching models downloads the new one and removes the old.")
-                .font(.footnote)
-                .foregroundStyle(HexTheme.textFaint)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 }

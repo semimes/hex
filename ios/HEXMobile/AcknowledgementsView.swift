@@ -42,7 +42,7 @@ struct AcknowledgementsView: View {
 
     /// Spatial autocorrect's word lists (`scripts/build-typing-model.py`), the keyboard's
     /// never-suggest list (`OffensiveWords`), the speech models Hex downloads (Parakeet V2,
-    /// and Parakeet Ultra for Settings › Dictation › Model: Multilingual), and what Labs › Smart
+    /// V3 and Ultra for Settings › Dictation › Speech model), and what Labs › Smart
     /// context autocorrect's typing model was trained on; keep in step with ios/README.md.
     static let entries: [Entry] = [
         Entry(
@@ -207,9 +207,20 @@ struct AcknowledgementsView: View {
             """
         ),
         Entry(
+            title: "Parakeet V3",
+            body: """
+            Settings › Dictation › Speech model: Parakeet V3 is NVIDIA's Parakeet TDT 0.6B v3 \
+            (huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under Creative Commons \
+            Attribution 4.0 International (creativecommons.org/licenses/by/4.0), downloaded as \
+            FluidInference's Core ML conversion (huggingface.co/FluidInference/\
+            parakeet-tdt-0.6b-v3-coreml, CC BY 4.0), which stores the encoder's weights at \
+            reduced precision; Hex uses its files unchanged.
+            """
+        ),
+        Entry(
             title: "Parakeet Ultra",
             body: """
-            Settings › Dictation › Model: Multilingual downloads Parakeet Ultra by Moondream \
+            Settings › Dictation › Speech model: Parakeet Ultra is by Moondream \
             (huggingface.co/moondream/parakeet-ultra), a post-training of NVIDIA's Parakeet \
             TDT 0.6B v3 (huggingface.co/nvidia/parakeet-tdt-0.6b-v3), both licensed under \
             Creative Commons Attribution 4.0 International \

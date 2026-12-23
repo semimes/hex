@@ -1601,7 +1601,7 @@ final class DictationControllerTests: XCTestCase {
         let transcriber = ControlledTranscriber()
         let languages = LanguageSettings(defaults: defaults)
         languages.supportedDictationLanguages = ["en-US", "de-DE"]
-        var switches = EngineSettings(multilingual: false, cohereNano: false)
+        var switches = EngineSettings.withAppleSpeech
         var preparations = 0
         let controller = DictationController(
             audio: FakeAudioManager(),
@@ -1748,7 +1748,8 @@ final class DictationControllerTests: XCTestCase {
                 return made == 1 ? russian : english
             },
             autoPrepareOnInit: false,
-            languageSettings: languages
+            languageSettings: languages,
+            engineSettings: { .withAppleSpeech }
         )
         controller.prepareModel()
         try await settle()
@@ -2128,6 +2129,7 @@ final class DictationControllerTests: XCTestCase {
     /// itself, loaded or not, as it does English (TestFlight, 2026-11-24).
     func testTheKeyboardDictatesTheMultilingualModelsLanguagesItself() {
         let settings = MultilingualParakeetSettings(defaults: defaults)
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         LanguageSettings(defaults: defaults).chooseDictationLanguage("nl-NL")
         let keyboard = KeyboardSelfDictation(defaults: defaults)
         XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "off")
@@ -2138,27 +2140,34 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(keyboard.handoffReason(osMajorVersion: 18, includeRecentHandoff: false), .openedHex, "before iOS 26, as before")
     }
 
-    /// #2526: with Labs › Two-language dictation and the multilingual model both on, the
-    /// keyboard's Parakeet plan never loads the multilingual model, so the keyboard dictates in
-    /// place with two-language Apple Speech instead of waiting on a model it never loads and
-    /// sending every dictation to Hex (TestFlight 147, before #2707 removed that handoff).
+    /// The multilingual model hears both languages by itself, so Labs › Two-language dictation
+    /// leaves the keyboard's dictation to it; without it, two languages take Apple's two readings.
     func testTwoLanguageDictationWithTheMultilingualModelDictatesInTheKeyboard() {
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         LanguageSettings(defaults: defaults).chooseDictationLanguage("de-DE")
         MultilingualParakeetSettings(defaults: defaults).isEnabled = true
         TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
 
-        let plan = KeyboardParakeetPlan.resolve(
-            isEnabled: true,
-            fitsDevice: true,
-            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
-            multilingualLanguage: "de-DE",
-            wantedLanguage: "de-DE",
-            keyboardLimit: 177 * KeyboardParakeetBudget.megabyte,
-            v2Downloaded: true,
-            ultraDownloaded: true
+        func plan(multilingual: String?, wanted: String, ultra: Bool) -> KeyboardParakeetPlan {
+            KeyboardParakeetPlan.resolve(
+                isEnabled: true,
+                fitsDevice: true,
+                twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
+                multilingualLanguage: multilingual,
+                wantedLanguage: wanted,
+                keyboardLimit: 177 * KeyboardParakeetBudget.megabyte,
+                v2Downloaded: true,
+                ultraDownloaded: ultra
+            )
+        }
+        let ready = plan(multilingual: "de-DE", wanted: "de-DE", ultra: true)
+        XCTAssertEqual(ready.modelChoice?.model, .parakeetUltra)
+        XCTAssertEqual(ready.modelChoice?.language, "de-DE")
+        XCTAssertNil(
+            plan(multilingual: "en-US", wanted: "en-US", ultra: false).modelChoice,
+            "English's model would hear the other language as English while the multilingual one downloads"
         )
-        XCTAssertEqual(plan, .twoLanguage)
-        XCTAssertNil(plan.modelChoice, "Apple Speech, two languages, in the keyboard")
+        XCTAssertEqual(plan(multilingual: nil, wanted: "en-US", ultra: true), .twoLanguage)
 
         let reason = KeyboardSelfDictation(defaults: defaults).handoffReason(osMajorVersion: 26, includeRecentHandoff: false)
         XCTAssertNil(reason, "nothing about the multilingual model sends the dictation to Hex")
@@ -3208,7 +3217,8 @@ final class DictationControllerTests: XCTestCase {
                 made += 1
                 return made == 1 ? UnpreparableTranscriber(error: ParakeetTranscriber.TranscriberError.notEnoughMemory) : apple
             },
-            autoPrepareOnInit: false
+            autoPrepareOnInit: false,
+            engineSettings: { .withAppleSpeech }
         )
         controller.prepareModel()
         try await settle()
@@ -4890,4 +4900,11 @@ private final class DetailLog: @unchecked Sendable {
 
     func append(_ value: String) { lock.withLock { stored.append(value) } }
     var values: [String] { lock.withLock { stored } }
+}
+
+private extension EngineSettings {
+    /// Labs › Only Hex's speech models off, so an engine that can't get ready hands over to Apple's.
+    static let withAppleSpeech = EngineSettings(
+        multilingual: false, multilingualModel: .ultra, cohereNano: false, ownModelsOnly: false
+    )
 }

@@ -102,7 +102,13 @@ The app shows these under Settings › Acknowledgements (`HEXMobile/Acknowledgem
   downloaded as FluidInference's
   [Core ML conversion](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml)
   (CC BY 4.0, encoder weights at reduced precision), used unchanged.
-- **Parakeet Ultra:** Settings › Dictation › Model: Multilingual downloads
+- **Parakeet V3:** Settings › Dictation › Speech model: Parakeet V3 downloads NVIDIA's
+  [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under
+  [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/),
+  as FluidInference's
+  [Core ML conversion](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml)
+  (CC BY 4.0, encoder weights at reduced precision), used unchanged.
+- **Parakeet Ultra:** Settings › Dictation › Speech model: Parakeet Ultra downloads
   [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream, a
   post-training of NVIDIA's
   [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), both licensed

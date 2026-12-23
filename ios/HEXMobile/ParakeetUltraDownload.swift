@@ -50,8 +50,11 @@ final class ParakeetUltraDownload {
     @ObservationIgnored private var failedForConnection = false
     @ObservationIgnored private var backgroundedAt: Date?
     @ObservationIgnored private var backgroundTime: BackgroundTime?
-    @ObservationIgnored private let directory: URL
-    @ObservationIgnored private let expectedBytes: Int64
+    /// The picked model's folder and size, read as each download starts.
+    @ObservationIgnored private let pickedDirectory: () -> URL
+    @ObservationIgnored private let pickedBytes: () -> Int64
+    private var directory: URL { pickedDirectory() }
+    private var expectedBytes: Int64 { pickedBytes() }
     @ObservationIgnored private let stallLimit: Duration
     @ObservationIgnored private let backoff: (Int) -> Int
     /// Now, so a background trip's length is testable.
@@ -59,8 +62,8 @@ final class ParakeetUltraDownload {
     @ObservationIgnored private let transfer: Transfer
 
     init(
-        directory: URL = ParakeetUltraModel.directory,
-        expectedBytes: Int64 = ParakeetUltraModel.expectedBytes,
+        directory: @autoclosure @escaping () -> URL = ParakeetUltraModel.directory,
+        expectedBytes: @autoclosure @escaping () -> Int64 = ParakeetUltraModel.expectedBytes,
         stallLimit: Duration = ParakeetUltraDownload.stallLimit,
         backoff: @escaping (Int) -> Int = ParakeetUltraDownload.backoff,
         now: @escaping () -> Date = { Date() },
@@ -68,8 +71,8 @@ final class ParakeetUltraDownload {
             try await ParakeetUltraModel.download(to: directory, progress: progress)
         }
     ) {
-        self.directory = directory
-        self.expectedBytes = expectedBytes
+        pickedDirectory = directory
+        pickedBytes = expectedBytes
         self.stallLimit = stallLimit
         self.backoff = backoff
         self.now = now
@@ -477,7 +480,9 @@ struct MultilingualModelStatus: View {
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("multilingual-model-status")
-                        Text("Until then, Hex uses its usual model.")
+                        Text(OwnSpeechModelsSettings().isActive()
+                            ? "Until then, Hex dictates with the model you had, if any."
+                            : "Until then, Hex uses its usual model.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                             .fixedSize(horizontal: false, vertical: true)

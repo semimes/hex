@@ -51,6 +51,9 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
     /// The keyboard couldn't get this language's speech model (BCP 47) twice in a row; Hex
     /// downloads it (`LanguageSettings.keyboardNeedsHex`).
     case speechModel(language: String)
+    /// Only Hex's speech models is on and the keyboard has none it can use now; Hex says why and
+    /// downloads it (Settings › Dictation › Speech model).
+    case ownModel
     /// Hex found Apple has no speech model for this language on this iPhone: downloading in
     /// Hex can't help, so the line has no Open Hex (`LanguageSettings.keyboardLanguageUnavailable`).
     case languageUnavailable(language: String)
@@ -68,6 +71,8 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
         switch self {
         case .speechModel(let language):
             String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in Hex to dictate")
+        case .ownModel:
+            String(localized: "Hex's speech model isn't ready here")
         case .languageUnavailable(let language):
             String(localized: "\(SpeechModelUnavailable.interfaceName(language)) isn't available on this iPhone yet")
         case .memory:
@@ -101,6 +106,8 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
             return .setUp
         case .opensHex(.speechModel):
             return .speechModel(language: language ?? "en-US")
+        case .opensHex(.ownModel):
+            return .ownModel
         case .opensHex(.languageUnavailable):
             return .languageUnavailable(language: language ?? "en-US")
         case .opensHex(.memory):

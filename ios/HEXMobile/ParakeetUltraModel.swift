@@ -1,18 +1,50 @@
 import FluidAudio
 import Foundation
 
-/// Parakeet Ultra: Moondream's post-training of NVIDIA Parakeet TDT 0.6B v3 (25 European
+extension MultilingualModel {
+    var repo: Repo {
+        switch self {
+        case .ultra: .parakeetUltra
+        case .v3: .parakeetV3
+        }
+    }
+
+    var version: AsrModelVersion {
+        switch self {
+        case .ultra: .ultra
+        case .v3: .v3
+        }
+    }
+
+    /// Published size of the repo's required files, for UI copy and progress before every file is
+    /// on disk.
+    var expectedBytes: Int64 {
+        switch self {
+        case .ultra: 632_162_964
+        case .v3: 483_257_242
+        }
+    }
+
+    /// The model whose FluidAudio folder `directory` is, by name.
+    init?(directory: URL) {
+        guard let model = Self.allCases.first(where: { $0.repo.folderName == directory.lastPathComponent }) else {
+            return nil
+        }
+        self = model
+    }
+}
+
+/// The multilingual model on disk: Parakeet Ultra, or Parakeet V3 where that is picked
+/// (`MultilingualParakeetSettings.model`), whose files have the same layout. Parakeet Ultra: Moondream's post-training of NVIDIA Parakeet TDT 0.6B v3 (25 European
 /// languages, CC BY 4.0), downloaded and loaded through FluidAudio's native `.parakeetUltra` /
 /// `AsrModelVersion.ultra` in Hex's shared App Group (`SpeechModelStore.parakeetUltra`).
 nonisolated enum ParakeetUltraModel {
-    /// Published size of `FluidInference/parakeet-ultra-coreml` (~632.2 MB), for UI copy and
-    /// progress before every file is on disk.
-    static let expectedBytes: Int64 = 632_162_964
+    static var expectedBytes: Int64 { MultilingualParakeetSettings().model.expectedBytes }
 
     /// In the App Group (`SpeechModelStore`), out of backups, so Settings › Dictation › Speech
     /// model in keyboard can load it too; FluidAudio finds it by `Repo.parakeetUltra.folderName`.
     static var directory: URL {
-        SpeechModelStore.parakeetUltra
+        SpeechModelStore.folder(of: MultilingualParakeetSettings().model)
     }
 
     /// Where 0.15.5 stored Parakeet Ultra in the app's own Application Support before App Group
@@ -37,8 +69,8 @@ nonisolated enum ParakeetUltraModel {
     /// `.partial` staging files remaining.
     static func isDownloaded(in directory: URL = directory) -> Bool {
         guard !hasPartialFiles(in: directory) else { return false }
-        if directory.lastPathComponent == Repo.parakeetUltra.folderName {
-            return AsrModels.modelsExist(at: directory, version: .ultra)
+        if let model = MultilingualModel(directory: directory) {
+            return AsrModels.modelsExist(at: directory, version: model.version)
         }
         return hasCompleteBundleLayout(at: directory)
     }
@@ -62,13 +94,15 @@ nonisolated enum ParakeetUltraModel {
         return total
     }
 
-    /// Downloads missing files of `Repo.parakeetUltra` into `directory` via FluidAudio's
+    /// Downloads missing files of the folder's model into `directory` via FluidAudio's
     /// `ModelHub`, which streams into `.partial` files and resumes interrupted transfers by byte
     /// range. `progress` receives the bytes downloaded so far.
     static func download(
         to directory: URL = directory,
         progress: @escaping @Sendable (Int64) -> Void
     ) async throws {
+        let model = MultilingualModel(directory: directory) ?? .ultra
+        let expectedBytes = model.expectedBytes
         SpeechModelStore.prepareRoot()
         excludeFromBackup(directory)
         let initialBytes = bytesOnDisk(in: directory)
@@ -77,7 +111,7 @@ nonisolated enum ParakeetUltraModel {
         let parent = directory.deletingLastPathComponent()
         // ParakeetUltraDownload runs its own 20 s suspension-aware stall watch around each try.
         let config = DownloadConfig(minStallBytes: 0, stallWindow: 0)
-        try await ModelHub.download(.parakeetUltra, to: parent, config: config) { event in
+        try await ModelHub.download(model.repo, to: parent, config: config) { event in
             guard case .downloading = event.phase else { return }
             let downloadFraction = min(1, max(0, event.fractionCompleted * 2))
             let estimatedBytes = Int64((downloadFraction * Double(expectedBytes)).rounded())
@@ -87,7 +121,7 @@ nonisolated enum ParakeetUltraModel {
         let vocabulary = directory.appendingPathComponent(ModelNames.ASR.vocabularyFile)
         if !FileManager.default.fileExists(atPath: vocabulary.path) {
             let remoteVocabulary = try ModelRegistry.resolveModel(
-                Repo.parakeetUltra.remotePath,
+                model.repo.remotePath,
                 ModelNames.ASR.vocabularyFile
             )
             let data = try await ModelHub.fetchFile(
@@ -114,11 +148,21 @@ nonisolated enum ParakeetUltraModel {
     /// Removes the download, partial files included, and any copy left at an earlier path.
     static func remove(from directory: URL = directory) {
         try? FileManager.default.removeItem(at: directory)
-        guard directory.standardizedFileURL == Self.directory.standardizedFileURL else { return }
+        guard let model = MultilingualModel(directory: directory),
+              directory.standardizedFileURL == SpeechModelStore.folder(of: model).standardizedFileURL else { return }
         // What Core ML compiled was for these files: a new download compiles again.
-        ParakeetCompileRecord(key: ParakeetUltraTranscriber.compileRecordKey).forget()
+        ParakeetCompileRecord(key: ParakeetUltraTranscriber.compileRecordKey(for: model)).forget()
+        guard model == .ultra else { return }
         for legacy in legacyDirectories where legacy.standardizedFileURL != directory.standardizedFileURL {
             try? FileManager.default.removeItem(at: legacy)
+        }
+    }
+
+    /// Removes the multilingual model that isn't picked, once the picked one is on the iPhone.
+    static func removeUnpicked(picked: MultilingualModel) {
+        guard isDownloaded(in: SpeechModelStore.folder(of: picked)) else { return }
+        for model in MultilingualModel.allCases where model != picked {
+            remove(from: SpeechModelStore.folder(of: model))
         }
     }
 

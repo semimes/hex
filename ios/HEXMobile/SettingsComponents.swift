@@ -48,10 +48,12 @@ enum SettingsPage: String, Hashable, CaseIterable {
 /// A settings page: a short scrolling column of cards under an inline title.
 struct SettingsPageScaffold<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.settingsSearchTarget) private var searchTarget
     let title: LocalizedStringKey
     /// The `id` of a row to start at instead of the top.
     var startsAt: String?
     @ViewBuilder var content: Content
+    @State private var openedAtSearchTarget = false
 
     /// A wide window's bar draws its inline title at the window's edge: the page's title goes in
     /// the column then, lined up with the cards.
@@ -75,8 +77,14 @@ struct SettingsPageScaffold<Content: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear {
-                guard let startsAt else { return }
-                DispatchQueue.main.async { proxy.scrollTo(startsAt, anchor: .top) }
+                if let startsAt {
+                    DispatchQueue.main.async { proxy.scrollTo(startsAt, anchor: .top) }
+                } else if let searchTarget, !openedAtSearchTarget {
+                    openedAtSearchTarget = true
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(SettingsSearch.anchor(searchTarget), anchor: .center)
+                    }
+                }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -133,6 +141,8 @@ struct SettingsRowLabel: View {
     let title: String
     var detail: String?
     var overrideReason: String?
+    /// Whether Settings search opens the page at this row (`settingsSearchTarget`).
+    var isSearchTarget = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -140,6 +150,7 @@ struct SettingsRowLabel: View {
                 .font(.body)
                 .foregroundStyle(overrideReason == nil ? HexTheme.textBase : HexTheme.textMuted)
                 .settingsRowTitle()
+                .settingsSearchTarget(isSearchTarget ? title : nil)
             if let detail = overrideReason ?? detail {
                 Text(detail)
                     .font(.footnote)
@@ -514,6 +525,10 @@ enum SettingsSnapshotFixture {
         HinglishSettings().isEnabled = on
         GreeklishSettings().isEnabled = on
         TwoLanguageDictationSettings().isEnabled = on
+        OwnSpeechModelsSettings().isEnabled = true
+        SettingsSearch.isEnabled = true
+        CohereNanoSettings().isEnabled = false
+        MultilingualParakeetSettings().model = .ultra
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on

@@ -1,0 +1,110 @@
+import XCTest
+@testable import HEX
+
+/// Labs › Only Hex's speech models, the speech model picked, and which of two languages a
+/// dictation came out in.
+final class OwnSpeechModelsTests: XCTestCase {
+    private static let sixGB: UInt64 = 5_500 << 20
+    private static let fourGB: UInt64 = 3_700 << 20
+    private var suiteName = ""
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        suiteName = "hex.tests.own.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)!
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    private func plan(memory: UInt64 = sixGB, v2: Bool = true, ultra: Bool = true) -> KeyboardParakeetPlan {
+        defaults.set(177 * KeyboardParakeetBudget.megabyte, forKey: KeyboardParakeetSettings.keyboardLimitKey)
+        return KeyboardParakeetPlan.current(
+            defaults: defaults, preferred: ["en-US"], physicalMemory: memory, v2Downloaded: v2, ultraDownloaded: ultra
+        )
+    }
+
+    func testOnByDefaultOnlyWhereHexsModelsFit() {
+        let own = OwnSpeechModelsSettings(defaults: defaults)
+        XCTAssertTrue(own.isActive(physicalMemory: Self.sixGB))
+        XCTAssertFalse(own.isActive(physicalMemory: Self.fourGB), "Apple's is the only one a 4 GB iPhone has")
+        own.isEnabled = false
+        XCTAssertFalse(own.isActive(physicalMemory: Self.sixGB))
+    }
+
+    func testAKeyboardWithoutAModelOfHexsSaysSoInsteadOfUsingApples() {
+        LanguageSettings(defaults: defaults).chooseDictationLanguage("ja-JP")
+        let keyboard = KeyboardSelfDictation(defaults: defaults)
+        XCTAssertEqual(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), .ownModel)
+        XCTAssertTrue(keyboard.dictatesItself(osMajorVersion: 26), "Keep mic warm stays off by default meanwhile")
+        let block = KeyboardDictationBlock.resolve(route: .opensHex(.ownModel), language: "ja-JP", osMajorVersion: 26)
+        XCTAssertEqual(block, .ownModel)
+        XCTAssertEqual(block?.opensHex, true)
+
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
+        XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "Apple's takes it again")
+    }
+
+    func testTwoLanguageDictationNeverTurnsAwayTheOnlyModel() {
+        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
+        XCTAssertEqual(plan().modelChoice?.model, .parakeetV2, "English's model keeps English")
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
+        XCTAssertEqual(plan(), .twoLanguage, "Apple's two readings, as before")
+        MultilingualParakeetSettings(defaults: defaults).isEnabled = true
+        XCTAssertEqual(plan().modelChoice?.model, .parakeetUltra, "it hears both by itself")
+    }
+
+    func testLongRecordingsStayWithHexsModel() {
+        let own = OwnSpeechModelsSettings(defaults: defaults)
+        XCTAssertEqual(own.longestAudio(cap: 90), 600)
+        own.isEnabled = false
+        XCTAssertEqual(own.longestAudio(cap: 90), 90)
+    }
+
+    func testTheMultilingualModelIsUltraUntilV3IsPicked() {
+        let settings = MultilingualParakeetSettings(defaults: defaults)
+        XCTAssertEqual(settings.model, .ultra)
+        settings.model = .v3
+        XCTAssertEqual(MultilingualParakeetSettings(defaults: defaults).model, .v3)
+        for model in MultilingualModel.allCases {
+            // FluidAudio finds a model by its folder's name.
+            XCTAssertEqual(SpeechModelStore.folder(of: model).lastPathComponent, model.repo.folderName)
+            XCTAssertEqual(MultilingualModel(directory: SpeechModelStore.folder(of: model)), model)
+        }
+    }
+
+    func testTheTextSaysWhichOfTwoLanguagesWasSpoken() {
+        let settings = MultilingualParakeetSettings(defaults: defaults)
+        LanguageSettings(defaults: defaults).keyboardLanguages = [.english, .romanian]
+        func heard(_ text: String, in language: String) -> String {
+            String(settings.language(of: text, dictatedIn: language, preferred: []).prefix(2))
+        }
+        let romanian = "Mâine dimineață mergem la piață să cumpărăm pâine și lapte."
+        let english = "Tomorrow morning we are going to the market to buy some bread."
+        XCTAssertEqual(heard(romanian, in: "en-US"), "en", "Two-language dictation is off")
+
+        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
+        XCTAssertEqual(heard(romanian, in: "en-US"), "ro")
+        XCTAssertEqual(heard(english, in: "en-US"), "en")
+        XCTAssertEqual(heard(romanian, in: "ro-RO"), "ro")
+        XCTAssertEqual(heard(english, in: "ro-RO"), "en")
+        XCTAssertEqual(heard("OK", in: "ro-RO"), "ro", "too short to tell")
+        LanguageSettings(defaults: defaults).keyboardLanguages = [.english]
+        XCTAssertEqual(heard(romanian, in: "en-US"), "en", "no other language to pick")
+    }
+
+    func testOnlyHexsModelsAskForAModelThatKnowsTheLanguage() async {
+        let transcriber = DictationController.ownTranscriber(multilingual: nil, wanted: "ja-JP")
+        do {
+            try await transcriber.prepare { _ in }
+            XCTFail("English's model would hear Japanese as English")
+        } catch {
+            guard case .languageNotTaken = error as? ParakeetUltraTranscriber.TranscriberError else {
+                return XCTFail("\(error)")
+            }
+        }
+        XCTAssertTrue(DictationController.ownTranscriber(multilingual: nil, wanted: "en-GB") is ParakeetTranscriber)
+        XCTAssertTrue(DictationController.ownTranscriber(multilingual: "ro-RO", wanted: "ro-RO") is ParakeetUltraTranscriber)
+    }
+}

@@ -61,8 +61,7 @@ struct DictationSettingsPage: View {
     @State private var translatesDictation = DictationTranslationSettings().isEnabled
     @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
     private let keyboardParakeetFits = KeyboardParakeetSettings.fits()
-    /// English or Multilingual (`SpeechModelChoice`), on iPhones with the memory for either.
-    @State private var speechModel = SpeechModelChoice.current
+    @State private var speechModel = SpeechModelOption.current
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
 
@@ -74,8 +73,8 @@ struct DictationSettingsPage: View {
         if SettingsDictationRoute.usesWarmMic {
             return String(localized: "Not used while Keep mic warm is active")
         }
-        if TwoLanguageDictationSettings().isEnabled && !SettingsDictationRoute.cohereCanUseKeyboardModel {
-            return String(localized: "Not used while Two-language dictation is on")
+        if speechModel == .parakeetV2, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
+            return String(localized: "Two-language dictation needs Parakeet Ultra or V3 here. Pick one below.")
         }
         return nil
     }
@@ -302,7 +301,9 @@ struct DictationSettingsPage: View {
                 SettingsToggleRow(
                     title: String(localized: "Speech model in keyboard"),
                     detail: keyboardParakeetFits
-                        ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
+                        ? OwnSpeechModelsSettings().isActive()
+                            ? String(localized: "Dictates right in the keyboard, with Hex closed")
+                            : String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
                         : String(localized: "Needs an iPhone with 6 GB of memory or more"),
                     overrideReason: keyboardSpeechOverride,
                     allowsTurningOffWhenOverridden: true,
@@ -310,33 +311,38 @@ struct DictationSettingsPage: View {
                 )
                 .disabled(!keyboardParakeetFits)
 
-                // Where the iPhone has the memory for either model (the switch above says why not).
-                if keyboardParakeetFits {
-                    SettingsDivider()
+                SettingsDivider()
 
-                    SpeechModelChoiceRow(choice: speechModel) { choice in
-                        choice.select()
-                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                            speechModel = SpeechModelChoice.current
-                        }
-                    }
-
-                    if speechModel == .multilingual {
-                        MultilingualModelStatus(
-                            download: dictation.multilingualDownload,
-                            retry: { dictation.retryMultilingualParakeet() },
-                            turnOff: { SpeechModelChoice.english.select(); speechModel = .english },
-                            useMobileData: { dictation.useMobileDataForMultilingualParakeet() }
-                        )
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 12)
+                SpeechModelPicker(selected: speechModel) { option in
+                    option.select()
+                    withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                        speechModel = option
                     }
                 }
 
-                if keyboardParakeet {
+                if speechModel.multilingualModel != nil {
+                    MultilingualModelStatus(
+                        download: dictation.multilingualDownload,
+                        retry: { dictation.retryMultilingualParakeet() },
+                        turnOff: { SpeechModelOption.parakeetV2.select(); speechModel = .parakeetV2 },
+                        useMobileData: { dictation.useMobileDataForMultilingualParakeet() }
+                    )
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+                }
+
+                // While it's picked, and wherever it's still on the iPhone, so Remove is in reach.
+                if speechModel == .cohereNano || CohereNanoDownload.shared.isInstalled {
+                    CohereNanoStatus(download: CohereNanoDownload.shared) {
+                        dictation.cohereNanoChanged()
+                        revision += 1
+                    }
+                }
+
+                if keyboardParakeet, speechModel != .cohereNano {
                     KeyboardParakeetStatus(
                         download: KeyboardParakeetDownload.shared,
-                        multilingual: speechModel == .multilingual,
+                        multilingual: speechModel.multilingualModel != nil,
                         offersMobileData: true
                     )
                         .padding(.horizontal, 12)
@@ -417,7 +423,7 @@ struct DictationSettingsPage: View {
         }
         .onAppear {
             keyboardParakeet = KeyboardParakeetSettings().isOn
-            speechModel = SpeechModelChoice.current
+            speechModel = SpeechModelOption.current
             revision += 1
         }
     }

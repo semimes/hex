@@ -118,6 +118,10 @@ final class KeyboardLiveDictation {
             attach(source)
             return
         }
+        guard !OwnSpeechModelsSettings().isActive() else {
+            giveUp("only Hex's speech models")
+            return
+        }
         resolving = Task { [weak self] in
             let settings = LanguageSettings()
             let picked = await AppleSpeechLanguages.resolve(settings: settings)

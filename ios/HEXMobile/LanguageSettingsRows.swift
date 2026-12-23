@@ -27,6 +27,7 @@ struct DictationLanguageRow: View {
                         .font(.body)
                         .foregroundStyle(HexTheme.textBase)
                         .settingsRowTitle()
+                        .settingsSearchTarget(String(localized: "Dictation language"))
                     if dictation.dictationLanguage == nil, let detail = followsKeyboard ?? automaticName {
                         Text(detail)
                             .font(.footnote)
@@ -83,7 +84,9 @@ struct DictationLanguageRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            Text("Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+            Text(MultilingualParakeetSettings().language() != nil
+                ? "The speech model hears its 25 languages in any mix, so you don't have to switch. This one sets punctuation and cleanup."
+                : "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,6 +210,7 @@ struct KeyboardLanguagesRow: View {
                         Text("Languages")
                             .font(.body)
                             .foregroundStyle(HexTheme.textBase)
+                            .settingsSearchTarget(String(localized: "Languages"))
                         Text(summary)
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
@@ -277,7 +281,9 @@ struct KeyboardLanguagesPage: View {
                     .id(chosen.map(\.rawValue).joined(separator: ","))
                 } footer: {
                     if chosen.count == 2 && chosen.contains(.english) && chosen.contains(.romanian) {
-                        Text("Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Hex menu.")
+                        Text(MultilingualParakeetSettings().language() != nil
+                            ? "Type and dictate in English and Romanian without switching. To change the primary keyboard language, use the Hex menu."
+                            : "Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Hex menu.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                     } else if chosen.count > 1 {
