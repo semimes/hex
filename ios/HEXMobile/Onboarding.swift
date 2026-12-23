@@ -660,7 +660,7 @@ struct OnboardingModelWait: View {
             if model.isFailed || stalled {
                 VStack(spacing: 6) {
                     OnboardingQuietButton(title: "Continue without a model", action: onWithoutModel)
-                    Text(model.keyboardDictates
+                    Text(model.keyboardDictates && !OwnSpeechModelsSettings().isActive()
                         ? "The Hex keyboard dictates with Apple's speech recognition until it downloads."
                         : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
                         .font(.subheadline)

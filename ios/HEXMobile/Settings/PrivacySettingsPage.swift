@@ -73,6 +73,7 @@ struct PrivacySettingsPage: View {
                         showTypingLogs = true
                     } label: {
                         SettingsLinkLabel(title: String(localized: "Typing logs"))
+                            .settingsSearchTarget(String(localized: "Typing logs"))
                     }
                     .buttonStyle(.plain)
                 }

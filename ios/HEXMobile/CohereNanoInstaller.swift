@@ -192,16 +192,28 @@ nonisolated enum CohereNanoInstaller {
         session: URLSession = .shared,
         progress: @escaping @Sendable (Int64, Int64) -> Void = { _, _ in }
     ) async throws {
+        try await fetch(release.downloadURL, bytes: release.bytes, to: partial, session: session, progress: progress)
+    }
+
+    /// `url`'s `bytes` into `partial`, from where it stopped before; `GigaAMModel` gets its files
+    /// this way too.
+    static func fetch(
+        _ url: URL,
+        bytes: Int64,
+        to partial: URL,
+        session: URLSession = .shared,
+        progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws {
         let offset = CleanupV3ModelStore.fileSize(of: partial) ?? 0
-        guard offset < release.bytes else {
-            progress(release.bytes, release.bytes)
+        guard offset < bytes else {
+            progress(bytes, bytes)
             return
         }
-        var request = URLRequest(url: release.downloadURL)
+        var request = URLRequest(url: url)
         if offset > 0 {
             request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
         }
-        let writer = CohereNanoArchiveWriter(url: partial, offset: offset, expected: release.bytes, progress: progress)
+        let writer = CohereNanoArchiveWriter(url: partial, offset: offset, expected: bytes, progress: progress)
         try await writer.run(request, session: session)
     }
 
@@ -289,7 +301,7 @@ private nonisolated final class CohereNanoArchiveWriter: NSObject, URLSessionDat
                 return nil
             }
             written = next
-            let step = max(Int64(1), expected / 200)
+            let step = min(max(Int64(1), expected / 200), 1 << 18)
             guard written - lastReported >= step || written == expected else { return nil }
             lastReported = written
             return written

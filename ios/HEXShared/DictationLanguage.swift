@@ -234,6 +234,11 @@ nonisolated struct LanguageSettings {
         )
     }
 
+    /// What each of the keyboard's languages dictates in, in their order.
+    func keyboardDictationLanguages(preferred: [String] = Locale.preferredLanguages) -> [String] {
+        keyboardLanguages.map { dictationLanguage(for: $0, preferred: preferred) ?? $0.inputModeLanguage }
+    }
+
     /// The one definition of the language dictation is meant to be in: the language picked by
     /// hand, else the keyboard's language Automatic follows, else the iPhone's first preferred
     /// language.

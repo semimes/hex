@@ -40,6 +40,8 @@ final class KeyboardCohereNano {
     private var isTranscribing = false
     private var releasesAfterTranscription = false
     private var lastNote = ""
+    /// The last `transcribe` ran and heard no speech, rather than not being able to run.
+    private(set) var heardNothing = false
 
     var isLoading: Bool { loadTask != nil }
 
@@ -206,6 +208,7 @@ final class KeyboardCohereNano {
     }
 
     func transcribe(_ url: URL, audioSeconds: Double) async -> KeyboardParakeet.Transcript? {
+        heardNothing = false
         guard let choice = Self.choice() else { return nil }
         let before = KeyboardParakeet.memory()
         func fallback(_ reason: String) -> KeyboardParakeet.Transcript? {
@@ -218,13 +221,16 @@ final class KeyboardCohereNano {
             return fallback(loadTask != nil ? "still loading" : "not loaded")
         }
         guard !isTranscribing else { return fallback("another transcription running") }
-        guard audioSeconds <= Self.longestAudio else {
-            return fallback("longer than \(Int(Self.longestAudio)) s")
+        // The runtime reads a longer one in pieces, split at its quietest moments.
+        let longest = OwnSpeechModelsSettings().longestAudio(cap: Self.longestAudio)
+        guard audioSeconds <= longest else {
+            return fallback("longer than \(Int(longest)) s")
         }
         guard KeyboardParakeetBudget.allowsTranscription(
             footprint: before.footprint,
             available: before.available,
-            audioSeconds: audioSeconds
+            audioSeconds: audioSeconds,
+            longest: longest
         ) else {
             return fallback("short of memory for \(String(format: "%.0f", audioSeconds)) s of audio")
         }
@@ -249,7 +255,10 @@ final class KeyboardCohereNano {
             let seconds = Date().timeIntervalSince(started)
             let peak = sampler.stop()
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { return fallback("heard nothing") }
+            guard !trimmed.isEmpty else {
+                heardNothing = true
+                return fallback("heard nothing")
+            }
             let after = KeyboardParakeet.memory()
             KeyboardProbeLog.shared.write(String(
                 format: "cohere-nano: dictation engine=%@ limit=%.0f MB footprint before=%.1f MB peak=%.1f MB available=%.1f MB load=%.1f s (%@, %.0f s ago) transcribe=%.2f s audio=%.1f s neural=%.0f MB",

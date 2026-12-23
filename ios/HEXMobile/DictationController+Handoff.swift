@@ -27,7 +27,7 @@ extension DictationController {
         }
 
         switch request {
-        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .macroSettings, .home:
+        case .setup, .translationSettings, .speechModel, .pasteSettings, .keyboardSettings, .macroSettings, .home:
             break
 
         case .startSession:

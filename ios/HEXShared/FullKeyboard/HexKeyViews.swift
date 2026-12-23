@@ -621,6 +621,11 @@ final class HexStyleMenuView: UIView {
     /// quick choices; with no choices the menu has no Language row.
     var dictationLanguage: String? { didSet { if dictationLanguage != oldValue { rebuild() } } }
     var automaticLanguage: String? { didSet { if automaticLanguage != oldValue { rebuild() } } }
+    /// What Automatic hears with Hex's speech model (`AutomaticDictation`), named instead of
+    /// `automaticLanguage`.
+    var automatic: AutomaticDictation? { didSet { if automatic != oldValue { rebuild() } } }
+    /// "Add Română" on the language page, while another of Hex's models knows what this one misses.
+    var onSpeechModel: (() -> Void)?
     var languageChoices: [String] = [] { didSet { if languageChoices != oldValue { rebuild() } } }
     /// Every other language Apple Speech has (`KeyboardViewModel.moreLanguages`).
     var moreLanguages: [String] = [] { didSet { if moreLanguages != oldValue { rebuild() } } }
@@ -750,7 +755,8 @@ final class HexStyleMenuView: UIView {
                 })
             }
             if !languageChoices.isEmpty || !moreLanguages.isEmpty {
-                let current = (dictationLanguage ?? automaticLanguage).map {
+                let hears = dictationLanguage == nil ? automatic?.summary() : nil
+                let current = hears ?? (dictationLanguage ?? automaticLanguage).map {
                     DictationLanguageSwitch.nativeName(for: $0, supported: supported)
                 }
                 rows.append(makeRow(title: String(localized: "Language"), detail: current ?? String(localized: "Automatic"), chevron: true, selected: false, showsTopDivider: true) { [weak self] in
@@ -799,12 +805,19 @@ final class HexStyleMenuView: UIView {
                 })
             }
         case .languages:
-            let automatic = automaticLanguage.map {
+            let hears = automatic?.summary() ?? automaticLanguage.map {
                 DictationLanguageSwitch.nativeName(for: $0, supported: supported)
             }
-            rows.append(makeRow(title: String(localized: "Automatic"), detail: automatic, selected: dictationLanguage == nil) { [weak self] in
+            rows.append(makeRow(title: String(localized: "Automatic"), detail: hears, selected: dictationLanguage == nil) { [weak self] in
                 self?.onLanguage?(nil)
             })
+            if let automatic, automatic.hasBetterModel {
+                let add = makeRow(title: String(localized: "Add \(automatic.missing())"), chevron: true, selected: false) { [weak self] in
+                    self?.onSpeechModel?()
+                }
+                add.accessibilityHint = String(localized: "Opens Hex to pick a speech model that knows it")
+                rows.append(add)
+            }
             let names = DictationLanguageSwitch.nativeNames(for: languageChoices, supported: supported)
             for id in languageChoices {
                 let name = names[id] ?? id
@@ -902,8 +915,10 @@ final class HexStyleMenuView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width: CGFloat = 224
         let padding: CGFloat = 5
+        // Wider only where a row's detail ("English + Română") needs it.
+        let needed = (rows.map(\.fittingWidth).max() ?? 0) + 2 * padding
+        let width = min(max(224, needed), 280, bounds.width - 12)
         // Opens away from the edge the Hex key sits on: down from the strip, up from the keys.
         let opensDown = anchor.midY < bounds.midY
         let available = opensDown ? max(80, bounds.height - anchor.maxY - 6 - 4) : max(80, anchor.minY - 6 - 4)
@@ -988,6 +1003,18 @@ final class HexStyleMenuView: UIView {
 
         func trigger() { onTrigger() }
 
+        private static let detailFont = UIFont.systemFont(ofSize: 14)
+        private var titleFont: UIFont { .systemFont(ofSize: 15.5, weight: isChosen ? .medium : .regular) }
+
+        /// The width `draw` shows the title, its detail and its mark in; 0 without a detail.
+        var fittingWidth: CGFloat {
+            guard let detail else { return 0 }
+            let title = (title as NSString).size(withAttributes: [.font: titleFont]).width
+            let detailWidth = (detail as NSString).size(withAttributes: [.font: Self.detailFont]).width
+            // The checkmark or chevron, at most 16 pt wide, and its 6 pt gap.
+            return ceil(12 + title + 9 + detailWidth + (isChosen || chevron ? 22 : 0) + 12)
+        }
+
         @objc private func longPressed(_ recognizer: UILongPressGestureRecognizer) {
             guard recognizer.state == .began else { return }
             onLongPress?()
@@ -1039,8 +1066,7 @@ final class HexStyleMenuView: UIView {
                 UIBezierPath(roundedRect: bounds, cornerRadius: 8.5).fill()
             }
             let ink = isChosen ? palette.selectText : palette.textBase
-            let font = UIFont.systemFont(ofSize: 15.5, weight: isChosen ? .medium : .regular)
-            let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
+            let attributes: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: ink]
             let size = (title as NSString).size(withAttributes: attributes)
             (title as NSString).draw(at: CGPoint(x: 12, y: bounds.midY - size.height / 2), withAttributes: attributes)
 
@@ -1058,7 +1084,7 @@ final class HexStyleMenuView: UIView {
             }
             if let detail {
                 let detailAttributes: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.systemFont(ofSize: 14),
+                    .font: Self.detailFont,
                     .foregroundColor: palette.textMuted,
                 ]
                 let detailSize = (detail as NSString).size(withAttributes: detailAttributes)

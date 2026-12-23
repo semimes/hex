@@ -13,6 +13,9 @@ nonisolated struct KeyboardSelfDictation {
     enum Reason: String {
         case memory
         case speechModel
+        /// Only Hex's speech models is on and the keyboard has none it can use: not downloaded, not
+        /// for this language, or one that couldn't load (`OwnSpeechModelsSettings`).
+        case ownModel
         /// Hex found Apple has no speech model for the language on this iPhone.
         case languageUnavailable
         /// The keyboard's WebKit page has no microphone or no audio at all
@@ -65,7 +68,7 @@ nonisolated struct KeyboardSelfDictation {
 
     /// Why the keyboard can't dictate in its own process, or nil when it dictates by itself.
     /// From iOS 26, with `includeRecentHandoff` false (the keyboard's own question), only
-    /// `speechModel`, `languageUnavailable` or `memory`.
+    /// `speechModel`, `ownModel`, `languageUnavailable` or `memory`.
     func handoffReason(
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
         now: Date = Date(),
@@ -81,8 +84,12 @@ nonisolated struct KeyboardSelfDictation {
         // Before the speech model and memory: without WebKit's microphone no model helps, and the
         // tap can say so with Open Hex instead of failing through the capture.
         if KeyboardCaptureAvailability(defaults: defaults).isUnavailable { return .webCapture }
+        // Apple's models don't matter while only Hex's dictate.
+        let own = OwnSpeechModelsSettings(defaults: defaults)
         let languages = LanguageSettings(defaults: defaults)
-        if languages.keyboardNeedsHex(now: now) {
+        if own.isActive() {
+            if !own.keyboardHasModel() { return .ownModel }
+        } else if languages.keyboardNeedsHex(now: now) {
             return languages.keyboardLanguageUnavailable ? .languageUnavailable : .speechModel
         }
         if !hasMemoryToStart || Self.simulatesShortMemory(defaults) {
@@ -101,10 +108,13 @@ nonisolated struct KeyboardSelfDictation {
         #endif
     }
 
+    /// Waiting for a model of Hex's counts: Hex has none to dictate with instead, so Keep mic warm
+    /// stays off by default meanwhile.
     func dictatesItself(
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
         now: Date = Date()
     ) -> Bool {
-        handoffReason(osMajorVersion: osMajorVersion, now: now) == nil
+        let reason = handoffReason(osMajorVersion: osMajorVersion, now: now)
+        return reason == nil || reason == .ownModel
     }
 }

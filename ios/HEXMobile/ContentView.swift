@@ -53,6 +53,10 @@ struct ContentView: View {
     @State private var settingsPath = SettingsSnapshotFixture.initialPath
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
     @State private var dictationOpensAtSpeechModel = false
+    /// Home's settings search, and the row its last result opens its page at.
+    @State private var searchQuery = ""
+    @State private var searchTarget: String?
+    @FocusState private var searchFocused: Bool
     @State private var showAcknowledgements = false
     /// What's new, open over Home: once after an update (WhatsNew), or from its row.
     @State private var whatsNew: WhatsNewRelease?
@@ -183,15 +187,20 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: SettingsPage.self) { page in
                     settingsPage(page)
+                        .environment(\.settingsSearchTarget, searchTarget)
                 }
         }
         .onChange(of: openPage.wrappedValue, initial: true) { _, page in
             guard let page else { return }
+            searchTarget = nil
+            dictationOpensAtSpeechModel = DictationSettingsPage.opensAtSpeechModelNext
+            DictationSettingsPage.opensAtSpeechModelNext = false
             settingsPath = [page]
             openPage.wrappedValue = nil
         }
         .onChange(of: homeRequests) { _, _ in
             settingsPath = []
+            endSearch()
         }
         .tint(HexTheme.textBase)
         .sheet(isPresented: $showSetup) {
@@ -238,7 +247,10 @@ struct ContentView: View {
             }
         }
         .onChange(of: settingsPath) { _, path in
-            if path.isEmpty { dictationOpensAtSpeechModel = false }
+            if path.isEmpty {
+                dictationOpensAtSpeechModel = false
+                searchTarget = nil
+            }
         }
     }
 
@@ -294,9 +306,10 @@ struct ContentView: View {
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
-                        homeDictationColumn
+                        // Out of the way while searching, so results stay above the keyboard.
+                        if !isSearching { homeDictationColumn }
                         homeLinksColumn
-                            .padding(.top, 8)
+                            .padding(.top, isSearching ? 0 : 8)
                     }
                     .frame(maxWidth: HexLayout.compactColumn)
                 }
@@ -309,6 +322,7 @@ struct ContentView: View {
             .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: dictation.keyboardSessionEnabled)
             .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: hasTranscript)
             .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: setupStepsLeft)
+            .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: isSearching)
             .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: setupMonitor.needsAllowPasteSetting)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -369,8 +383,44 @@ struct ContentView: View {
         }
     }
 
-    /// A wide window's other column: the four pages and the links below them.
+    private var isSearching: Bool {
+        SettingsSearch.isEnabled && (searchFocused || !searchQuery.isEmpty)
+    }
+
+    private func endSearch() {
+        searchQuery = ""
+        searchFocused = false
+    }
+
+    private func openSearchResult(_ item: SettingsSearch.Item) {
+        searchFocused = false
+        searchTarget = item.target
+        settingsPath = [item.page]
+    }
+
+    /// A wide window's other column: the settings search, then its results or the four pages and
+    /// the links below them.
     private var homeLinksColumn: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if SettingsSearch.isEnabled {
+                SettingsSearchField(
+                    query: $searchQuery,
+                    focused: $searchFocused,
+                    isSearching: isSearching,
+                    submit: { SettingsSearch.results(for: searchQuery).first.map(openSearchResult) },
+                    cancel: endSearch
+                )
+            }
+
+            if isSearching, !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+                SettingsSearchResults(query: searchQuery, open: openSearchResult)
+            } else {
+                homeLinks
+            }
+        }
+    }
+
+    private var homeLinks: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsCard {
                 ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in

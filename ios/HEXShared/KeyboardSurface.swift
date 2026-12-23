@@ -936,7 +936,14 @@ struct KeyboardSurfaceView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     if model.showsLanguageSwitch {
-                        languageChip(id: nil, label: String(localized: "Auto"), palette: p)
+                        languageChip(
+                            id: nil,
+                            label: model.automatic?.summary().map { String(localized: "Auto: \($0)") } ?? String(localized: "Auto"),
+                            palette: p
+                        )
+                        if let automatic = model.automatic, automatic.hasBetterModel {
+                            speechModelChip(automatic, palette: p)
+                        }
                         ForEach(model.languageChoices, id: \.self) { id in
                             languageChip(id: id, label: names[id] ?? id, palette: p)
                             if model.removingLanguage == id {
@@ -991,6 +998,26 @@ struct KeyboardSurfaceView: View {
         .accessibilityLabel(title)
         .accessibilityValue(active ? "On" : "Off")
         .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    /// "Add Română": the speech model picked doesn't know one of the keyboard's languages, and a
+    /// tap opens Hex where one that does is picked.
+    private func speechModelChip(_ automatic: AutomaticDictation, palette p: KeyboardChromePalette) -> some View {
+        Button {
+            model.onKeyFeedback?()
+            model.setActiveTray(.none, reduceMotion: reduceMotion)
+            model.onOpenURL?(KeyboardLaunchRequest.speechModel.url)
+        } label: {
+            Text("Add \(automatic.missing())")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(p.textMuted)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .background(p.chipIdleFill, in: Capsule())
+        }
+        .buttonStyle(TopBarChipButtonStyle())
+        .accessibilityHint("Opens Hex to pick a speech model that knows it")
     }
 
     /// A language: a tap picks it; a long press offers Remove beside it (not Automatic).

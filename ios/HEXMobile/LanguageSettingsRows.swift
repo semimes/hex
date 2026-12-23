@@ -7,6 +7,8 @@ import UIKit
 /// Remove a quick-switch language takes a language off the keyboard's quick switch.
 struct DictationLanguageRow: View {
     @Bindable var dictation: DictationController
+    /// The one picked on the page, so the row says what Automatic hears with it.
+    let speechModel: SpeechModelOption
     @Environment(\.scenePhase) private var scenePhase
     @State private var options: [SpeechLanguageOption] = []
     @State private var automaticName: String?
@@ -27,7 +29,8 @@ struct DictationLanguageRow: View {
                         .font(.body)
                         .foregroundStyle(HexTheme.textBase)
                         .settingsRowTitle()
-                    if dictation.dictationLanguage == nil, let detail = followsKeyboard ?? automaticName {
+                        .settingsSearchTarget(String(localized: "Dictation language"))
+                    if dictation.dictationLanguage == nil, let detail = hearing?.summary(naming: name) ?? followsKeyboard ?? automaticName {
                         Text(detail)
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
@@ -83,7 +86,7 @@ struct DictationLanguageRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            Text("Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+            Text(footer)
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,6 +111,25 @@ struct DictationLanguageRow: View {
             guard scenePhase == .active else { return }
             await reloadLanguages()
         }
+    }
+
+    /// What Automatic hears with the model picked, read again when either changes.
+    private var hearing: AutomaticDictation? {
+        _ = (speechModel, dictation.dictationLanguage)
+        return AutomaticDictation.current()
+    }
+
+    private var footer: String {
+        guard let hearing else {
+            return String(localized: "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+        }
+        if hearing.hasBetterModel {
+            return String(localized: "This speech model doesn't know \(hearing.missing(naming: name)). Pick one that does under Speech model.")
+        }
+        if hearing.hears.count > 1 {
+            return String(localized: "On Automatic, speak any of these without picking it. Changing language partway through a dictation can lose words.")
+        }
+        return String(localized: "Automatic hears your keyboard's languages, where the speech model knows them.")
     }
 
     @MainActor
@@ -207,6 +229,7 @@ struct KeyboardLanguagesRow: View {
                         Text("Languages")
                             .font(.body)
                             .foregroundStyle(HexTheme.textBase)
+                            .settingsSearchTarget(String(localized: "Languages"))
                         Text(summary)
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
@@ -277,7 +300,9 @@ struct KeyboardLanguagesPage: View {
                     .id(chosen.map(\.rawValue).joined(separator: ","))
                 } footer: {
                     if chosen.count == 2 && chosen.contains(.english) && chosen.contains(.romanian) {
-                        Text("Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Hex menu.")
+                        Text(MultilingualParakeetSettings().language() != nil
+                            ? "Type and dictate in English and Romanian without switching. To change the primary keyboard language, use the Hex menu."
+                            : "Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Hex menu.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                     } else if chosen.count > 1 {
@@ -576,6 +601,7 @@ struct KeyboardLayoutsRows: View {
                     Text(title)
                         .font(.body)
                         .foregroundStyle(HexTheme.textBase)
+                        .settingsSearchTarget(title)
                     Text(detail)
                         .font(.footnote)
                         .foregroundStyle(HexTheme.textMuted)

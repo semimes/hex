@@ -71,11 +71,6 @@ struct ExperimentsSettingsPage: View {
     }
 
     /// Smart context autocorrect as the keyboard runs it: its switch, on an iPhone that runs it.
-    private var cohereNanoOn: Bool {
-        _ = revision
-        return CohereNanoSettings().isEnabled
-    }
-
     private var trackpadOverride: String? {
         _ = revision
         return FullKeyboardSettings().holdSpaceDictates
@@ -89,13 +84,29 @@ struct ExperimentsSettingsPage: View {
         if KeyboardParakeetSettings().isEnabled && SettingsDictationRoute.cohereCanUseKeyboardModel {
             return String(localized: "Not used while the 14-language speech model takes over")
         }
-        if TwoLanguageDictationSettings().isEnabled {
+        if OwnSpeechModelsSettings().isActive() {
+            return String(localized: "Always on with Only Hex's speech models")
+        }
+        if TwoLanguageDictationSettings().isEnabled && MultilingualParakeetSettings().language() == nil {
             return String(localized: "Not used while Two-language dictation is on")
         }
         if !KeyboardParakeetSettings().isEnabled {
             return String(localized: "Requires Speech model in keyboard")
         }
         return nil
+    }
+
+    /// On Automatic the multilingual model needs no switch; with a language picked by hand it lets
+    /// punctuation, numbers and cleanup follow the one spoken. Otherwise it is Apple's two readings, or nothing.
+    private var twoLanguageDetail: String {
+        _ = revision
+        if MultilingualParakeetSettings().language() != nil {
+            return String(localized: "Automatic already does this. Turn it on to do it with a dictation language you picked too")
+        }
+        if OwnSpeechModelsSettings().isActive() {
+            return String(localized: "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Dictation")
+        }
+        return String(localized: "Checks a second keyboard language and keeps the better match")
     }
 
     private var smartContextOn: Bool {
@@ -139,7 +150,6 @@ struct ExperimentsSettingsPage: View {
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: clipboardHistoryOn)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: smartContextOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
@@ -158,7 +168,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Two-language dictation"),
-                detail: String(localized: "Checks a second keyboard language and keeps the better match"),
+                detail: twoLanguageDetail,
                 isOn: toggleBinding(
                     { TwoLanguageDictationSettings().isEnabled },
                     { TwoLanguageDictationSettings().isEnabled = $0 }
@@ -182,7 +192,7 @@ struct ExperimentsSettingsPage: View {
                 detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate."),
                 overrideReason: speechModelLiveWordsOverride,
                 isOn: toggleBinding(
-                    { ParakeetLiveWordsSettings().isEnabled },
+                    { ParakeetLiveWordsSettings().isEnabled || OwnSpeechModelsSettings().isActive() },
                     { ParakeetLiveWordsSettings().isEnabled = $0 }
                 )
             )
@@ -209,32 +219,6 @@ struct ExperimentsSettingsPage: View {
                 )
             )
             .disabled(!cleanupAvailability.isAvailable)
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "14-language speech model"),
-                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi)."),
-                isOn: toggleBinding(
-                    { CohereNanoSettings().isEnabled },
-                    { enabled in
-                        CohereNanoSettings().isEnabled = enabled
-                        if enabled {
-                            CohereNanoDownload.shared.switchTurnedOn()
-                        } else {
-                            CohereNanoDownload.shared.switchTurnedOff()
-                        }
-                        DictationController.shared.cohereNanoChanged()
-                    }
-                )
-            )
-
-            if cohereNanoOn || CohereNanoDownload.shared.isInstalled {
-                CohereNanoStatus(download: CohereNanoDownload.shared) {
-                    DictationController.shared.cohereNanoChanged()
-                    revision += 1
-                }
-            }
         }
     }
 
@@ -395,6 +379,34 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Your tweaks")
 
         SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Only Hex's speech models"),
+                detail: KeyboardParakeetSettings.fits()
+                    ? String(localized: "Apple's speech recognition never writes your words. Until Hex's model is ready, dictation waits for it.")
+                    : String(localized: "Needs an iPhone with 6 GB of memory or more"),
+                isOn: toggleBinding(
+                    { OwnSpeechModelsSettings().isActive() },
+                    {
+                        OwnSpeechModelsSettings().isEnabled = $0
+                        DictationController.shared.followEngineSettings()
+                    }
+                )
+            )
+            .disabled(!KeyboardParakeetSettings.fits())
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Settings search"),
+                detail: String(localized: "A search field on Hex's home screen that finds any setting"),
+                isOn: toggleBinding(
+                    { SettingsSearch.isEnabled },
+                    { SettingsSearch.isEnabled = $0 }
+                )
+            )
+
+            SettingsDivider()
+
             SettingsToggleRow(
                 title: String(localized: "Gboard layout"),
                 detail: String(localized: "iOS's keys with Gboard's rows: wider shift, delete, 123 and return"),
@@ -832,7 +844,7 @@ private struct TweakInfoRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            SettingsRowLabel(title: title, detail: detail)
+            SettingsRowLabel(title: title, detail: detail, isSearchTarget: false)
             Spacer(minLength: 8)
             Text(status)
                 .font(.footnote)

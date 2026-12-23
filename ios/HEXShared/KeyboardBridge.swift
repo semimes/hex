@@ -80,6 +80,9 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     /// Opens Settings › Dictation, where Translate what I say downloads its languages: the
     /// keyboard's note after a dictation went in as spoken.
     case translationSettings
+    /// Opens Settings › Dictation at Speech model: the keyboard's offer of one that knows all of
+    /// its languages (`AutomaticDictation.hasBetterModel`).
+    case speechModel
     /// Jumps through Hex to iOS Settings › Apps › Hex so Paste from Other Apps can be set to
     /// Allow without hunting through Settings.
     case pasteSettings
@@ -116,6 +119,8 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
             self = .setup
         case "/translation":
             self = .translationSettings
+        case "/speech-model":
+            self = .speechModel
         case "/paste-settings":
             self = .pasteSettings
         case "/settings":
@@ -141,14 +146,14 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     /// Opens a page of Hex, starting no session.
     var opensPage: Bool {
         switch self {
-        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .macroSettings, .home: true
+        case .setup, .translationSettings, .speechModel, .pasteSettings, .keyboardSettings, .macroSettings, .home: true
         case .startSession, .startRecording: false
         }
     }
 
     var requestedAt: TimeInterval? {
         switch self {
-        case .setup, .translationSettings, .pasteSettings, .keyboardSettings, .macroSettings, .home:
+        case .setup, .translationSettings, .speechModel, .pasteSettings, .keyboardSettings, .macroSettings, .home:
             nil
         case .startSession(let ts), .startRecording(_, let ts, _):
             ts
@@ -172,6 +177,9 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
 
         case .translationSettings:
             components.path = "/translation"
+
+        case .speechModel:
+            components.path = "/speech-model"
 
         case .pasteSettings:
             components.path = "/paste-settings"
