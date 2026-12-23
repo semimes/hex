@@ -1283,6 +1283,11 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         }
         let gboardSymbolPunctuation = m.gboard && layer != .letters && !field.isNumberPad
         var trailing = layoutField.keysRightOfSpace(width: referenceW, includingPeriod: !punctuation && !gboardSymbolPunctuation)
+        // Gboard puts an email field's @ and a web address's / where its comma stands, left of
+        // the space bar, so its period keeps its place beside return in every field.
+        if m.gboard, let i = trailing.firstIndex(where: { $0.0 == .character("@") || $0.0 == .character("/") }) {
+            leading.append(trailing.remove(at: i))
+        }
         if placement == .rightOfSpace {
             trailing.append((.hex, m.gboard ? referenceW : modW, "hex"))
         }
