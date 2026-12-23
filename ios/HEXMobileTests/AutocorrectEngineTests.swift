@@ -2096,6 +2096,46 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "bucurești")
     }
 
+    /// Romanian typed without diacritics takes the spelling its words around favour: "ca" stays
+    /// before "tine" and becomes "că" after "cred"; "sa" is "să" on its own share; a spelling the
+    /// list never saw is replaced, a word it lacks is left.
+    func testRomanianDiacriticsChooseFromTheWordsAround() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ro-\(UUID().uuidString).diacritics")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try """
+        ca\tcă 800 ca 200
+        ca<cred\tcă 90 ca 1
+        ca>tine\tca 40 că 1
+        sa\tsă 980 sa 20
+        stiu\tștiu 100
+
+        """.write(to: url, atomically: true, encoding: .utf8)
+        let list = try XCTUnwrap(HexWordList(url: url))
+        func choice(_ plain: String, _ current: String, _ previous: String?, _ next: String?) -> String? {
+            RomanianDiacritics.choice(for: plain, current: current, previous: previous, next: next, in: list)
+        }
+        XCTAssertEqual(choice("ca", "ca", "cred", nil), "că")
+        XCTAssertNil(choice("ca", "ca", "bun", "tine"))
+        XCTAssertEqual(choice("ca", "că", "bun", "tine"), "ca", "the next word takes back what space put in")
+        XCTAssertEqual(choice("sa", "sa", nil, nil), "să")
+        XCTAssertEqual(choice("stiu", "stiu", "nu", nil), "știu")
+        XCTAssertNil(choice("ziri", "ziri", nil, nil))
+        XCTAssertEqual(RomanianDiacritics.fold("șțăâîşţ"), "staaist")
+    }
+
+    /// English keys with Romanian beside them: English words after English words never take
+    /// Romanian marks ("the cat", not "the cât"); a word English lacks does ("sa" is "să").
+    func testEnglishWithRomanianBesideItKeepsEnglishWords() throws {
+        guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
+        let autocorrect = AutocorrectEngine(checker: SystemTextChecker(), learnedWords: LearnedWordsStore(defaults: defaults))
+        autocorrect.setLanguage(.english)
+        autocorrect.setPartner(.romanian)
+        try XCTSkipIf(autocorrect.workingPartner == nil, "Romanian can't pair here")
+        XCTAssertNil(autocorrect.romanianSpelling(of: "cat", typed: "cat", previous: "the", next: nil, startsSentence: false, around: ["I", "saw", "the"]))
+        XCTAssertNil(autocorrect.romanianSpelling(of: "tie", typed: "tie", previous: "a", next: nil, startsSentence: false, around: ["wear", "a"]))
+        XCTAssertEqual(autocorrect.romanianSpelling(of: "sa", typed: "sa", previous: "vreau", next: nil, startsSentence: false, around: ["vreau"]), "să")
+    }
+
     func testBundledPrefixIndexMatchesBinarySearchForHitsAndMisses() throws {
         for language in ["en", "ro"] {
             let model = try XCTUnwrap(TypingDecoderModel.bundled(language))
