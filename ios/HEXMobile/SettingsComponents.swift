@@ -437,13 +437,21 @@ enum LayoutEditorFixture {
         FullKeyboardSettings().customLayouts = true
         FullKeyboardSettings().keyboardProfiles = true
         LanguageSettings().setCustomLayout(layout)
+        // Three setups that look different: Everyday on My QWERTY, Work on the built-in QWERTZ
+        // with the number row, Romanian first with English.
         let profiles = KeyboardProfileStore()
         profiles.profiles.forEach { profiles.delete(id: $0.id) }
-        for (index, name) in ["Everyday", "Work", "Romanian"].enumerated() {
-            let id = UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D2\(index)")!
-            profiles.save(profiles.capture(name: name, id: id))
-        }
-        profiles.apply(profiles.profiles[0])
+        func id(_ index: Int) -> UUID { UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D2\(index)")! }
+        let everyday = profiles.capture(name: "Everyday", id: id(0))
+        profiles.save(everyday)
+        LanguageSettings().setLetterLayout(.qwertz, for: .english)
+        FullKeyboardSettings().numberRow = true
+        profiles.save(profiles.capture(name: "Work", id: id(1)))
+        FullKeyboardSettings().numberRow = false
+        LanguageSettings().setCustomLayout(layout)
+        LanguageSettings().keyboardLanguages = [.romanian, .english]
+        profiles.save(profiles.capture(name: "Romanian", id: id(2)))
+        profiles.apply(everyday)
         #endif
     }
 }
