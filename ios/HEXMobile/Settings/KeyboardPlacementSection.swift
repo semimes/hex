@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// Settings › Keyboard › One-handed and split (`KeyboardPlacementSettings`): one-handed mode on
-/// an iPhone held upright, its side and width; the split keyboard on an iPad's docked keyboard
-/// and an iPhone turned sideways, and its gap. Each shows only while its Settings › Labs switch
+/// Settings › Keyboard › One-handed and split (`KeyboardPlacementSettings`): one-handed mode, its
+/// side and width, and the split keyboard and its gap, on every iPhone, the Duo and a docked
+/// iPad. Turning one on turns the other off. Each shows only while its Settings › Labs switch
 /// is on. Both are off until chosen, and the Hex key's
 /// menu turns either on and off where it applies.
 struct KeyboardPlacementSection: View {
     @Binding var revision: Int
-    /// Hex is an iPhone app, so on an iPad its idiom says phone; the device's model doesn't.
-    let runsOnIPad: Bool
 
     private var settings: KeyboardPlacementSettings { _ = revision; return KeyboardPlacementSettings() }
 
@@ -18,7 +16,7 @@ struct KeyboardPlacementSection: View {
 
     var body: some View {
         // Each mode shows only while its Settings › Labs switch is on.
-        let showsOneHanded = !runsOnIPad && settings.oneHandedLab
+        let showsOneHanded = settings.oneHandedLab
         let showsSplit = settings.splitLab
         if showsOneHanded || showsSplit {
             SettingsSectionHeader(title: showsOneHanded && showsSplit ? "One-handed and split" : showsSplit ? "Split" : "One-handed")
@@ -41,7 +39,7 @@ struct KeyboardPlacementSection: View {
     private var oneHandedRows: some View {
         SettingsToggleRow(
             title: String(localized: "One-handed"),
-            detail: String(localized: "Keys under one thumb when upright. The Hex key's menu turns it on and off."),
+            detail: String(localized: "Keys under one thumb. The Hex key's menu turns it on and off."),
             isOn: binding(get: { KeyboardPlacementSettings().oneHandedOn }, set: { KeyboardPlacementSettings().oneHandedOn = $0 })
         )
 
@@ -78,9 +76,7 @@ struct KeyboardPlacementSection: View {
     private var splitRows: some View {
         SettingsToggleRow(
             title: String(localized: "Split keyboard"),
-            detail: runsOnIPad
-                ? String(localized: "Pulls the keys to both sides. The Hex key's menu turns it on and off.")
-                : String(localized: "Pulls the keys to both sides when turned. The Hex key's menu turns it on and off."),
+            detail: String(localized: "Pulls the keys to both sides. The Hex key's menu turns it on and off."),
             isOn: binding(get: { KeyboardPlacementSettings().splitOn }, set: { KeyboardPlacementSettings().splitOn = $0 })
         )
 

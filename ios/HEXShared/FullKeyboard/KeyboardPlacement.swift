@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Settings › Keyboard › Split keyboard: on a docked iPad and on an iPhone turned sideways, each
-/// row's keys pulled to the keyboard's sides (`KeyboardLayout.buildSplitKeys`), `gap` of the
+/// Settings › Keyboard › Split keyboard: on every iPhone either way up, the Duo folded and
+/// unfolded, and a docked iPad, each row's keys pulled to the keyboard's sides (`KeyboardLayout.buildSplitKeys`), `gap` of the
 /// keys' width left empty between the halves. The halves keep the proportions of Apple's split
 /// keyboard on the Duo (`SplitGeometry`), scaled to fit, with the keyboard's own gap between
 /// keys and its own key heights (`KeyboardMetrics`, so Settings › Keyboard › Key size applies),
@@ -23,13 +23,13 @@ nonisolated struct KeyboardSplitChoice: Equatable, Sendable {
         return max(0.5, min(Self.maxScale, (half + keyGap) / (5.5 * SplitGeometry.pitch)))
     }
 
-    /// Where the choice splits the keys: a docked iPad either way up, and an iPhone turned. An
-    /// upright iPhone has no room for two halves (one-handed mode is its answer), a floating
-    /// iPad keyboard is iPhone-sized, and number pads keep their own grid.
-    static func applies(orientation: KeyboardOrientation, posture: KeyboardPosture, pad: KeyboardPadPlacement?, field: KeyboardFieldKind) -> Bool {
+    /// Where the choice splits the keys: everywhere but a floating iPad keyboard, which iPadOS
+    /// keeps iPhone-sized and lets you drag, and number pads, which keep their own grid. Upright
+    /// on an iPhone the halves' keys reach half the Duo's size at most (`scale`), so there the
+    /// gap can't open past what that leaves.
+    static func applies(pad: KeyboardPadPlacement?, field: KeyboardFieldKind) -> Bool {
         guard !field.isNumberPad else { return false }
-        if let pad { return pad.isDocked }
-        return posture == .phone && orientation == .landscape
+        return pad?.isDocked ?? true
     }
 }
 
@@ -41,7 +41,8 @@ nonisolated enum OneHandedSide: String, CaseIterable, Sendable {
     var other: OneHandedSide { self == .left ? .right : .left }
 }
 
-/// Settings › Keyboard › One-handed (an upright iPhone): the whole keyboard, strip included,
+/// Settings › Keyboard › One-handed (everywhere but a floating iPad keyboard): the whole
+/// keyboard, strip included,
 /// narrowed to `width` of the screen and held to one side, with a column on the other holding
 /// a button that moves it across and one that restores the full width
 /// (`OneHandedKeyboardHost`). The Hex menu's One-handed row turns it on and off.
@@ -57,7 +58,9 @@ nonisolated struct OneHandedChoice: Equatable, Sendable {
 /// One-handed and split choices in the shared App Group, read by the keyboard on every sync.
 /// Each sits behind its Settings › Labs › Your tweaks switch (off by default): with the lab off
 /// the keyboard, the Hex menu and Settings › Keyboard behave as if the mode didn't exist. Both
-/// modes are off until chosen too; the width, side and gap are kept while they're off.
+/// modes are off until chosen too; the width, side and gap are kept while they're off. They
+/// apply in the same places, so turning one on turns the other off, and should both be on
+/// (scenes' arguments), one-handed wins.
 nonisolated struct KeyboardPlacementSettings {
     static let oneHandedLabKey = "experiments.oneHanded"
     static let splitLabKey = "experiments.splitKeyboard"
@@ -92,7 +95,10 @@ nonisolated struct KeyboardPlacementSettings {
 
     var oneHandedOn: Bool {
         get { Self.argument(Self.oneHandedLaunchArgument).map { $0 != "off" } ?? defaults?.bool(forKey: Self.oneHandedKey) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Self.oneHandedKey) }
+        nonmutating set {
+            defaults?.set(newValue, forKey: Self.oneHandedKey)
+            if newValue { defaults?.set(false, forKey: Self.splitKey) }
+        }
     }
 
     var oneHandedSide: OneHandedSide {
@@ -110,7 +116,10 @@ nonisolated struct KeyboardPlacementSettings {
 
     var splitOn: Bool {
         get { Self.argument(Self.splitLaunchArgument).map { $0 == "on" } ?? defaults?.bool(forKey: Self.splitKey) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Self.splitKey) }
+        nonmutating set {
+            defaults?.set(newValue, forKey: Self.splitKey)
+            if newValue { defaults?.set(false, forKey: Self.oneHandedKey) }
+        }
     }
 
     var splitGap: CGFloat {
@@ -128,7 +137,7 @@ nonisolated struct KeyboardPlacementSettings {
 
     /// The split keyboard as the layout takes it, nil while it or its lab is off.
     var split: KeyboardSplitChoice? {
-        splitLab && splitOn ? KeyboardSplitChoice(gap: splitGap) : nil
+        splitLab && splitOn && oneHanded == nil ? KeyboardSplitChoice(gap: splitGap) : nil
     }
 
     /// A simulator scene's launch argument's value; always nil in Release builds.

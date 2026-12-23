@@ -755,7 +755,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         }
         // Settings › Keyboard › Split keyboard, where it splits: the halves' sizes from the keys' width.
         let splitScale = splitChoice.flatMap { choice in
-            KeyboardSplitChoice.applies(orientation: orientation, posture: posture, pad: pad, field: field)
+            KeyboardSplitChoice.applies(pad: pad, field: field)
                 ? choice.scale(keysWidth: innerWidth - 2 * metrics.side, keyGap: metrics.gap) : nil
         }
         self.hexPlacement = pad?.isDocked == true && splitScale == nil ? .leftOfSpace : placement
@@ -883,7 +883,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
     /// Apple's predictive bar here: the strip with the Hex key's room (`stripFrame` leaves it out).
     var stripBarFrame: CGRect {
         var full = CGRect(x: horizontalInset, y: metrics.stripTop, width: width - 2 * horizontalInset, height: metrics.stripHeight)
-        if let split {
+        // A split keyboard under `liveColumnWidth` across (an upright iPhone, the Duo folded)
+        // keeps the bar whole: over one half its three words wouldn't fit.
+        if let split, full.width >= Self.liveColumnWidth {
             if hexOnLeading {
                 // Over the left half with the Hex key, for the left thumb, mirroring the right.
                 let maxX = split.leftEdge + split.stripLead

@@ -8677,12 +8677,12 @@
         }
       }
     },
-    "Keys under one thumb when upright. The Hex key's menu turns it on and off." : {
+    "Keys under one thumb. The Hex key's menu turns it on and off." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "竖握时按键位于一个拇指下方。可在 Hex 键菜单中开启或关闭。"
+            "value" : "按键位于一个拇指下方。可在 Hex 键菜单中开启或关闭。"
           }
         }
       }
@@ -8727,16 +8727,6 @@
         }
       }
     },
-    "Pulls the keys to both sides when turned. The Hex key's menu turns it on and off." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "横屏时将按键分到两侧。可在 Hex 键菜单中开启或关闭。"
-          }
-        }
-      }
-    },
     "Gap" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8767,22 +8757,22 @@
         }
       }
     },
-    "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb on an upright iPhone" : {
+    "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在竖握的 iPhone 上，可通过“设置 › 键盘”和 Hex 键菜单将按键置于一个拇指下方"
+            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键置于一个拇指下方"
           }
         }
       }
     },
-    "Settings › Keyboard and the Hex key's menu can split the keys on an iPad and an iPhone turned sideways" : {
+    "Settings › Keyboard and the Hex key's menu can split the keys to both sides" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 iPad 和横屏 iPhone 上，可通过“设置 › 键盘”和 Hex 键菜单分离按键"
+            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键分到两侧"
           }
         }
       }

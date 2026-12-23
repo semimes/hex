@@ -4,20 +4,22 @@ import UIKit
 /// chooses them and their sizes, and the Hex menu turns them on and off where they apply.
 @MainActor
 extension FullKeyboardView {
-    /// One-handed mode applies on an upright iPhone, not the Duo (`OneHandedKeyboardHost`).
+    /// One-handed mode applies everywhere but a floating iPad keyboard, which iPadOS keeps
+    /// iPhone-sized and lets you drag (`OneHandedKeyboardHost`).
     var allowsOneHanded: Bool {
-        !Self.isPad && engine.pad == nil && engine.posture == .phone && orientation == .portrait
+        engine.pad?.isDocked ?? true
     }
 
     /// Where the split keyboard applies now (`KeyboardSplitChoice.applies`).
     var allowsSplitKeyboard: Bool {
-        KeyboardSplitChoice.applies(orientation: orientation, posture: engine.posture, pad: engine.pad, field: engine.field)
+        KeyboardSplitChoice.applies(pad: engine.pad, field: engine.field)
     }
 
     /// Settings › Keyboard › Split keyboard and its gap; the host relays out for One-handed.
     /// Neither changes the keyboard's height, so the host is asked for nothing.
     func syncPlacement() {
         superview?.setNeedsLayout()
+        syncJoinsUnfoldedKeyboard()
         let split = KeyboardPlacementSettings().split
         guard engine.shape.split != split else { return }
         plane.cancelAllTouches()
@@ -31,7 +33,7 @@ extension FullKeyboardView {
         typingLog?.ui("one_handed", [TypingLogField("on", .bool(on))])
         KeyboardPlacementSettings().oneHandedOn = on
         dismissStyleMenu()
-        superview?.setNeedsLayout()
+        syncPlacement()
     }
 
     /// The Hex menu's Split keyboard row.

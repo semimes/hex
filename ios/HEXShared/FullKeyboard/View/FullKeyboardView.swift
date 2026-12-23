@@ -451,10 +451,12 @@ final class FullKeyboardView: UIView {
         guard let screen = window?.windowScene?.screen ?? window?.screen else { return }
         let size = screen.bounds.size
         let posture = KeyboardPosture.current(screenSize: size, isFoldable: Self.isFoldable)
-        let inset = posture == .phone ? 0 : max(0, (size.width - bounds.width) / 2)
+        // One-handed mode narrows this view inside its host; the platter is the host's width.
+        let platterWidth = (superview as? OneHandedKeyboardHost)?.bounds.width ?? bounds.width
+        let inset = posture == .phone ? 0 : max(0, (size.width - platterWidth) / 2)
         let phoneSize = KeyboardPhoneSize.current(screenSize: size)
-        let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: bounds.width) : nil
-        let padOrientation = pad.map { KeyboardPadPlacement.orientation(screenSize: size, placement: $0, keyboardWidth: bounds.width) }
+        let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: platterWidth) : nil
+        let padOrientation = pad.map { KeyboardPadPlacement.orientation(screenSize: size, placement: $0, keyboardWidth: platterWidth) }
         let postureChanges = posture != engine.posture
         let heightChanges = postureChanges || phoneSize != engine.phoneSize
             || pad != engine.pad || padOrientation != self.padOrientation

@@ -4,8 +4,9 @@ import UIKit
 /// chosen share of the width at one side, as Gboard's one-handed mode does. The column left
 /// over holds two buttons: one moves the keyboard to the other side, one gives it back the
 /// full width. The keyboard's own views (strip, panels, menus) narrow with it, so nothing in
-/// it needs to know. An upright iPhone only: turned, on an iPad and on the Duo the keyboard
-/// keeps the full width.
+/// it needs to know. Everywhere but a floating iPad keyboard (`FullKeyboardView.allowsOneHanded`).
+/// Turned, the keyboard and the column stay inside the safe area, so neither reaches under the
+/// Dynamic Island or the rounded corners and the keyboard needs no side insets of its own.
 @MainActor
 final class OneHandedKeyboardHost: UIView {
     let keyboard: FullKeyboardView
@@ -40,6 +41,11 @@ final class OneHandedKeyboardHost: UIView {
         keyboard.allowsOneHanded ? KeyboardPlacementSettings().oneHanded : nil
     }
 
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let choice = wanted
@@ -55,10 +61,11 @@ final class OneHandedKeyboardHost: UIView {
             column.isHidden = true
             return
         }
-        let width = (bounds.width * choice.width).rounded()
-        let rest = bounds.width - width
-        keyboard.frame = CGRect(x: choice.side == .left ? 0 : rest, y: 0, width: width, height: bounds.height)
-        column.frame = CGRect(x: choice.side == .left ? width : 0, y: 0, width: rest, height: bounds.height)
+        let minX = safeAreaInsets.left, full = bounds.width - safeAreaInsets.left - safeAreaInsets.right
+        let width = (full * choice.width).rounded()
+        let rest = full - width
+        keyboard.frame = CGRect(x: minX + (choice.side == .left ? 0 : rest), y: 0, width: width, height: bounds.height)
+        column.frame = CGRect(x: minX + (choice.side == .left ? width : 0), y: 0, width: rest, height: bounds.height)
         column.isHidden = false
 
         // The buttons stand where the thumb reaches across: level with rows 2 and 3, each a key

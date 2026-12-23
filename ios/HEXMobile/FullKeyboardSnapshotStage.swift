@@ -37,11 +37,16 @@ struct FullKeyboardSnapshotStage: View {
         argument(after: "--emoji-query") ?? "heart"
     }
 
-    /// Upright, but a split keyboard scene turned follows the simulator (`--split-keyboard`).
+    /// One-handed and split scenes (`--one-handed`, `--split-keyboard`) follow the simulator's
+    /// orientation, to show them turned too; every other scene is upright.
+    static var followsDevice: Bool {
+        KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) != nil
+            || KeyboardPlacementSettings.argument(KeyboardPlacementSettings.oneHandedLaunchArgument) != nil
+    }
+
     static var orientation: KeyboardOrientation {
         let size = UIScreen.main.bounds.size
-        let follows = KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) != nil
-        return follows && size.width > size.height ? .landscape : .portrait
+        return followsDevice && size.width > size.height ? .landscape : .portrait
     }
 
     static func argument(after flag: String) -> String? {
@@ -372,8 +377,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         view.letterLayoutOverride = FullKeyboardSnapshotStage.argument(after: "--keyboard-letters")
             .flatMap(KeyboardLetterLayout.init(rawValue:)) ?? FullKeyboardSnapshotStage.layout.defaultLetterLayout
         view.appearanceOverride = darkKeyboard
-        // Split keyboard scenes follow the simulator's own orientation, to show it turned and on an iPad.
-        view.orientationOverride = KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) == nil ? .portrait : nil
+        // One-handed and split scenes follow the simulator's own orientation.
+        view.orientationOverride = FullKeyboardSnapshotStage.followsDevice ? nil : .portrait
         view.drawsBackdrop = true
         view.prepareForField()
         view.warmUpTextCheckerAsync()
