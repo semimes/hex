@@ -8,17 +8,25 @@ import UIKit
 /// it: the body font's own widths (an "i" passes quicker than an "m", as on Apple's), lines
 /// wrapped at the keyboard's width less margins, and the font's line height for a line.
 nonisolated enum TrackpadCursor {
-    /// How far the point goes per point of finger travel at `speed` (points a second). Apple's
-    /// took 80 pt of finger 1.05 times as far slowly, 1.4 times at 400 pt/s, twice at 1,000 and
-    /// 2.6 times at 2,000, whichever way the finger went (a slant at 1,000 went twice as far up
-    /// and along), and with no lag to speak of: a quick flick then a slow slide went as far as
-    /// each alone.
+    /// How far the point goes per point of finger travel at `speed` (points a second), the same
+    /// whichever way the finger goes. Fitted to Apple's (iOS 27.3 simulator, a UITextView
+    /// logging its selection, the same scripted drags on both keyboards): steady slides of 50 to
+    /// 120 pt then landed within a few characters of Apple's from 50 to 1,500 pt/s; the old
+    /// curve fell 25 to 40% short from 200 pt/s up.
     static func gain(speed: CGFloat) -> CGFloat {
-        guard speed > 1000 else { return 1 + max(0, speed - 40) / 960 }
-        return min(maxGain, 2 + (speed - 1000) / 1690)
+        guard let first = gainCurve.first, speed > first.speed else { return 1 }
+        for (low, high) in zip(gainCurve, gainCurve.dropFirst()) where speed <= high.speed {
+            return low.gain + (high.gain - low.gain) * (speed - low.speed) / (high.speed - low.speed)
+        }
+        let (low, high) = (gainCurve[gainCurve.count - 2], gainCurve[gainCurve.count - 1])
+        return min(maxGain, high.gain + (high.gain - low.gain) * (speed - high.speed) / (high.speed - low.speed))
     }
 
-    static let maxGain: CGFloat = 4
+    private static let gainCurve: [(speed: CGFloat, gain: CGFloat)] = [
+        (40, 1), (100, 1.1), (200, 1.45), (300, 1.65), (450, 1.95), (700, 2.55), (1500, 3.3),
+    ]
+
+    static let maxGain: CGFloat = 3.6
 
     /// A trackpad finger's position at a moment (`UITouch.timestamp`).
     struct Sample: Equatable {
@@ -29,18 +37,24 @@ nonisolated enum TrackpadCursor {
     /// The finger's speed (points a second) along its last moves, `path` oldest first: the
     /// distance over the time since the oldest within `speedWindow` of the newest (at least the
     /// one before it, and at least a 120 Hz frame), so a touch whose times arrive unevenly (the
-    /// keyboard's came 1 to 11 ms apart for a steady 120 Hz) still reads steady.
+    /// keyboard's came 1 to 11 ms apart for a steady 120 Hz) still reads steady. A gap longer
+    /// than `frameGap` counts as one: a still finger sends no moves, so the first move after a
+    /// pause happened within a frame, and a quick flick from rest goes as far as Apple's.
     static func speed(along path: [Sample]) -> CGFloat {
         guard let last = path.last, path.count > 1 else { return 0 }
         var first = path.count - 2
         while first > 0, last.time - path[first - 1].time <= speedWindow { first -= 1 }
         var distance: CGFloat = 0
+        var time: TimeInterval = 0
         for i in (first + 1)..<path.count {
             let dx = path[i].point.x - path[i - 1].point.x, dy = path[i].point.y - path[i - 1].point.y
             distance += (dx * dx + dy * dy).squareRoot()
+            time += min(path[i].time - path[i - 1].time, frameGap)
         }
-        return distance / max(last.time - path[first].time, 1.0 / 120)
+        return distance / max(time, 1.0 / 120)
     }
+
+    static let frameGap: TimeInterval = 1.0 / 60
 
     static let speedWindow: TimeInterval = 0.03
 

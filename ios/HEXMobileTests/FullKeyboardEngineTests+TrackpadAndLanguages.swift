@@ -74,14 +74,18 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(state.move(by: CGVector(dx: -10, dy: 0), at: 0.7), -1, "and moving along moves it at once")
     }
 
-    /// Apple's took 80 pt of finger 1.05 times as far slowly, 1.4 times at 400 pt/s, twice at
-    /// 1,000 and 2.6 times at 2,000 (iOS 27.2), from the finger's speed in whatever direction.
+    /// Apple's took a steady slide 1.1 times as far at 100 pt/s, about twice at 450, 2.6 times
+    /// at 700 and 3.3 at 1,500 (iOS 27.3), from the finger's speed in whatever direction.
     func testTheTrackpadGoesFurtherTheFasterTheFinger() {
         XCTAssertEqual(TrackpadCursor.gain(speed: 0), 1)
-        XCTAssertEqual(TrackpadCursor.gain(speed: 400), 1.375, accuracy: 0.01)
-        XCTAssertEqual(TrackpadCursor.gain(speed: 1000), 2, accuracy: 0.01)
-        XCTAssertEqual(TrackpadCursor.gain(speed: 2000), 2.59, accuracy: 0.01)
+        XCTAssertEqual(TrackpadCursor.gain(speed: 100), 1.1, accuracy: 0.01)
+        XCTAssertEqual(TrackpadCursor.gain(speed: 700), 2.55, accuracy: 0.01)
+        XCTAssertEqual(TrackpadCursor.gain(speed: 1500), 3.3, accuracy: 0.01)
         XCTAssertEqual(TrackpadCursor.gain(speed: 100_000), TrackpadCursor.maxGain)
+        // A finger held still sends no moves: the first 10 pt after a pause came within a
+        // frame, a flick, not 10 pt over half a second.
+        let flick: [TrackpadCursor.Sample] = [.init(time: 0, point: .zero), .init(time: 0.5, point: CGPoint(x: 10, y: 0))]
+        XCTAssertEqual(TrackpadCursor.speed(along: flick), 600, accuracy: 1)
         // Moves 7.7 pt apart at a steady 120 Hz, their times arriving 1 to 11 ms apart.
         let times: [TimeInterval] = [0, 0.0001, 0.0089, 0.0149, 0.0254, 0.0322, 0.0381, 0.0488, 0.0554]
         let path = times.enumerated().map { TrackpadCursor.Sample(time: $1, point: CGPoint(x: CGFloat($0) * 7.7, y: 0)) }
