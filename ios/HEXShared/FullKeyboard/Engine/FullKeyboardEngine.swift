@@ -213,9 +213,6 @@ final class FullKeyboardEngine {
     /// letters page offers `?` and `!` beside `…` (`AccentCatalog.options`), as SwiftKey's
     /// does and as Android's period already holds them.
     var periodPunctuation = false
-    /// Whether the keys have the number row's band: its switch is on and this is an iPhone (the
-    /// iPad keeps Apple's rows; `KeyboardMetrics.for`).
-    var hasNumberRow: Bool { showsNumberRow && pad == nil && !compact }
     var shape = KeyboardShape() { didSet { if shape != oldValue { rebuildLayout(cause: "shape") } } }
     /// The letters, accents and spelling dictionary (Settings › Keyboard › Languages).
     var language: KeyboardLanguage = .english {
@@ -237,6 +234,10 @@ final class FullKeyboardEngine {
     /// nil, or one it doesn't offer, is its own.
     var letterLayout: KeyboardLetterLayout? {
         didSet { if letterLayout != oldValue { cancelAllTouches(); rebuildLayout(cause: "letters") } }
+    }
+    /// Settings › Keyboard › Layouts: the custom layout the keys' language types on (`KeyboardLayout.custom`).
+    var customLayout: CustomKeyboardLayout? {
+        didSet { if customLayout != oldValue { customLayoutChanged() } }
     }
     /// Bilingual autocorrect's second language on these keys (`KeyboardLanguageList.partner`),
     /// or nil.
@@ -275,6 +276,8 @@ final class FullKeyboardEngine {
     var onSelectionStep: (() -> Void)?
     /// Called just before the return key types its line break, so a send can be noticed.
     var onReturn: (() -> Void)?
+    /// Runs a custom layout key's macro (`KeyAction.macro`); false when it can't, so the key types.
+    var runsMacro: ((UUID) -> Bool)?
     /// Called when the emoji key is let go.
     var onEmojiKey: (() -> Void)?
     /// The iPad's hide-keyboard key was let go on.
@@ -698,10 +701,11 @@ final class FullKeyboardEngine {
         guard (dx * dx + dy * dy).squareRoot() <= Self.accentSlop else { return false }
         // The 123 and #+= pages keep their own lists: the lab is the letters page's period.
         let punctuationOnPeriod = periodPunctuation && layerState.layer == .letters
-        let options = AccentCatalog.options(
+        let ownOptions = AccentCatalog.options(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
             periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
-        ) ?? []
+        )
+        let customOptions = customHeldOptions(for: base, own: ownOptions), options = customOptions ?? ownOptions ?? []
         let hint = touch.key.hint
         guard options.count > 1 || hint != nil else { return false }
         if let hint {
@@ -717,7 +721,7 @@ final class FullKeyboardEngine {
                 for: touch.key.frame, arrangement: arrangement, in: layout.width, horizontalInset: layout.horizontalInset,
                 cellWidth: cell, cellHeight: AccentMenu.padCellHeight
             )
-        } else if let arrangement = AccentCatalog.arrangement(
+        } else if customOptions == nil, let arrangement = AccentCatalog.arrangement(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
             periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
         ) {
@@ -1102,7 +1106,7 @@ final class FullKeyboardEngine {
 
     /// `down`: where a tap's finger went down, for Adaptive touch (nil for a slide from shift).
     private func commitCharacter(_ key: KeyboardKey, at point: CGPoint, down: CGPoint? = nil) {
-        guard let character = key.character else { return }
+        guard let character = key.character, !runAction(of: key) else { return }
         if typeHangul(character) {
             shift.didTypeOneShot()
             return
@@ -1115,7 +1119,7 @@ final class FullKeyboardEngine {
             func inWord(_ c: Character?) -> Bool { c.map { $0.isLetter || $0.isNumber || $0 == "'" || $0 == "’" } ?? false }
             stats.typedKey(startsWord: inWord(character.first) && !inWord(typingContext?.last))
         }
-        var text = layerState.layer == .letters && shift.isUppercase ? shifted ?? character.uppercased() : character
+        var text = layerState.layer == .letters && shift.isUppercase ? shifted ?? shiftedText(character) : character
         if layerState.layer == .letters {
             shift.didType()
         }
@@ -1464,7 +1468,7 @@ final class FullKeyboardEngine {
             showsEmoji: showsEmoji,
             horizontalInset: horizontalInset,
             language: layoutLanguage ?? language,
-            letters: letterLayout,
+            letters: letterLayout, custom: customLayout,
             posture: posture,
             windowInset: windowInset,
             hexPlacement: hexPlacement,
@@ -1479,7 +1483,7 @@ final class FullKeyboardEngine {
         )
         next.stripToolsWidth = stripToolsWidth
         layout = next
-        autocorrect.setKeys(layout.language, letters: layout.letters)
+                autocorrect.setKeys(layout.language, letters: layout.letters, custom: layout.custom?.keyCoordinates)
         syncDecoderKeys()
         logState(cause)
     }

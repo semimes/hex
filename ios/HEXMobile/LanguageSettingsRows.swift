@@ -365,10 +365,16 @@ struct KeyboardLanguagesPage: View {
         var seen = Set<KeyboardLanguage>()
         return typing
             .map { KeyboardLanguageList(languages: typing, current: $0).layout }
-            .filter { $0.letterLayouts.count > 1 && seen.insert($0).inserted }
+            .filter { ($0.letterLayouts.count > 1 || !customLayouts($0).isEmpty) && seen.insert($0).inserted }
+    }
+
+    /// Settings › Keyboard › Layouts' own layouts for `language`.
+    private func customLayouts(_ language: KeyboardLanguage) -> [CustomKeyboardLayout] {
+        FullKeyboardSettings().customLayouts ? CustomLayoutStore().layouts(for: language) : []
     }
 
     private func layoutRow(_ language: KeyboardLanguage) -> some View {
+        let custom = LanguageSettings().customLayout(for: language)
         let current = language.offered(letterLayouts[language.rawValue].flatMap(KeyboardLetterLayout.init(rawValue:)))
         return HStack(spacing: 12) {
             Text(language.displayName)
@@ -381,15 +387,31 @@ struct KeyboardLanguagesPage: View {
                         LanguageSettings().setLetterLayout(letters, for: language)
                         letterLayouts = LanguageSettings().letterLayouts
                     } label: {
-                        if letters == current {
+                        if letters == current, custom == nil {
                             Label(language.layoutName(letters), systemImage: "checkmark")
                         } else {
                             Text(language.layoutName(letters))
                         }
                     }
                 }
+                let yours = customLayouts(language)
+                if !yours.isEmpty {
+                    Divider()
+                    ForEach(yours) { layout in
+                        Button {
+                            LanguageSettings().setCustomLayout(layout)
+                            letterLayouts = LanguageSettings().letterLayouts
+                        } label: {
+                            if layout.id == custom?.id {
+                                Label(layout.name, systemImage: "checkmark")
+                            } else {
+                                Text(layout.name)
+                            }
+                        }
+                    }
+                }
             } label: {
-                LanguageMenuValue(value: language.layoutName(current))
+                LanguageMenuValue(value: custom?.name ?? language.layoutName(current))
             }
         }
         .frame(minHeight: 34)
@@ -503,5 +525,72 @@ private struct LanguageMenuValue: View {
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+    }
+}
+
+/// Settings › Keyboard › Layouts and Profiles (while the full keyboard is on): your own layouts,
+/// and named setups to switch between.
+struct KeyboardLayoutsRows: View {
+    @State private var page: Page? = SettingsSnapshotFixture.opensKeyboardLayouts.map { $0 == "profiles" ? .profiles : .layouts }
+
+    private enum Page: Hashable { case layouts, profiles }
+
+    var body: some View {
+        // Each behind its Labs switch (Settings › Labs › Custom layouts, Keyboard profiles).
+        let settings = FullKeyboardSettings()
+        VStack(spacing: 0) {
+            if settings.customLayouts {
+                LanguageRowDivider()
+                row(String(localized: "Layouts"), detail: layoutsSummary, page: .layouts)
+            }
+            if settings.keyboardProfiles {
+                LanguageRowDivider()
+                row(String(localized: "Profiles"), detail: profilesSummary, page: .profiles)
+            }
+        }
+        .navigationDestination(item: $page) { page in
+            switch page {
+            case .layouts: KeyboardLayoutsPage()
+            case .profiles: KeyboardProfilesPage()
+            }
+        }
+    }
+
+    private var layoutsSummary: String {
+        let count = CustomLayoutStore().layouts.count
+        return count == 0 ? String(localized: "Make your own from any layout") : String(localized: "\(count) of your own")
+    }
+
+    private var profilesSummary: String {
+        let store = KeyboardProfileStore()
+        let active = store.activeID.flatMap { id in store.profiles.first { $0.id == id }?.name }
+        return active ?? String(localized: "Save and switch keyboard setups")
+    }
+
+    private func row(_ title: String, detail: String, page: Page) -> some View {
+        Button {
+            self.page = page
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body)
+                        .foregroundStyle(HexTheme.textBase)
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(HexTheme.textMuted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(HexTheme.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -50,8 +50,8 @@ nonisolated struct KeyboardMacro: Codable, Equatable, Identifiable, Sendable {
 /// is not empty: it reads as the starters until the first save.
 @MainActor
 struct KeyboardMacroStore {
-    static let key = "settings.macros"
-    static let limit = 100
+    nonisolated static let key = "settings.macros"
+    nonisolated static let limit = 100
 
     private let defaults: UserDefaults?
 
@@ -60,14 +60,19 @@ struct KeyboardMacroStore {
     }
 
     var macros: [KeyboardMacro] {
-        get {
-            guard let data = defaults?.data(forKey: Self.key) else { return KeyboardMacro.starters }
-            return (try? JSONDecoder().decode([KeyboardMacro].self, from: data)) ?? []
-        }
-        nonmutating set {
-            let kept = newValue.prefix(Self.limit).map(\.clamped)
-            defaults?.set(try? JSONEncoder().encode(Array(kept)), forKey: Self.key)
-        }
+        get { Self.saved(in: defaults) }
+        nonmutating set { Self.save(newValue, in: defaults) }
+    }
+
+    /// The macros `defaults` keeps, for a keyboard setup file (`KeyboardSetupFile`) too.
+    nonisolated static func saved(in defaults: UserDefaults?) -> [KeyboardMacro] {
+        guard let data = defaults?.data(forKey: key) else { return KeyboardMacro.starters }
+        return (try? JSONDecoder().decode([KeyboardMacro].self, from: data)) ?? []
+    }
+
+    nonisolated static func save(_ macros: [KeyboardMacro], in defaults: UserDefaults?) {
+        let kept = macros.prefix(limit).map(\.clamped)
+        defaults?.set(try? JSONEncoder().encode(Array(kept)), forKey: key)
     }
 }
 
