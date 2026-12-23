@@ -1,6 +1,146 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写一次使用一种语言。“自动”通常遵循 iPhone 的语言偏好设置。"
+          }
+        }
+      }
+    },
+    "Automatic already does this. Turn it on to do it with a dictation language you picked too" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动”已经如此。打开后，手动选择听写语言时也会这样"
+          }
+        }
+      }
+    },
+    "Two-language dictation needs Parakeet Ultra, V3 or GigaAM here. Pick one below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语听写在此需要 Parakeet Ultra、V3 或 GigaAM。请在下方选择。"
+          }
+        }
+      }
+    },
+    "This speech model doesn't know %@. Pick one that does under Speech model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此语音模型不支持%@。请在“语音模型”中选择支持的模型。"
+          }
+        }
+      }
+    },
+    "On Automatic, speak any of these without picking it. Changing language partway through a dictation can lose words." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“自动”时，可直接说其中任一语言，无需选择。在一次听写中途切换语言可能会丢失文字。"
+          }
+        }
+      }
+    },
+    "Automatic hears your keyboard's languages, where the speech model knows them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动”可识别键盘的各种语言，前提是语音模型支持。"
+          }
+        }
+      }
+    },
+    "%@ only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅%@"
+          }
+        }
+      }
+    },
+    "%@ + %lld more" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ + 另外 %2$lld 种"
+          }
+        }
+      }
+    },
+    "Can't dictate %@ yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法听写%@"
+          }
+        }
+      }
+    },
+    "Pick a speech model that knows it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择支持它的语音模型"
+          }
+        }
+      }
+    },
+    "%@ needs another speech model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@需要其他语音模型"
+          }
+        }
+      }
+    },
+    "Auto: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动：%@"
+          }
+        }
+      }
+    },
+    "Add %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加%@"
+          }
+        }
+      }
+    },
+    "Opens Hex to pick a speech model that knows it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Hex 选择支持它的语音模型"
+          }
+        }
+      }
+    },
     "Hold space to dictate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8607,16 +8747,6 @@
         }
       }
     },
-    "The speech model hears its 25 languages in any mix, so you don't have to switch. This one sets punctuation and cleanup." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音模型可识别 25 种语言的任意混合，无需切换。此处的语言决定标点和清理方式。"
-          }
-        }
-      }
-    },
     "Until then, Hex dictates with the model you had, if any." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8637,16 +8767,6 @@
         }
       }
     },
-    "Two-language dictation needs Parakeet Ultra or V3 here. Pick one below." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双语听写在此需要 Parakeet Ultra 或 V3。请在下方选择。"
-          }
-        }
-      }
-    },
     "Dictates right in the keyboard, with Hex closed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8663,16 +8783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“仅使用 Hex 的语音模型”开启时始终启用"
-          }
-        }
-      }
-    },
-    "Punctuation, numbers and cleanup follow whichever of your two languages you spoke" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标点、数字和清理方式会跟随你所说的那种语言"
           }
         }
       }

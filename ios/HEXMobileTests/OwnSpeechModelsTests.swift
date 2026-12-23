@@ -232,16 +232,80 @@ final class OwnSpeechModelsTests: XCTestCase {
         }
         let romanian = "Mâine dimineață mergem la piață să cumpărăm pâine și lapte."
         let english = "Tomorrow morning we are going to the market to buy some bread."
-        XCTAssertEqual(heard(romanian, in: "en-US"), "en", "Two-language dictation is off")
-
-        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
-        XCTAssertEqual(heard(romanian, in: "en-US"), "ro")
+        XCTAssertEqual(heard(romanian, in: "en-US"), "ro", "Automatic, with nothing to turn on")
         XCTAssertEqual(heard(english, in: "en-US"), "en")
+        LanguageSettings(defaults: defaults).keyboardLanguages = [.english, .polish, .romanian]
+        XCTAssertEqual(heard(romanian, in: "en-US"), "ro", "a third keyboard language too")
+        LanguageSettings(defaults: defaults).keyboardLanguages = [.english, .romanian]
+
+        LanguageSettings(defaults: defaults).dictationLanguage = "en-US"
+        XCTAssertEqual(heard(romanian, in: "en-US"), "en", "picked by hand")
+        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
+        XCTAssertEqual(heard(romanian, in: "en-US"), "ro", "unless Two-language dictation is on")
         XCTAssertEqual(heard(romanian, in: "ro-RO"), "ro")
         XCTAssertEqual(heard(english, in: "ro-RO"), "en")
         XCTAssertEqual(heard("OK", in: "ro-RO"), "ro", "too short to tell")
         LanguageSettings(defaults: defaults).keyboardLanguages = [.english]
         XCTAssertEqual(heard(romanian, in: "en-US"), "en", "no other language to pick")
+    }
+
+    /// Rares: "why do I still have to select" the language: Automatic says what it hears with each
+    /// model, and offers one that knows both where the picked one doesn't.
+    func testAutomaticSaysWhatItHearsWithThePickedModel() throws {
+        let languages = LanguageSettings(defaults: defaults)
+        languages.keyboardLanguages = [.english, .romanian]
+        // What the iPhone's last Automatic was doesn't matter.
+        languages.automaticDictationLanguage = "en-US"
+        func automatic(_ preferred: [String] = ["en-US", "ro-RO"], onDisk: MultilingualModel? = nil, memory: UInt64 = Self.sixGB) -> AutomaticDictation? {
+            .current(defaults: defaults, preferred: preferred, physicalMemory: memory) { _, _ in onDisk }
+        }
+
+        let english = try XCTUnwrap(automatic())
+        XCTAssertEqual(english.hears, ["en-US"])
+        XCTAssertEqual(english.misses, ["ro-RO"])
+        XCTAssertTrue(english.hasBetterModel)
+        XCTAssertEqual(english.summary(), "English only")
+        XCTAssertEqual(english.missing(), "Română")
+        let romanianFirst = try XCTUnwrap(automatic(["ro-RO", "en-US"]))
+        XCTAssertNil(romanianFirst.summary(), "English's model takes no dictation meant to be Romanian")
+        XCTAssertTrue(romanianFirst.hasBetterModel)
+
+        let multilingual = MultilingualParakeetSettings(defaults: defaults)
+        multilingual.isEnabled = true
+        for model in MultilingualModel.allCases {
+            multilingual.model = model
+            let both = try XCTUnwrap(automatic(onDisk: model))
+            XCTAssertEqual(both, AutomaticDictation(hears: ["en-US", "ro-RO"], misses: [], hasBetterModel: false))
+            XCTAssertEqual(both.summary(), "English + Română")
+        }
+        languages.dictationLanguage = "ro-RO"
+        XCTAssertEqual(automatic(onDisk: .gigaAM)?.summary(), "English + Română", "what Automatic would hear, under a pick")
+        languages.dictationLanguage = nil
+        let downloading = try XCTUnwrap(automatic())
+        XCTAssertEqual(downloading.summary(), "English only", "English's model dictates meanwhile")
+        XCTAssertFalse(downloading.hasBetterModel, "it is already picked")
+
+        // GigaAM doesn't know Czech; Ultra knows all three.
+        languages.keyboardLanguages = [.english, .romanian, .czech]
+        let czech = try XCTUnwrap(automatic(onDisk: .gigaAM))
+        XCTAssertEqual(czech.misses, ["cs-CZ"])
+        XCTAssertTrue(czech.hasBetterModel)
+        multilingual.model = .ultra
+        XCTAssertEqual(automatic(onDisk: .ultra)?.summary(), "English + 2 more")
+
+        XCTAssertNil(automatic(memory: Self.fourGB), "Apple's hears one language")
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
+        XCTAssertNil(automatic(onDisk: .ultra))
+    }
+
+    func testDictateSaysTheLanguageNeedsAnotherModel() {
+        func block(_ language: String, _ automatic: AutomaticDictation?) -> KeyboardDictationBlock? {
+            .resolve(route: .opensHex(.ownModel), language: language, automatic: automatic, osMajorVersion: 26)
+        }
+        let english = AutomaticDictation(hears: ["en-US"], misses: ["ro-RO"], hasBetterModel: true)
+        XCTAssertEqual(block("ro-RO", english), .languageNotKnown(language: "ro-RO"))
+        XCTAssertEqual(block("en-US", english), .ownModel, "English's model isn't here yet")
+        XCTAssertEqual(block("ro-RO", nil), .ownModel)
     }
 
     func testOnlyHexsModelsAskForAModelThatKnowsTheLanguage() async {

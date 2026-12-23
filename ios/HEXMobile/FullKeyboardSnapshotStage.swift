@@ -471,6 +471,11 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 view.debugOfferRemove(model.languageChoices[1])
             case "more-languages":
                 view.debugShowStyleMenu(page: .moreLanguages)
+            case "language-notice":
+                // With `--automatic-misses`: the strip offers a model that knows the language.
+                view.modelNoticeKind = .language
+                view.showsModelNotice = true
+                view.refreshStrip()
             case "translation":
                 view.debugShowStyleMenu(page: .translation)
             case "strip-tools", "strip-tools-closed", "strip-tools-style", "strip-tools-translation":

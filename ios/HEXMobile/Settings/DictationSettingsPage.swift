@@ -56,6 +56,8 @@ struct DictationSettingsPage: View {
     @Bindable var dictation: DictationController
     /// From Home's speech model card: the page starts at Speech model in keyboard.
     var opensAtSpeechModel = false
+    /// The next link that opens the page starts it there too (`KeyboardLaunchRequest.speechModel`).
+    static var opensAtSpeechModelNext = false
     static let speechModelRow = "speech-model-in-keyboard"
     @State private var revision = 0
     @State private var translatesDictation = DictationTranslationSettings().isEnabled
@@ -74,7 +76,7 @@ struct DictationSettingsPage: View {
             return String(localized: "Not used while Keep mic warm is active")
         }
         if speechModel.englishModel != nil, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
-            return String(localized: "Two-language dictation needs Parakeet Ultra or V3 here. Pick one below.")
+            return String(localized: "Two-language dictation needs Parakeet Ultra, V3 or GigaAM here. Pick one below.")
         }
         return nil
     }
@@ -132,7 +134,7 @@ struct DictationSettingsPage: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 48)
 
-                DictationLanguageRow(dictation: dictation)
+                DictationLanguageRow(dictation: dictation, speechModel: speechModel)
 
                 SettingsDivider()
 

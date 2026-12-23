@@ -898,13 +898,31 @@ profile. With it off, both record exactly as before. Not verified on a
 device: that Control Center actually offers Voice Isolation for Hex, and how
 the mode changes a recording's level.
 
+### What Automatic hears
+
+With Only Hex's speech models on, Automatic hears each of the keyboard's languages the picked model
+knows, with nothing to select (`AutomaticDictation`). The text says which one was spoken
+(`MultilingualParakeetSettings.language(of:dictatedIn:)`, `NLLanguageRecognizer` among those
+languages, 0.8 sure or it stays with the first), so spoken punctuation, numbers and cleanup follow
+it. The Hex key menu, the dictation bar and Settings › Dictation language name them: "English +
+Română". A language picked by hand is the only one those steps follow.
+
+A model that misses one of the keyboard's languages says so: "English only" with Parakeet V2 or
+110M, which write Romanian speech as English words. Where another of Hex's models knows them all,
+the menu and the bar offer "Add Română", the strip shows "Can't dictate Română yet" as often as
+`KeyboardParakeetNotice` allows (counted apart from the download's notice), and Dictate on a picked
+Română says it needs another speech model. Each opens Settings › Dictation at the speech model
+(`KeyboardLaunchRequest.speechModel`). While the picked model downloads, the label is "English only"
+with no offer.
+
+One dictation that changes language partway is unreliable: on 60 clips of Romanian then English,
+GigaAM dropped the English in all 60 and Ultra in 42.
+
 ## Two-language dictation (Settings › Labs › Two-language dictation, iOS 26+)
 
-Off by default (`experiments.twoLanguageDictation`, App Group). With Parakeet Ultra, V3 or GigaAM picked,
-in Hex and the keyboard, the model hears both languages by itself, with neither selected; the switch
-then lets the text say which one was spoken (`MultilingualParakeetSettings.language(of:dictatedIn:)`,
-`NLLanguageRecognizer` between the dictation language and the first other keyboard or iPhone
-language, 0.8 sure or it stays), so spoken punctuation, numbers and cleanup follow it. With Only
+Off by default (`experiments.twoLanguageDictation`, App Group). With Parakeet Ultra, V3 or GigaAM picked
+it isn't needed: on Automatic the model hears every keyboard language it knows (see What Automatic
+hears), and the switch only does the same under a language picked by hand. With Only
 Hex's speech models and Parakeet V2, it does nothing. The rest of this section is Apple's two
 readings, with Only Hex's speech models off.
 

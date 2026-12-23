@@ -97,26 +97,33 @@ nonisolated struct MultilingualParakeetSettings {
 
     /// The language (BCP 47) `text` came out in, for the steps after it (fillers, spoken
     /// punctuation, numbers, cleanup). The model hears its languages without being told which;
-    /// with Labs › Two-language dictation on, the text itself decides between `language` and the
-    /// first other keyboard or iPhone language the model knows, so neither has to be selected.
-    /// `language` when the switch is off, there is no other language, or the text is unclear.
+    /// on Automatic the text itself decides between `language` and the keyboard's other languages
+    /// the model knows (with none, the iPhone's next), so none has to be selected. A language
+    /// picked by hand stays, unless Labs › Two-language dictation is on. `language` too when
+    /// there is no other language, or the text is unclear.
     func language(
         of text: String,
         dictatedIn language: String,
         preferred: [String] = Locale.preferredLanguages
     ) -> String {
-        guard TwoLanguageDictationSettings(defaults: defaults).isEnabled else { return language }
+        let settings = LanguageSettings(defaults: defaults)
+        guard settings.dictationLanguage == nil || TwoLanguageDictationSettings(defaults: defaults).isEnabled else {
+            return language
+        }
         func code(_ identifier: String) -> String? { Locale(identifier: identifier).language.languageCode?.identifier }
-        let keyboard = LanguageSettings(defaults: defaults).keyboardLanguages.map(\.inputModeLanguage)
         let model = model
-        guard let primary = code(language),
-              let other = (keyboard + preferred).first(where: { code($0) != primary && model.supports($0) }),
-              let second = code(other) else { return language }
+        guard let primary = code(language) else { return language }
+        func isOther(_ identifier: String) -> Bool { code(identifier) != primary && model.supports(identifier) }
+        var others = settings.keyboardDictationLanguages(preferred: preferred).filter(isOther)
+        if others.isEmpty { others = Array(preferred.filter(isOther).prefix(1)) }
+        guard !others.isEmpty else { return language }
         let recognizer = NLLanguageRecognizer()
-        recognizer.languageConstraints = [NLLanguage(primary), NLLanguage(second)]
+        recognizer.languageConstraints = ([primary] + others.compactMap(code)).map { NLLanguage($0) }
         recognizer.processString(text)
-        let likelihood = recognizer.languageHypotheses(withMaximum: 2)[NLLanguage(second)] ?? 0
-        return likelihood >= Self.clearlyOther ? other : language
+        guard let heard = recognizer.languageHypotheses(withMaximum: 1).first, heard.value >= Self.clearlyOther else {
+            return language
+        }
+        return others.first { code($0) == heard.key.rawValue } ?? language
     }
 
     /// How sure the text must be in the other language: "OK" or a name alone stays with the

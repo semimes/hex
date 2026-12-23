@@ -218,31 +218,43 @@ nonisolated struct KeyboardParakeetNotice {
     /// downloads by itself on Wi-Fi.
     static let opensHex = URL(string: "hex-dictation://keyboard")!
 
-    private let defaults: UserDefaults?
-
-    init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
-        self.defaults = defaults
+    /// What the notice says, each with its own counts.
+    enum Kind: String {
+        /// The model isn't downloaded yet.
+        case download = ""
+        /// The model doesn't know one of the keyboard's languages (`AutomaticDictation`).
+        case language = ".language"
     }
+
+    private let defaults: UserDefaults?
+    private let kind: Kind
+
+    init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults, kind: Kind = .download) {
+        self.defaults = defaults
+        self.kind = kind
+    }
+
+    private func key(_ base: String) -> String { base + kind.rawValue }
 
     /// Not opened from or dismissed, under three showings, and not shown today.
     func mayShow(now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard let defaults, !defaults.bool(forKey: Self.openedKey), !defaults.bool(forKey: Self.dismissedKey),
-              defaults.integer(forKey: Self.shownKey) < Self.maximumShowings else { return false }
-        return defaults.string(forKey: Self.dayKey) != Self.day(now, calendar)
+        guard let defaults, !defaults.bool(forKey: key(Self.openedKey)), !defaults.bool(forKey: key(Self.dismissedKey)),
+              defaults.integer(forKey: key(Self.shownKey)) < Self.maximumShowings else { return false }
+        return defaults.string(forKey: key(Self.dayKey)) != Self.day(now, calendar)
     }
 
     func recordShown(now: Date = Date(), calendar: Calendar = .current) {
-        defaults?.set((defaults?.integer(forKey: Self.shownKey) ?? 0) + 1, forKey: Self.shownKey)
-        defaults?.set(Self.day(now, calendar), forKey: Self.dayKey)
+        defaults?.set((defaults?.integer(forKey: key(Self.shownKey)) ?? 0) + 1, forKey: key(Self.shownKey))
+        defaults?.set(Self.day(now, calendar), forKey: key(Self.dayKey))
     }
 
     func recordOpened() {
-        defaults?.set(true, forKey: Self.openedKey)
+        defaults?.set(true, forKey: key(Self.openedKey))
     }
 
     /// Its ✕: never again on this iPhone, whatever the counts.
     func recordDismissed() {
-        defaults?.set(true, forKey: Self.dismissedKey)
+        defaults?.set(true, forKey: key(Self.dismissedKey))
     }
 
     private static func day(_ date: Date, _ calendar: Calendar) -> String {

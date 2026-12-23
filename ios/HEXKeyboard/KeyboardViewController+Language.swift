@@ -34,6 +34,7 @@ extension KeyboardViewController {
         let settings = LanguageSettings()
         let explicit = settings.dictationLanguage
         let automatic = settings.keyboardDictationLanguage() ?? settings.automaticDictationLanguage
+        let hearing = AutomaticDictation.current()
         let recent = settings.recentDictationLanguages
         let removed = settings.removedDictationLanguages
         let supported = settings.supportedDictationLanguages
@@ -45,7 +46,7 @@ extension KeyboardViewController {
         let greeklish = GreeklishSettings().isEnabled
         let signature = [
             explicit ?? "", automatic ?? "", recent.joined(separator: ","), removed.joined(separator: ","),
-            "\(supported.count)",
+            "\(supported.count)", hearing.map { "\($0)" } ?? "",
             target ?? "", "\(hinglish)", "\(greeklish)",
             translationLanguage ?? "", "\(translationLanguages?.count ?? -1)",
         ].joined(separator: "|")
@@ -55,6 +56,7 @@ extension KeyboardViewController {
         let more = DictationLanguageSwitch.more(choices: choices, preferred: Locale.preferredLanguages, supported: supported)
         if viewModel.dictationLanguage != explicit { viewModel.dictationLanguage = explicit }
         if viewModel.automaticLanguage != automatic { viewModel.automaticLanguage = automatic }
+        if viewModel.automatic != hearing { viewModel.automatic = hearing }
         if viewModel.languageChoices != choices { viewModel.languageChoices = choices }
         if viewModel.moreLanguages != more { viewModel.moreLanguages = more }
         if viewModel.translationTarget != target { viewModel.translationTarget = target }

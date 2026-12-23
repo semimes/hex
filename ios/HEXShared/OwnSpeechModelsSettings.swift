@@ -47,7 +47,7 @@ nonisolated struct OwnSpeechModelsSettings {
 
     /// The same conditions as the keyboard's own pick of the 14-language model
     /// (`KeyboardCohereNano.choice`).
-    private var takesCohereNano: Bool {
+    var takesCohereNano: Bool {
         CohereNanoSettings(defaults: defaults).isEnabled
             && KeyboardParakeetSettings(defaults: defaults).isEnabled
             && CohereNanoModelStore.isKeyboardEligible()

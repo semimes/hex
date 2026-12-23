@@ -96,12 +96,12 @@ struct ExperimentsSettingsPage: View {
         return nil
     }
 
-    /// The multilingual model hears both languages by itself; the switch then picks which one's
-    /// punctuation, numbers and cleanup follow. Otherwise it is Apple's two readings, or nothing.
+    /// On Automatic the multilingual model needs no switch; with a language picked by hand it lets
+    /// punctuation, numbers and cleanup follow the one spoken. Otherwise it is Apple's two readings, or nothing.
     private var twoLanguageDetail: String {
         _ = revision
         if MultilingualParakeetSettings().language() != nil {
-            return String(localized: "Punctuation, numbers and cleanup follow whichever of your two languages you spoke")
+            return String(localized: "Automatic already does this. Turn it on to do it with a dictation language you picked too")
         }
         if OwnSpeechModelsSettings().isActive() {
             return String(localized: "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Dictation")

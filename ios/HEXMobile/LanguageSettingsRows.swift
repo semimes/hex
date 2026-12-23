@@ -7,6 +7,8 @@ import UIKit
 /// Remove a quick-switch language takes a language off the keyboard's quick switch.
 struct DictationLanguageRow: View {
     @Bindable var dictation: DictationController
+    /// The one picked on the page, so the row says what Automatic hears with it.
+    let speechModel: SpeechModelOption
     @Environment(\.scenePhase) private var scenePhase
     @State private var options: [SpeechLanguageOption] = []
     @State private var automaticName: String?
@@ -28,7 +30,7 @@ struct DictationLanguageRow: View {
                         .foregroundStyle(HexTheme.textBase)
                         .settingsRowTitle()
                         .settingsSearchTarget(String(localized: "Dictation language"))
-                    if dictation.dictationLanguage == nil, let detail = followsKeyboard ?? automaticName {
+                    if dictation.dictationLanguage == nil, let detail = hearing?.summary(naming: name) ?? followsKeyboard ?? automaticName {
                         Text(detail)
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
@@ -84,9 +86,7 @@ struct DictationLanguageRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            Text(MultilingualParakeetSettings().language() != nil
-                ? "The speech model hears its 25 languages in any mix, so you don't have to switch. This one sets punctuation and cleanup."
-                : "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+            Text(footer)
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,6 +111,25 @@ struct DictationLanguageRow: View {
             guard scenePhase == .active else { return }
             await reloadLanguages()
         }
+    }
+
+    /// What Automatic hears with the model picked, read again when either changes.
+    private var hearing: AutomaticDictation? {
+        _ = (speechModel, dictation.dictationLanguage)
+        return AutomaticDictation.current()
+    }
+
+    private var footer: String {
+        guard let hearing else {
+            return String(localized: "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences.")
+        }
+        if hearing.hasBetterModel {
+            return String(localized: "This speech model doesn't know \(hearing.missing(naming: name)). Pick one that does under Speech model.")
+        }
+        if hearing.hears.count > 1 {
+            return String(localized: "On Automatic, speak any of these without picking it. Changing language partway through a dictation can lose words.")
+        }
+        return String(localized: "Automatic hears your keyboard's languages, where the speech model knows them.")
     }
 
     @MainActor

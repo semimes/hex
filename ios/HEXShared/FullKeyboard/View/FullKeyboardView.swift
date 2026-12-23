@@ -166,6 +166,7 @@ final class FullKeyboardView: UIView {
     /// A paste iOS asked about or refused: the strip points to the setting that stops it.
     var showsAllowPasteHint = false
     var showsModelNotice = false
+    var modelNoticeKind = KeyboardParakeetNotice.Kind.download
     var allowPasteHintHideWork: DispatchWorkItem?
     static let allowPasteHintDuration: TimeInterval = 8
 
@@ -926,6 +927,7 @@ final class FullKeyboardView: UIView {
     private func applyLanguages(to menu: HexStyleMenuView) {
         menu.dictationLanguage = model.dictationLanguage
         menu.automaticLanguage = model.automaticLanguage
+        menu.automatic = model.automatic
         menu.languageChoices = model.showsLanguageSwitch ? model.languageChoices : []
         menu.moreLanguages = model.showsLanguageSwitch ? model.moreLanguages : []
         menu.translationTarget = model.showsTranslationSwitch ? model.translationLanguage : nil
@@ -1337,6 +1339,11 @@ final class FullKeyboardView: UIView {
             self?.typingLog?.ui("dictation_language", [TypingLogField("language", .string(language ?? "automatic"))])
             self?.model.onLanguageSelected?(language)
             self?.dismissStyleMenu()
+        }
+        menu.onSpeechModel = { [weak self] in
+            self?.typingLog?.ui("speech_model")
+            self?.dismissStyleMenu()
+            self?.model.onOpenURL?(KeyboardLaunchRequest.speechModel.url)
         }
         // The menu stays open, so the language is seen to go.
         menu.onRemoveLanguage = { [weak self] language in

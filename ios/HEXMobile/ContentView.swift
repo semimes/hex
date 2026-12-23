@@ -193,6 +193,8 @@ struct ContentView: View {
         .onChange(of: openPage.wrappedValue, initial: true) { _, page in
             guard let page else { return }
             searchTarget = nil
+            dictationOpensAtSpeechModel = DictationSettingsPage.opensAtSpeechModelNext
+            DictationSettingsPage.opensAtSpeechModelNext = false
             settingsPath = [page]
             openPage.wrappedValue = nil
         }
