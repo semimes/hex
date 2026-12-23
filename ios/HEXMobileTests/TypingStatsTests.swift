@@ -120,4 +120,53 @@ final class TypingStatsTests: XCTestCase {
         engine.typingStats?.flush()
         XCTAssertEqual(settings.days["2026-12-23"]?.keys, 11, "a password field counts nothing")
     }
+
+    /// A swipe and a picked next word are words of their own; a picked completion finishes the
+    /// word its letters already counted.
+    func testSwipesAndPickedPredictionsCountOnceEach() throws {
+        let settings = TypingStatsSettings(defaults: defaults)
+        let target = FixtureTextTarget()
+        target.autocapitalizationType = .none
+        let engine = FullKeyboardEngine(
+            suggestionExecution: .immediate, target: target,
+            autocorrect: AutocorrectEngine(learnedWords: LearnedWordsStore(defaults: defaults))
+        )
+        engine.width = 393
+        engine.letterOdds = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        engine.configureForField()
+        engine.typingStats = recorder(settings)
+        func type(_ text: String) {
+            for ch in text {
+                let key = engine.layout.key(ch == " " ? .space : .character(String(ch)))!
+                let at = CGPoint(x: key.frame.midX, y: key.frame.midY)
+                engine.touchBegan(id: 1, at: at)
+                engine.touchEnded(id: 1, at: at)
+                now += 0.2
+            }
+        }
+        func words() -> Int {
+            engine.typingStats?.flush()
+            return settings.days["2026-12-23"]?.words ?? 0
+        }
+
+        type("thank ")
+        XCTAssertEqual(words(), 1)
+        let you = try XCTUnwrap(engine.suggestions.first { $0.replacement == "you" && $0.kind == .nextWord })
+        engine.acceptSuggestion(you)
+        XCTAssertEqual(target.text.lowercased(), "thank you ")
+        XCTAssertEqual(words(), 2, "a picked next word")
+
+        type("ver")
+        XCTAssertEqual(words(), 3)
+        let completion = try XCTUnwrap(engine.suggestions.first { $0.kind != .nextWord && $0.replacement.hasPrefix("ver") && $0.replacement != "ver" })
+        engine.acceptSuggestion(completion)
+        XCTAssertEqual(words(), 3, "a completion finishes the word its letters counted")
+
+        let t = try XCTUnwrap(engine.layout.key(.character("t")))
+        engine.touchBegan(id: 93, at: CGPoint(x: t.frame.midX, y: t.frame.midY))
+        engine.beginSwipe(touchID: 93)
+        engine.endSwipe(typing: ["two"], points: 12, decodeTime: 0.001)
+        XCTAssertTrue(target.text.hasSuffix("two"), target.text)
+        XCTAssertEqual(words(), 4, "a swipe")
+    }
 }
