@@ -176,6 +176,7 @@ extension FullKeyboardView {
         var appearanceNeedsRefresh = false
         engine.performBatchUpdates {
             syncLanguage()
+            updateAdaptiveRules()
             let learnsPerLanguage = TypingJournalSettings().learnsPerLanguage
             if engine.autocorrect.learnsPerLanguage != learnsPerLanguage {
                 engine.autocorrect.learnsPerLanguage = learnsPerLanguage
@@ -251,6 +252,7 @@ extension FullKeyboardView {
             syncNoCommaKey()
             syncRowOneNumbers()
             syncBarTools()
+            sidekickHost?.refresh()
             refreshEmojiKey()
             let wantsAutocorrect = kbSettings.autocorrect
             if engine.autocorrect.isEnabled != wantsAutocorrect {

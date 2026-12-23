@@ -307,7 +307,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         Coordinator(draft: draft, darkKeyboard: darkKeyboard)
     }
 
-    func makeUIView(context: Context) -> FullKeyboardView {
+    func makeUIView(context: Context) -> UIView {
         let model = context.coordinator.model
         // The live words keep iOS's globe key where it was, as the Duo's keyboard always shows one.
         model.needsGlobeKey = state == "live-words"
@@ -490,6 +490,34 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 view.keyboardDidAppear()
                 view.debugToggleTools()
                 view.debugUse(.macros)
+            case "panels", "panels-symbols":
+                // Settings › Labs › Panels (with `--experiment-bar-tools --experiment-panels`):
+                // the rail's Panels tool opens the starter Calculator, or Symbols.
+                KeyboardPanelStore().lastPanel = KeyboardPanel.starters[state == "panels" ? 0 : 1].id
+                view.keyboardDidAppear()
+                view.debugToggleTools()
+                view.debugUse(.panels)
+            case "sidekick", "sidekick-closed", "sidekick-beside":
+                // Settings › Labs › Sidekick (with `--experiment-bar-tools --experiment-macros
+                // --experiment-sidekick`): the column with the tools, a few clips and the macros.
+                let suite = "snapshot.sidekick"
+                UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+                let settings = ClipboardHistorySettings(defaults: UserDefaults(suiteName: suite))
+                settings.isEnabled = true
+                let store = ClipboardHistoryStore(fileURL: nil, settings: settings)
+                let now = Date()
+                store.loadPreviewEntries([
+                    ClipboardEntry(text: "Standup moved to 10:30, same room", kind: .clip, createdAt: now.addingTimeInterval(-7_200), pinned: true),
+                    ClipboardEntry(text: "https://github.com/semimes/hex/pull/40", kind: .clip, createdAt: now.addingTimeInterval(-60)),
+                    ClipboardEntry(text: "Invoice 2026-114 is attached, due in 14 days", kind: .clip, createdAt: now.addingTimeInterval(-3_600 * 5)),
+                ])
+                model.hasFullAccess = true
+                view.clipboardStore = store
+                view.clipboardHistoryOverride = true
+                SidekickSettings().hiddenBesideKeys = state == "sidekick-closed"
+                // `-beside`: Side by side on any width, as on an iPad, an unfolded Duo or a turned iPhone.
+                SidekickSettings().placement = state == "sidekick-beside" ? .sideBySide : .automatic
+                view.keyboardDidAppear()
             case "clipboard", "clipboard-groups", "clipboard-group", "clipboard-search":
                 // Clipboard history with Settings › Labs › Clipboard search and groups on: the
                 // panel, a clip's actions with Group, a group's pill, and a search. In memory,
@@ -659,10 +687,18 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 break
             }
         }
-        return view
+        guard state.hasPrefix("sidekick") else { return view }
+        let host = SidekickHost(keyboard: view)
+        if state == "sidekick" {
+            // A narrow keyboard slides its keys aside only when asked, as the Sidekick tool does.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if host.current?.mode == .slide, !host.isOpen { host.toggle() }
+            }
+        }
+        return host
     }
 
-    func updateUIView(_ uiView: FullKeyboardView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
 /// A seeded emoji history for the scenes, and the probe that measures the panel.

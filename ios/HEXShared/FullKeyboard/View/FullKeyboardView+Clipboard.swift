@@ -44,6 +44,7 @@ extension FullKeyboardView {
         }
         clipboardReader.onStateChange = { [weak self] in
             self?.refreshClipboardPanelIfOpen()
+            self?.sidekickHost?.refresh()
         }
     }
 
@@ -89,6 +90,7 @@ extension FullKeyboardView {
             return
         }
         if emojiPanel != nil { closeEmojiPanel() }
+        closePanels()
         engine.commitHangulComposition()
         typingLog?.ui("clipboard_history_open")
         dismissStyleMenu()

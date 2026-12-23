@@ -143,6 +143,7 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Macros (`FullKeyboardView+Macros.swift`) and the script it waits on.
     var macroPanel: MacroPanelView? { didSet { syncCompactStrip() } }
     var runningMacro: UUID?
+    var panelSession: KeyboardPanelSession? { didSet { syncCompactStrip() } }
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -461,10 +462,12 @@ final class FullKeyboardView: UIView {
         guard let screen = window?.windowScene?.screen ?? window?.screen else { return }
         let size = screen.bounds.size
         let posture = KeyboardPosture.current(screenSize: size, isFoldable: Self.isFoldable)
-        let inset = posture == .phone ? 0 : max(0, (size.width - bounds.width) / 2)
+        // Sidekick narrows this view inside its host; the platter is the host's width.
+        let platterWidth = sidekickHost?.bounds.width ?? bounds.width
+        let inset = posture == .phone ? 0 : max(0, (size.width - platterWidth) / 2)
         let phoneSize = KeyboardPhoneSize.current(screenSize: size)
-        let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: bounds.width) : nil
-        let padOrientation = pad.map { KeyboardPadPlacement.orientation(screenSize: size, placement: $0, keyboardWidth: bounds.width) }
+        let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: platterWidth) : nil
+        let padOrientation = pad.map { KeyboardPadPlacement.orientation(screenSize: size, placement: $0, keyboardWidth: platterWidth) }
         let postureChanges = posture != engine.posture
         let heightChanges = postureChanges || phoneSize != engine.phoneSize
             || pad != engine.pad || padOrientation != self.padOrientation
@@ -643,6 +646,7 @@ final class FullKeyboardView: UIView {
         languageSettings.currentKeyboardLanguage = next
         selectionFeedback()
         syncLanguage()
+        applyAdaptiveRules()
         guard languageSettings.dictationFollowsKeyboard, model.hasFullAccess,
               languageSettings.dictationLanguage != nil else { return }
         model.onLanguageSelected?(nil)
@@ -674,6 +678,7 @@ final class FullKeyboardView: UIView {
         if engine.didSwitchField {
             plane.cancelAllTouches()
             engine.configureForField()
+            applyAdaptiveRules()
             refreshEmojiKey()
             startUndo()
             closeTools()
@@ -696,6 +701,7 @@ final class FullKeyboardView: UIView {
         closeEmojiPanel()
         closeClipboardPanel()
         closeMacroPanel()
+        closePanels()
         startUndo()
         closeTools(animated: false)
         refreshLanguageSignals()
@@ -704,6 +710,7 @@ final class FullKeyboardView: UIView {
         plane.cancelAllTouches()
         trackpadHaptics.tearDown()
         engine.configureForField()
+        applyAdaptiveRules()
         refreshReturnKey()
         applyAppearance()
         refreshStrip()
@@ -724,6 +731,7 @@ final class FullKeyboardView: UIView {
         syncClipboardHistory()
         noteFreshCopy()
         refreshTools()
+        sidekickHost?.refresh()
     }
 
     /// Releases transient popups and idle Metal panels when the keyboard hides while keeping the
@@ -732,6 +740,7 @@ final class FullKeyboardView: UIView {
         closeEmojiPanel()
         closeClipboardPanel()
         closeMacroPanel()
+        closePanels()
         clipboardReader.stopObserving()
         dismissStyleMenu()
         undoStack = KeyboardUndoStack()
@@ -747,6 +756,8 @@ final class FullKeyboardView: UIView {
     /// Frees non-essential UI and Metal drawables when the extension approaches its memory ceiling.
     func handleMemoryWarning() {
         KeyboardKeyPlaneView.purgeCaches()
+        // A panel's JavaScript context is the largest thing that can go.
+        closePanels()
         dismissStyleMenu()
         if !engine.isTrackpadActive {
             trackpadHaptics.tearDown()
@@ -798,6 +809,8 @@ final class FullKeyboardView: UIView {
         }
         engine.typingLog?.commitGeometry()
         syncSpatialAutocorrect()
+        // Turned, unfolded or resized: settings again, after this layout, where rules now differ.
+        if updateAdaptiveRules() { DispatchQueue.main.async { [weak self] in self?.syncSettings() } }
         let layout = engine.layout
 
         let content = CGRect(x: 0, y: lift, width: bounds.width, height: bounds.height - lift)
@@ -849,6 +862,7 @@ final class FullKeyboardView: UIView {
         layoutClipboard()
         layoutClipboardSearch(lift: lift)
         layoutMacros()
+        layoutPanels()
 
         if let panel = recordingPanel {
             panel.frame = recordingPanelFrame
@@ -895,6 +909,7 @@ final class FullKeyboardView: UIView {
         clipboardPanel?.palette = next
         clipboardResults?.palette = next
         macroPanel?.palette = next
+        panelSession?.view.palette = next
     }
 
     func refreshReturnKey() {

@@ -90,7 +90,7 @@ The keyboard appeared (`trigger`: `appear`), the field changed while it showed
   four preferred), `keyboardLanguage` (the keyboard's `primaryLanguage`),
   `inputMode` (the field's input mode language), `fullAccess`.
 - `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `liveWords`, `barTools`, `macros`, `swipeTyping`, `emoji`,
-  `emojiSuggestions`, `clipboardSearchGroups`, `typingStats`, `key_popups`, `haptics`, `learnHowIType`, `cleanupTagger`,
+  `emojiSuggestions`, `clipboardSearchGroups`, `typingStats`, `sidekick`, `adaptiveRules`, `panels`, `key_popups`, `haptics`, `learnHowIType`, `cleanupTagger`,
   `hexKeyPlacement`, `dictationLanguage` (BCP 47, or `automatic`), `keyboardLayout`
   (`en`/`nb`/`es`/`de`, empty for the dictation bar), `style` (dictation style),
   `adaptiveTouch` (effective enabled flag), `adaptiveTouchActive` (whether personal
@@ -260,7 +260,10 @@ Taps that aren't text: `action`:
   `dictation_stop` (`from: hex_key_release` when lifting a push-to-talk hold
   ends it), `dictation_cancel`;
 - `tools_open`, `tools_close` (the bar's arrow), `tool` (`tool`: `clipboard`, `style`,
-  `translate`, `undo`, `hideKeyboard` or `settings`);
+  `translate`, `undo`, `macros`, `panels`, `sidekick`, `hideKeyboard` or `settings`),
+  `panels_open`, `panels_close`, `panel_insert` (never the panel's name or text),
+  `sidekick` (`open`), `adaptive_rules` (`changes`: how many settings the matching rules now
+  change; never the rules' names);
 - `next_keyboard` (strip chip), `globe`, `undo_dictation` (`applied: false` when
   the text had changed), `touches_cancelled` (`count`);
 - `typing_model` (`state`: `loaded`, `not_loaded`, `memory_warning`, `yield_dictation`,
