@@ -143,11 +143,14 @@ extension DictationController {
                     // Parakeet Ultra didn't load: the engine Hex uses without it dictates, and
                     // Hex says why, with Try again.
                     self.multilingualParakeetFailedToLoad(error)
-                    self.prepareModel(fallbacksLeft: fallbacksLeft - 1)
-                    return
+                    // Only Hex's speech models: no other engine to fall back to, so it says why.
+                    if !self.engineSettings().ownModelsOnly {
+                        self.prepareModel(fallbacksLeft: fallbacksLeft - 1)
+                        return
+                    }
                 }
                 let unavailable = error as? SpeechModelUnavailable
-                if fallbacksLeft > 0, let notice = Self.switchNotice(for: error) {
+                if fallbacksLeft > 0, !self.engineSettings().ownModelsOnly, let notice = Self.switchNotice(for: error) {
                     // Automatic set the language aside, or Parakeet had no room: prepare what
                     // Hex picks now.
                     self.languageNotice = notice
@@ -281,7 +284,8 @@ extension DictationController {
     }
 
     func replaceParakeetWithMultilingual(language: String) -> Bool {
-        guard transcriber is ParakeetTranscriber, phase != .preparingModel else { return false }
+        guard transcriber is ParakeetTranscriber || transcriber is ParakeetUltraTranscriber,
+              phase != .preparingModel else { return false }
         transcriber = ParakeetTranscriber()
         isModelReady = false
         prepareModel(candidate: ParakeetUltraTranscriber(language: language))

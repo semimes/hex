@@ -96,6 +96,11 @@ final class KeyboardSpeechPreparation {
             publish(.followsApp, generation: generation)
             return
         }
+        // Only Hex's speech models: the keyboard dictates with the one Hex gets ready.
+        guard !OwnSpeechModelsSettings().isActive() else {
+            publish(.followsApp, generation: generation)
+            return
+        }
         // Launch decides Hex's engine in a task of its own; give it a moment to answer.
         for _ in 0..<30 where appEngine() == .undecided {
             try? await Task.sleep(for: .milliseconds(100))

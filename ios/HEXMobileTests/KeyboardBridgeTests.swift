@@ -433,6 +433,12 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertFalse(KeyboardLaunchRequest.startSession(requestedAt: nil).opensPage)
     }
 
+    func testSpeechModelLaunchOpensAPageWithoutAHandoff() {
+        let request = KeyboardLaunchRequest.speechModel
+        XCTAssertEqual(KeyboardLaunchRequest(url: request.url), request)
+        XCTAssertTrue(request.opensPage)
+    }
+
     func testKeyboardSetupLaunchRoundTripsWithoutAHandoff() {
         let request = KeyboardLaunchRequest.setup
         XCTAssertEqual(request.url.absoluteString, "hex-dictation://keyboard/setup")
@@ -943,6 +949,7 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(bridge.defaultWarmDuration(osMajorVersion: 26, now: now), .off, "the keyboard dictated by itself again")
 
         let languages = LanguageSettings(defaults: defaults)
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         languages.markKeyboardNeedsHex(at: now)
         XCTAssertEqual(bridge.defaultWarmDuration(osMajorVersion: 26, now: now), .fifteenMinutes, "no speech model in the keyboard")
         languages.clearKeyboardNeedsHex()
@@ -1131,6 +1138,35 @@ final class KeyboardBridgeTests: XCTestCase {
         let again = FullKeyboardView(model: model, target: FixtureTextTarget(text: ""))
         again.offerModelNotice(now: Date().addingTimeInterval(2 * 86_400), awaitsDownload: true)
         XCTAssertNil(again.modelNotice, "nor in a new keyboard on a new day")
+    }
+
+    /// With a model that doesn't know one of the keyboard's languages, the notice offers one that
+    /// does, whatever became of the download's notice; not under a language picked by hand.
+    @MainActor
+    func testTheModelNoticeOffersAModelThatKnowsBothLanguages() throws {
+        let group = try XCTUnwrap(UserDefaults(suiteName: KeyboardBridge.appGroup))
+        let keys = [KeyboardParakeetNotice.shownKey, KeyboardParakeetNotice.dayKey, KeyboardParakeetNotice.openedKey, KeyboardParakeetNotice.dismissedKey]
+            .flatMap { [$0, $0 + KeyboardParakeetNotice.Kind.language.rawValue] }
+        keys.forEach { group.removeObject(forKey: $0) }
+        defer { keys.forEach { group.removeObject(forKey: $0) } }
+        KeyboardParakeetNotice().recordDismissed()
+        let model = KeyboardViewModel()
+        model.configureFixture(snapshot: .offline, now: 10_000)
+        var opened: [URL] = []
+        model.onOpenURL = { opened.append($0) }
+        let view = FullKeyboardView(model: model, target: FixtureTextTarget(text: ""))
+        view.offerModelNotice(awaitsDownload: false)
+        XCTAssertNil(view.modelNotice, "nothing missed")
+        model.automatic = AutomaticDictation(hears: ["en-US"], misses: ["ro-RO"], hasBetterModel: true)
+        model.dictationLanguage = "en-US"
+        view.offerModelNotice(awaitsDownload: false)
+        XCTAssertNil(view.modelNotice, "English picked by hand")
+        model.dictationLanguage = nil
+        view.offerModelNotice(awaitsDownload: false)
+        XCTAssertEqual(view.modelNotice?.title, "Can't dictate Română yet")
+        view.stripView.onOpenNotice?()
+        XCTAssertEqual(opened, [KeyboardLaunchRequest.speechModel.url])
+        XCTAssertFalse(KeyboardParakeetNotice(kind: .language).mayShow(now: Date().addingTimeInterval(7 * 86_400)))
     }
 
     private func dismissControl(in view: UIView) -> UIButton? {

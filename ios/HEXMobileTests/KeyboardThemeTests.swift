@@ -24,18 +24,18 @@ final class KeyboardThemeTests: XCTestCase {
         let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertFalse(settings.keyboardThemesEnabled, "off by default")
         XCTAssertEqual(settings.keyboardTheme, .automatic)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(settings.effectiveKeyStyle, .automatic)
 
-        settings.keyboardTheme = .navy
-        XCTAssertEqual(settings.keyboardTheme, .navy)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic, "off, whatever theme is stored")
+        settings.keyboardTheme = .preset(.navy)
+        XCTAssertEqual(settings.keyboardTheme, .preset(.navy))
+        XCTAssertEqual(settings.effectiveKeyStyle, .automatic, "off, whatever theme is stored")
 
         settings.keyboardThemesEnabled = true
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .navy)
+        XCTAssertEqual(settings.effectiveKeyStyle, KeyboardKeyStyle(preset: .navy))
 
         XCTAssertFalse(FullKeyboardSettings(defaults: nil).keyboardThemesEnabled, "without the App Group")
         XCTAssertEqual(FullKeyboardSettings(defaults: nil).keyboardTheme, .automatic)
-        XCTAssertEqual(FullKeyboardSettings(defaults: nil).effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(FullKeyboardSettings(defaults: nil).effectiveKeyStyle, .automatic)
     }
 
     /// An unknown raw value (a newer build's theme, a damaged write) reads as Automatic.
@@ -44,7 +44,7 @@ final class KeyboardThemeTests: XCTestCase {
         let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertEqual(settings.keyboardTheme, .automatic)
         settings.keyboardThemesEnabled = true
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(settings.effectiveKeyStyle, .automatic)
     }
 
     /// `--experiment-keyboard-themes` turns it on and `--keyboard-theme <raw>` picks the theme.
@@ -57,7 +57,7 @@ final class KeyboardThemeTests: XCTestCase {
             "burgundy",
         ])
         XCTAssertTrue(settings.keyboardThemesEnabled)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .burgundy)
+        XCTAssertEqual(settings.effectiveKeyStyle, KeyboardKeyStyle(preset: .burgundy))
     }
 
     /// Automatic is exactly what the keyboard drew before themes: every themed property keeps
@@ -66,7 +66,7 @@ final class KeyboardThemeTests: XCTestCase {
     func testAutomaticIsTheOldPalette() {
         for isDark in [false, true] {
             let automatic = FullKeyboardPalette(isDark: isDark, theme: .automatic)
-            XCTAssertEqual(automatic.theme, .automatic)
+            XCTAssertEqual(automatic.style, .automatic)
             XCTAssertEqual(automatic.isDark, isDark)
             // Its keys' labels are the glass's ink, as they always were.
             XCTAssertEqual(automatic.keysAreDark, isDark)
@@ -195,14 +195,14 @@ final class KeyboardThemeTests: XCTestCase {
             settings.keyboardTheme = wasTheme
         }
         settings.keyboardThemesEnabled = true
-        settings.keyboardTheme = .navy
+        settings.keyboardTheme = .preset(.navy)
 
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)
         for isDark in [false, true] {
             view.appearanceOverride = isDark
             view.layoutIfNeeded()
-            XCTAssertEqual(view.palette.theme, .navy)
+            XCTAssertEqual(view.palette.style, KeyboardKeyStyle(preset: .navy))
             XCTAssertEqual(view.palette.isDark, isDark, "the glass's light or dark, not the theme's")
             XCTAssertEqual(view.backgroundColor, .clear, "no panel over iOS's glass")
         }
@@ -221,22 +221,157 @@ final class KeyboardThemeTests: XCTestCase {
         settings.keyboardThemesEnabled = false
         settings.keyboardTheme = .automatic
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
-        XCTAssertEqual(view.palette.theme, .automatic)
+        XCTAssertEqual(view.palette.style, .automatic)
 
         settings.keyboardThemesEnabled = true
-        settings.keyboardTheme = .forest
+        settings.keyboardTheme = .preset(.forest)
         view.syncSettings()
-        XCTAssertEqual(view.palette.theme, .forest)
+        XCTAssertEqual(view.palette.style, KeyboardKeyStyle(preset: .forest))
         assertSameColor(view.palette.keyFill, color(0x215339), "Forest's keys")
 
-        settings.keyboardTheme = .burgundy
+        settings.keyboardTheme = .preset(.burgundy)
         view.syncSettings()
-        XCTAssertEqual(view.palette.theme, .burgundy, "a theme change alone reaches the keyboard")
+        XCTAssertEqual(view.palette.style, KeyboardKeyStyle(preset: .burgundy), "a theme change alone reaches the keyboard")
         assertSameColor(view.palette.keyFill, color(0x6F303C), "Burgundy's keys")
 
         settings.keyboardThemesEnabled = false
         view.syncSettings()
-        XCTAssertEqual(view.palette.theme, .automatic, "off again: back on the system look")
+        XCTAssertEqual(view.palette.style, .automatic, "off again: back on the system look")
+    }
+
+    // MARK: Themes made in the builder
+
+    /// A theme is one small JSON file: its format and version, and colours as `#RRGGBB`, so a
+    /// profile can hold it and a person can read a shared one. Reading it back gives the same theme.
+    func testAThemeFileRoundTrips() throws {
+        let theme = KeyboardThemeDocument(
+            id: UUID(uuidString: "6F1C9E7A-2B44-4C55-9E21-0A3B4C5D6E7F")!,
+            name: "Lagoon", keys: RGB(0x1F5F6B), returnKey: RGB(0xF59E0B), labels: .light, material: .gloss
+        )
+        let data = try theme.fileData()
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(json["format"] as? String, "hex.keyboard-theme")
+        XCTAssertEqual(json["version"] as? Int, 1)
+        XCTAssertEqual(json["keys"] as? String, "#1F5F6B")
+        XCTAssertEqual(json["returnKey"] as? String, "#F59E0B")
+        XCTAssertEqual(json["labels"] as? String, "light")
+        XCTAssertEqual(json["material"] as? String, "gloss")
+        XCTAssertEqual(json["id"] as? String, "6F1C9E7A-2B44-4C55-9E21-0A3B4C5D6E7F")
+        XCTAssertEqual(try KeyboardThemeDocument.read(data), theme)
+    }
+
+    /// A newer Hex's file or another app's is refused rather than half read; a material or labels
+    /// this build doesn't know reads as Solid and Automatic, so the rest of the theme still opens.
+    func testReadingAThemeFile() throws {
+        func read(_ json: String) throws -> KeyboardThemeDocument {
+            try KeyboardThemeDocument.read(Data(json.utf8))
+        }
+        XCTAssertThrowsError(try read(##"{"format":"hex.keyboard-theme","version":2,"keys":"#112233","returnKey":"#445566"}"##)) {
+            XCTAssertEqual($0 as? KeyboardThemeDocument.FileError, .newerVersion(2))
+        }
+        XCTAssertThrowsError(try read(##"{"format":"clink.theme","version":1,"keys":"#112233","returnKey":"#445566"}"##)) {
+            XCTAssertEqual($0 as? KeyboardThemeDocument.FileError, .wrongFormat)
+        }
+        XCTAssertThrowsError(try read(##"{"format":"hex.keyboard-theme","version":1,"keys":"blue","returnKey":"#445566"}"##)) {
+            XCTAssertEqual($0 as? KeyboardThemeDocument.FileError, .unreadable)
+        }
+        XCTAssertThrowsError(try read("not json"))
+
+        let lenient = try read(##"{"format":"hex.keyboard-theme","version":1,"name":"  ","keys":"#ffffff","returnKey":"#445566","labels":"neon","material":"holographic"}"##)
+        XCTAssertEqual(lenient.material, .solid)
+        XCTAssertEqual(lenient.labels, .automatic)
+        XCTAssertEqual(lenient.name, "My theme", "a blank name gets one")
+        XCTAssertTrue(lenient.hasDarkLabels, "white keys take black labels")
+        XCTAssertFalse(try read(##"{"format":"hex.keyboard-theme","version":1,"keys":"#1A1A2E","returnKey":"#445566"}"##).hasDarkLabels)
+    }
+
+    /// The builder derives every state from two colours by the recipe the tinted presets were
+    /// tuned with by hand, so Navy, Forest, Ember and Burgundy rebuilt from their key and return
+    /// colours match their presets within a shade (2/255 per channel).
+    func testDerivedColoursMatchTheHandTunedPresets() throws {
+        for preset in [KeyboardTheme.navy, .forest, .ember, .burgundy] {
+            let tuned = try XCTUnwrap(preset.colors)
+            let derived = KeyboardThemeDocument(copying: preset).colors
+            for (role, a, b) in [
+                ("pressed", derived.keyPressedFill, tuned.keyPressedFill),
+                ("held", derived.keyHeldFill, tuned.keyHeldFill),
+                ("special held", derived.functionHeldFill, tuned.functionHeldFill),
+                ("space held", derived.spaceHeldFill, tuned.spaceHeldFill),
+                ("pop-up", derived.bubbleFill, tuned.bubbleFill),
+                ("accent choice", derived.accentSelectFill, tuned.accentSelectFill),
+            ] {
+                assertNearColor(a, b, "\(preset.rawValue) \(role)")
+            }
+            assertSameColor(derived.keyFill, tuned.keyFill)
+            assertSameColor(derived.actionFill, tuned.actionFill)
+            XCTAssertFalse(derived.hasDarkLabels)
+        }
+        // Light keys step darker when pressed, as Apple's white keys do.
+        let white = KeyboardThemeDocument(copying: .white).colors
+        XCTAssertTrue(white.hasDarkLabels)
+        XCTAssertLessThan(luminance(white.keyPressedFill), luminance(white.keyFill))
+    }
+
+    /// A made theme is picked by its id (`custom:<UUID>` under `settings.keyboardTheme`) and drawn
+    /// from the library; once it's deleted the keys fall back to Automatic. A library entry that
+    /// can't be read is skipped without losing the others.
+    func testAMadeThemeIsPickedFromTheLibrary() throws {
+        let settings = FullKeyboardSettings(defaults: defaults)
+        let library = KeyboardThemeLibrary(defaults: defaults)
+        let theme = KeyboardThemeDocument(name: "Frost", keys: RGB(0x3B4A6B), returnKey: RGB(0x60A5FA), material: .glass)
+        library.save(theme)
+        settings.keyboardThemesEnabled = true
+        settings.keyboardTheme = .custom(theme.id)
+        XCTAssertEqual(defaults.string(forKey: "settings.keyboardTheme"), "custom:\(theme.id.uuidString)")
+        XCTAssertEqual(settings.effectiveKeyStyle, theme.style)
+        XCTAssertEqual(settings.effectiveKeyStyle.material, .glass)
+
+        var edited = theme
+        edited.keys = RGB(0x5B2A86)
+        library.save(edited)
+        XCTAssertEqual(library.themes.count, 1, "saving again replaces it")
+        assertSameColor(try XCTUnwrap(settings.effectiveKeyStyle.colors).keyFill, color(0x5B2A86))
+
+        // One damaged entry among good ones.
+        let good = try JSONEncoder().encode([edited])
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: good) as? [Any])
+        entries.insert(["format": "hex.keyboard-theme", "version": 1, "keys": "nope"], at: 0)
+        defaults.set(try JSONSerialization.data(withJSONObject: entries), forKey: KeyboardThemeLibrary.key)
+        XCTAssertEqual(library.themes, [edited])
+
+        // Labs › Key colors off: today's keys, and the made themes are still there to turn back on.
+        settings.keyboardThemesEnabled = false
+        XCTAssertEqual(settings.effectiveKeyStyle, .automatic)
+        XCTAssertEqual(library.themes, [edited], "turning it off deletes nothing")
+        settings.keyboardThemesEnabled = true
+        XCTAssertEqual(settings.effectiveKeyStyle, edited.style)
+
+        library.delete(id: theme.id)
+        XCTAssertEqual(settings.effectiveKeyStyle, .automatic, "a deleted theme draws Automatic")
+    }
+
+    /// `--keyboard-theme` takes a theme file too, for screenshots of a made theme.
+    func testLaunchArgumentTakesAThemeFile() throws {
+        let theme = KeyboardThemeDocument(name: "Lagoon", keys: RGB(0x1F5F6B), returnKey: RGB(0xF59E0B), material: .gloss)
+        let settings = FullKeyboardSettings(defaults: defaults)
+        settings.applyLaunchArguments([
+            "HEX",
+            FullKeyboardSettings.keyboardThemesLaunchArgument,
+            FullKeyboardSettings.keyboardThemeLaunchArgument,
+            String(decoding: try theme.fileData(), as: UTF8.self),
+        ])
+        XCTAssertEqual(settings.keyboardTheme, .custom(theme.id))
+        XCTAssertEqual(settings.effectiveKeyStyle, theme.style)
+    }
+
+    private func assertNearColor(_ lhs: UIColor, _ rhs: UIColor, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        var lr: CGFloat = 0, lg: CGFloat = 0, lb: CGFloat = 0, la: CGFloat = 0
+        var rr: CGFloat = 0, rg: CGFloat = 0, rb: CGFloat = 0, ra: CGFloat = 0
+        lhs.getRed(&lr, green: &lg, blue: &lb, alpha: &la)
+        rhs.getRed(&rr, green: &rg, blue: &rb, alpha: &ra)
+        for (a, b) in [(lr, rr), (lg, rg), (lb, rb)] {
+            XCTAssertEqual(a * 255, b * 255, accuracy: 2.01, message, file: file, line: line)
+        }
     }
 
     private func color(_ hex: UInt32) -> UIColor {

@@ -216,6 +216,27 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Hex"][...], "after the language row without translation")
     }
 
+    func testTheHexKeyMenuNamesAllThatAutomaticHears() {
+        let menu = HexStyleMenuView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        menu.languageChoices = ["ro-RO", "en-US"]
+        menu.automaticLanguage = "en-US"
+        menu.automatic = AutomaticDictation(hears: ["en-US", "ro-RO"], misses: [], hasBetterModel: false)
+        XCTAssertTrue(labels(in: menu).contains("Language, English + Română"))
+        menu.show(page: .languages)
+        XCTAssertEqual(labels(in: menu), ["Automatic, English + Română", "Română", "English"])
+
+        var opened = 0
+        menu.onSpeechModel = { opened += 1 }
+        menu.automatic = AutomaticDictation(hears: ["en-US"], misses: ["ro-RO"], hasBetterModel: true)
+        XCTAssertEqual(labels(in: menu), ["Automatic, English only", "Add Română", "Română", "English"])
+        controls(in: menu)[1].sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened, 1)
+
+        menu.dictationLanguage = "ro-RO"
+        menu.show(page: .styles)
+        XCTAssertTrue(labels(in: menu).contains("Language, Română"), "a pick shows itself")
+    }
+
     func testTheSwitchIsSettingsSwitch() {
         let settings = DictationTranslationSettings(defaults: defaults)
         XCTAssertFalse(settings.isEnabled, "off by default")

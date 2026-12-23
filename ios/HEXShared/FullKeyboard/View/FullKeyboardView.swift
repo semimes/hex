@@ -152,10 +152,10 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Emoji shortcodes, cached by `syncEmojiShortcodes`: the strip
     /// offers emoji for a ":name" and the closing ":" completes one while it is on.
     var emojiShortcodesEnabled = false
-    /// Settings › Labs › Key colors: Automatic keeps iOS's glass; another theme
-    /// paints the keyboard's own colours. Read again by `syncSettings`, which rebuilds the
-    /// palette when it changes.
-    var keyboardTheme = FullKeyboardSettings().effectiveKeyboardTheme
+    /// Settings › Labs › Key colors: Automatic keeps Apple's keys; a preset or a theme made in
+    /// the builder paints the keys in its colours and material. Read again by `syncSettings`,
+    /// which rebuilds the palette when it changes.
+    var keyStyle = FullKeyboardSettings().effectiveKeyStyle
     struct TapOffsetsKey: Equatable {
         let hasModel: Bool
         let journalID: ObjectIdentifier?
@@ -166,6 +166,7 @@ final class FullKeyboardView: UIView {
     /// A paste iOS asked about or refused: the strip points to the setting that stops it.
     var showsAllowPasteHint = false
     var showsModelNotice = false
+    var modelNoticeKind = KeyboardParakeetNotice.Kind.download
     var allowPasteHintHideWork: DispatchWorkItem?
     static let allowPasteHintDuration: TimeInterval = 8
 
@@ -886,7 +887,7 @@ final class FullKeyboardView: UIView {
     func applyAppearance() {
         let isDark = appearanceOverride
             ?? FullKeyboardPalette.isDark(traits: traitCollection)
-        let next = FullKeyboardPalette(isDark: isDark, theme: keyboardTheme)
+        let next = FullKeyboardPalette(isDark: isDark, style: keyStyle)
         // iOS's glass is the background, with or without a theme: a theme colours the keys.
         backgroundColor = drawsBackdrop ? next.backdrop : .clear
         stripView.inSystemPlatter = !drawsBackdrop
@@ -910,6 +911,8 @@ final class FullKeyboardView: UIView {
         clipboardResults?.palette = next
         macroPanel?.palette = next
         panelSession?.view.palette = next
+        // Sidekick's column takes the palette as its host lays out.
+        sidekickHost?.setNeedsLayout()
     }
 
     func refreshReturnKey() {
@@ -955,6 +958,7 @@ final class FullKeyboardView: UIView {
     private func applyLanguages(to menu: HexStyleMenuView) {
         menu.dictationLanguage = model.dictationLanguage
         menu.automaticLanguage = model.automaticLanguage
+        menu.automatic = model.automatic
         menu.languageChoices = model.showsLanguageSwitch ? model.languageChoices : []
         menu.moreLanguages = model.showsLanguageSwitch ? model.moreLanguages : []
         menu.translationTarget = model.showsTranslationSwitch ? model.translationLanguage : nil
@@ -1366,6 +1370,11 @@ final class FullKeyboardView: UIView {
             self?.typingLog?.ui("dictation_language", [TypingLogField("language", .string(language ?? "automatic"))])
             self?.model.onLanguageSelected?(language)
             self?.dismissStyleMenu()
+        }
+        menu.onSpeechModel = { [weak self] in
+            self?.typingLog?.ui("speech_model")
+            self?.dismissStyleMenu()
+            self?.model.onOpenURL?(KeyboardLaunchRequest.speechModel.url)
         }
         // The menu stays open, so the language is seen to go.
         menu.onRemoveLanguage = { [weak self] language in

@@ -29,6 +29,13 @@ Split View) shows within a second; on a Settings page it doesn't run. Home's spe
 card opens Settings › Dictation at Speech model in keyboard; the page opened from Home's
 list starts at the top.
 
+Above the four rows, **Search settings** (this fork; Settings › Labs › Your tweaks › Settings search
+turns it off) finds any settings row by its title, description, page or another word for it
+(`SettingsSearch`, `SettingsSearchIndex.swift`). While searching, an iPhone's Home shows only the
+field and its results; a result opens its page scrolled to the row, lit for a moment, or to the
+switch that shows it while it's hidden. A new settings row needs an entry in the index:
+`SettingsSearchTests` fails without one.
+
 In a wide window (a regular width: the iPhone Duo unfolded, an iPad) Home is two columns
 from the top: the header, Dictate, its transcript and model cards on the left; the four pages
 and every link below them on the right. The Settings pages keep one column, 680 pt wide,
@@ -48,9 +55,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   switch while it's on: its list, then the **Word replacements** and **Words file** rows,
   and **Undo last import** while an import can still be undone; see
   [dictation.md](dictation.md#word-replacements-and-hex-words-files-settings--dictation--custom-vocabulary));
-  and last Speech model in keyboard, then **Model**: **English** (the
-  default) or **Multilingual** (`SpeechModelChoice`, from Experiments until 2026-11-24, on
-  iPhones with 6 GB or more), with what the picked one means and its status below,
+  and last Speech model in keyboard, then **Speech model**: Parakeet Ultra, V3 or V2 (the
+  default), or Cohere Nano, with the picked one's status below
+  ([dictation.md](dictation.md#speech-model-picker-settings--dictation--speech-model-this-fork)),
   Keep mic warm and Microphone.
 - **Keyboard:** Keyboard, **Full** (the default) or **Dictation bar** (stored
   as `FullKeyboardSettings.isEnabled`, App Group key `experiments.fullKeyboard`
@@ -93,7 +100,7 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   Panels); **Keyboard
   layout**: Tools in the bar, Comma and period keys, Punctuation on the period key, Dvorak
   punctuation keys, Quick accents, ABC under the
-  emoji key, Key colors (its Color menu below the switch while it's on) and Join the
+  emoji key, Key colors (its Theme row below the switch while it's on) and Join the
   keyboard when unfolded (only on a foldable iPhone, `FullKeyboardView.isFoldable`);
   **Typing**: Smart context autocorrect (on until turned off on 6 GB+ iPhones, where the app
   auto-downloads its typing model over Wi-Fi; below it while it is on, or while its model is
@@ -123,11 +130,33 @@ except the default-on Labs switches, written off without `-on` so Labs renders a
 `-end` starts the page scrolled to the bottom. `settings-privacy-confirm`
 opens Record typing logs' consent dialog. `--experiment-keyboard-themes` turns
 Key colors on, and `--keyboard-theme automatic|black|white|navy|forest|ember|burgundy`
-picks the theme. A theme colours the keys only (every keycap, special keys included, their
+picks a preset; `--keyboard-theme '<theme file JSON>'` saves that theme and picks it.
+`settings-experiments-themes[-edit][-light]` opens Labs › Key colors › Theme with two made
+themes (`-edit`: the first in the builder; `-light`: previews on light glass).
+A theme colours the keys only (every keycap, special keys included, their
 pressed and held states, the key pop-ups and the labels), the same in light and dark; the
 background stays iOS's glass, matching the band iOS draws above a third-party keyboard and
 the globe row below it, and the strip, emoji panel, menus and dictation bar keep the system
-look.
+look. With Tools in the bar on, the arrow and each tool sit on small keys in the theme's
+colour, and their dots take its return-key colour.
+
+The Theme page shows the presets and the themes you made as small keyboards over a pinned
+preview (Light or Dark glass); touch and hold a preset to Customize it, or a made theme to
+Edit or Duplicate it, and New theme copies the theme in use. The builder sets a name, the
+key and return-key colours, White, Black or Automatic labels (with a warning under 4.5:1),
+and the material: Solid, Gloss (a highlight over each key's top half) or Glass (the key
+colour thinned over iOS's glass, under a bright rim). Each change is saved and in use at
+once. Key size and roundness are set with Labs › Key size (its page is Keyboard › Key size
+while it's on), for every theme; the previews draw the size the keyboard uses.
+
+A made theme is one small JSON file (`KeyboardThemeDocument`): `{"format":
+"hex.keyboard-theme", "version": 1, "id", "name", "keys": "#RRGGBB", "returnKey":
+"#RRGGBB", "labels": "automatic|light|dark", "material": "solid|gloss|glass"}`. Pressed,
+held and pop-up colours are derived from `keys` by the presets' OKLCH steps. A newer version
+or another format is refused; an unknown material or labels value reads as Solid or
+Automatic. Made themes are an array under the App Group key `keyboard.themes`, and
+`settings.keyboardTheme` holds a preset's name or `custom:<UUID>`; a missing theme draws
+Automatic, and turning Key colors off draws Automatic without deleting any.
 
 ## What's new (`HEXMobile/WhatsNew/`)
 

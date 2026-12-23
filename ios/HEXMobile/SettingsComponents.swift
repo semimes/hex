@@ -48,10 +48,12 @@ enum SettingsPage: String, Hashable, CaseIterable {
 /// A settings page: a short scrolling column of cards under an inline title.
 struct SettingsPageScaffold<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.settingsSearchTarget) private var searchTarget
     let title: LocalizedStringKey
     /// The `id` of a row to start at instead of the top.
     var startsAt: String?
     @ViewBuilder var content: Content
+    @State private var openedAtSearchTarget = false
 
     /// A wide window's bar draws its inline title at the window's edge: the page's title goes in
     /// the column then, lined up with the cards.
@@ -75,8 +77,14 @@ struct SettingsPageScaffold<Content: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear {
-                guard let startsAt else { return }
-                DispatchQueue.main.async { proxy.scrollTo(startsAt, anchor: .top) }
+                if let startsAt {
+                    DispatchQueue.main.async { proxy.scrollTo(startsAt, anchor: .top) }
+                } else if let searchTarget, !openedAtSearchTarget {
+                    openedAtSearchTarget = true
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(SettingsSearch.anchor(searchTarget), anchor: .center)
+                    }
+                }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -133,6 +141,8 @@ struct SettingsRowLabel: View {
     let title: String
     var detail: String?
     var overrideReason: String?
+    /// Whether Settings search opens the page at this row (`settingsSearchTarget`).
+    var isSearchTarget = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -140,6 +150,7 @@ struct SettingsRowLabel: View {
                 .font(.body)
                 .foregroundStyle(overrideReason == nil ? HexTheme.textBase : HexTheme.textMuted)
                 .settingsRowTitle()
+                .settingsSearchTarget(isSearchTarget ? title : nil)
             if let detail = overrideReason ?? detail {
                 Text(detail)
                     .font(.footnote)
@@ -406,6 +417,8 @@ struct SettingsSegments<Item: Hashable>: View {
 ///   `settings-keyboard-languages[-on]` opens Keyboard › Languages.
 ///   `settings-keyboard-keys[-compact|-roomy][-turned]` opens Keyboard › Key size at that preset
 ///   (Balanced without one), its preview turned with `-turned`.
+///   `settings-experiments-themes[-edit][-light]` opens Labs › Key colors › Theme with two
+///   made themes (`-edit`: the first in the builder).
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
@@ -553,6 +566,16 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-keys") == true
     }
 
+    /// `settings-experiments-themes[-edit][-light]`: Labs › Key colors › Theme, open on a
+    /// made theme in use (`-edit`: in the builder), its preview on dark glass (light with `-light`).
+    static var opensKeyboardThemes: Bool {
+        scene?.hasPrefix("settings-experiments-themes") == true
+    }
+
+    static var opensThemeEditor: Bool {
+        opensKeyboardThemes && scene?.contains("-edit") == true
+    }
+
     /// Writes the page's switches to the App Group so every run renders the same.
     @MainActor
     static func applyDefaults() {
@@ -590,8 +613,19 @@ enum SettingsSnapshotFixture {
         keyboard.periodPunctuation = on
         keyboard.emojiShortcodes = on
         keyboard.emojiLettersUnderEmojiKey = on
-        keyboard.keyboardThemesEnabled = false
+        keyboard.keyboardThemesEnabled = opensKeyboardThemes
         keyboard.keyboardTheme = .automatic
+        KeyboardThemeLibrary().themes = []
+        if opensKeyboardThemes {
+            let lagoon = KeyboardThemeDocument(
+                name: "Lagoon", keys: RGB(0x1F5F6B), returnKey: RGB(0xF59E0B), labels: .light, material: .gloss
+            )
+            KeyboardThemeLibrary().themes = [
+                lagoon,
+                KeyboardThemeDocument(name: "Frost", keys: RGB(0x3B4A6B), returnKey: RGB(0x60A5FA), material: .glass),
+            ]
+            keyboard.keyboardTheme = .custom(lagoon.id)
+        }
         keyboard.suggestSwearWords = on
         keyboard.keyPopups = true
         keyboard.animateSuggestions = true
@@ -624,6 +658,12 @@ enum SettingsSnapshotFixture {
         HinglishSettings().isEnabled = on
         GreeklishSettings().isEnabled = on
         TwoLanguageDictationSettings().isEnabled = on
+        OwnSpeechModelsSettings().isEnabled = true
+        SettingsSearch.isEnabled = true
+        CohereNanoSettings().isEnabled = false
+        MultilingualParakeetSettings().model = .ultra
+        EnglishModel.pick(.v2)
+        SpeechModelDownloadNetwork.shared.setPaused(false)
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on

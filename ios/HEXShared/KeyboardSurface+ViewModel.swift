@@ -51,6 +51,11 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
     /// The keyboard couldn't get this language's speech model (BCP 47) twice in a row; Hex
     /// downloads it (`LanguageSettings.keyboardNeedsHex`).
     case speechModel(language: String)
+    /// Only Hex's speech models is on and the keyboard has none it can use now; Hex says why and
+    /// downloads it (Settings › Dictation › Speech model).
+    case ownModel
+    /// As `ownModel`, because the one picked doesn't know this language and another of Hex's does.
+    case languageNotKnown(language: String)
     /// Hex found Apple has no speech model for this language on this iPhone: downloading in
     /// Hex can't help, so the line has no Open Hex (`LanguageSettings.keyboardLanguageUnavailable`).
     case languageUnavailable(language: String)
@@ -68,6 +73,10 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
         switch self {
         case .speechModel(let language):
             String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in Hex to dictate")
+        case .ownModel:
+            String(localized: "Hex's speech model isn't ready here")
+        case .languageNotKnown(let language):
+            String(localized: "\(SpeechModelUnavailable.interfaceName(language)) needs another speech model")
         case .languageUnavailable(let language):
             String(localized: "\(SpeechModelUnavailable.interfaceName(language)) isn't available on this iPhone yet")
         case .memory:
@@ -91,6 +100,7 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
     static func resolve(
         route: DictationRoute,
         language: String?,
+        automatic: AutomaticDictation? = nil,
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
     ) -> KeyboardDictationBlock? {
         guard osMajorVersion >= KeyboardSelfDictation.firstVersion else { return nil }
@@ -101,6 +111,11 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
             return .setUp
         case .opensHex(.speechModel):
             return .speechModel(language: language ?? "en-US")
+        case .opensHex(.ownModel):
+            if let language, let automatic, automatic.hasBetterModel, automatic.misses(language) {
+                return .languageNotKnown(language: language)
+            }
+            return .ownModel
         case .opensHex(.languageUnavailable):
             return .languageUnavailable(language: language ?? "en-US")
         case .opensHex(.memory):
@@ -232,7 +247,7 @@ final class KeyboardViewModel: ObservableObject {
 
     /// The line a dictation tap shows on this route instead of dictating (from iOS 26).
     var routeDictationBlock: KeyboardDictationBlock? {
-        KeyboardDictationBlock.resolve(route: route, language: effectiveLanguage)
+        KeyboardDictationBlock.resolve(route: route, language: effectiveLanguage, automatic: automatic)
     }
 
     /// A dictation tap opens Hex: only before iOS 26, where the keyboard can't dictate itself.
@@ -280,8 +295,9 @@ final class KeyboardViewModel: ObservableObject {
     /// The line's Open Hex: the one way a dictation the keyboard can't take goes to Hex.
     func openHexForDictationBlock() {
         guard dictationBlock?.opensHex != false else { return }
+        let url = if case .languageNotKnown = dictationBlock { KeyboardLaunchRequest.speechModel.url } else { coldStartURL }
         dismissDictationBlock()
-        onOpenURL?(coldStartURL)
+        onOpenURL?(url)
     }
 
     func showStoppedNote(_ stoppedAfter: TimeInterval?) {
@@ -306,6 +322,9 @@ final class KeyboardViewModel: ObservableObject {
     /// languages the keyboard's quick switch offers. Empty choices hide the switch.
     @Published var dictationLanguage: String?
     @Published var automaticLanguage: String?
+    /// What Automatic hears with Hex's speech model; nil while Apple's may dictate, which hears
+    /// `automaticLanguage`.
+    @Published var automatic: AutomaticDictation?
     @Published var languageChoices: [String] = []
     /// Every other language Apple Speech has, for More languages… (`DictationLanguageSwitch.more`).
     @Published var moreLanguages: [String] = []
@@ -384,9 +403,11 @@ final class KeyboardViewModel: ObservableObject {
         dictationLanguage ?? automaticLanguage
     }
 
-    /// Its own short name ("Norsk", "English"), for the switch and the space bar.
+    /// Its own short name ("Norsk", "English"), or all that Automatic hears ("English +
+    /// Română"), for the switch and the space bar.
     var languageLabel: String? {
-        effectiveLanguage.map(DictationLanguageSwitch.nativeName(for:))
+        if dictationLanguage == nil, let summary = automatic?.summary() { return summary }
+        return effectiveLanguage.map(DictationLanguageSwitch.nativeName(for:))
     }
 
     var showsLanguageSwitch: Bool {

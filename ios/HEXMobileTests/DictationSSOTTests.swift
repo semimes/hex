@@ -570,7 +570,7 @@ final class DictationSSOTTests: XCTestCase {
             "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it",
             "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
         ]
-        XCTAssertEqual(MultilingualParakeetSettings.languages, european)
+        XCTAssertEqual(MultilingualModel.ultra.languages, european)
     }
 
     /// Settings › Dictation's speech model line once the keyboard couldn't use the model: it used
@@ -710,6 +710,7 @@ final class DictationSSOTTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         let languages = LanguageSettings(defaults: defaults)
         XCTAssertEqual(languages.wantedDictationLanguage(preferred: ["fr-FR", "en-US"]), "fr-FR")
         XCTAssertNil(languages.wantedDictationLanguage(preferred: []))
