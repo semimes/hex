@@ -206,9 +206,9 @@ extension FullKeyboardView {
                 hidesWordSuggestions = hidesSuggestions
                 stripNeedsRefresh = true
             }
-            let theme = kbSettings.effectiveKeyboardTheme
-            if theme != keyboardTheme {
-                keyboardTheme = theme
+            let style = kbSettings.effectiveKeyStyle
+            if style != keyStyle {
+                keyStyle = style
                 appearanceNeedsRefresh = true
             }
             hapticFeel = kbSettings.hapticFeel
