@@ -131,12 +131,12 @@
         }
       }
     },
-    "Opens Hex to pick a speech model that knows it" : {
+    "Opens Vox to pick a speech model that knows it" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Hex 选择支持它的语音模型"
+            "value" : "打开 Vox 选择支持它的语音模型"
           }
         }
       }
@@ -8701,22 +8701,22 @@
         }
       }
     },
-    "Hex's speech model couldn't read that. Open Hex to check it." : {
+    "Vox's speech model couldn't read that. Open Vox to check it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hex 的语音模型无法识别这段录音。请打开 Hex 查看。"
+            "value" : "Vox 的语音模型无法识别这段录音。请打开 Vox 查看。"
           }
         }
       }
     },
-    "The keyboard couldn't load it, so Dictate offers Open Hex there. It tries again the next time it opens." : {
+    "The keyboard couldn't load it, so Dictate offers Open Vox there. It tries again the next time it opens." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "键盘无法加载该模型，因此“听写”会提供“打开 Hex”。键盘下次打开时会重试。"
+            "value" : "键盘无法加载该模型，因此“听写”会提供“打开 Vox”。键盘下次打开时会重试。"
           }
         }
       }
@@ -8731,12 +8731,12 @@
         }
       }
     },
-    "Until then, Hex dictates with the model you had, if any." : {
+    "Until then, Vox dictates with the model you had, if any." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此之前，Hex 会使用你原有的模型（如有）听写。"
+            "value" : "在此之前，Vox 会使用你原有的模型（如有）听写。"
           }
         }
       }
@@ -8751,22 +8751,22 @@
         }
       }
     },
-    "Dictates right in the keyboard, with Hex closed" : {
+    "Dictates right in the keyboard, with Vox closed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直接在键盘内听写，无需打开 Hex"
+            "value" : "直接在键盘内听写，无需打开 Vox"
           }
         }
       }
     },
-    "Always on with Only Hex's speech models" : {
+    "Always on with Only Vox's speech models" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“仅使用 Hex 的语音模型”开启时始终启用"
+            "value" : "“仅使用 Vox 的语音模型”开启时始终启用"
           }
         }
       }
@@ -8781,22 +8781,22 @@
         }
       }
     },
-    "Only Hex's speech models" : {
+    "Only Vox's speech models" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅使用 Hex 的语音模型"
+            "value" : "仅使用 Vox 的语音模型"
           }
         }
       }
     },
-    "Apple's speech recognition never writes your words. Until Hex's model is ready, dictation waits for it." : {
+    "Apple's speech recognition never writes your words. Until Vox's model is ready, dictation waits for it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "绝不使用 Apple 语音识别来转写。Hex 的模型就绪之前，听写会等待。"
+            "value" : "绝不使用 Apple 语音识别来转写。Vox 的模型就绪之前，听写会等待。"
           }
         }
       }
@@ -8811,22 +8811,22 @@
         }
       }
     },
-    "A search field on Hex's home screen that finds any setting" : {
+    "A search field on Vox's home screen that finds any setting" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hex 主屏幕上的搜索栏，可查找任何设置"
+            "value" : "Vox 主屏幕上的搜索栏，可查找任何设置"
           }
         }
       }
     },
-    "Hex's speech model isn't ready here" : {
+    "Vox's speech model isn't ready here" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hex 的语音模型在此尚未就绪"
+            "value" : "Vox 的语音模型在此尚未就绪"
           }
         }
       }
@@ -9021,22 +9021,22 @@
         }
       }
     },
-    "Should run in Hex and the keyboard" : {
+    "Should run in Vox and the keyboard" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应可在 Hex 和键盘中运行"
+            "value" : "应可在 Vox 和键盘中运行"
           }
         }
       }
     },
-    "Should run in Hex, not in the keyboard" : {
+    "Should run in Vox, not in the keyboard" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应可在 Hex 中运行，键盘中不可用"
+            "value" : "应可在 Vox 中运行，键盘中不可用"
           }
         }
       }
@@ -9051,12 +9051,12 @@
         }
       }
     },
-    "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type." : {
+    "Counts the words you type with Vox each day, your speed and your streak, on this device. Never what you type." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此设备上统计你每天用 Hex 输入的字数、速度和连续天数。从不记录你输入的内容。"
+            "value" : "在此设备上统计你每天用 Vox 输入的字数、速度和连续天数。从不记录你输入的内容。"
           }
         }
       }
@@ -9301,22 +9301,22 @@
         }
       }
     },
-    "Edit macros in Hex" : {
+    "Edit macros in Vox" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Hex 中编辑宏"
+            "value" : "在 Vox 中编辑宏"
           }
         }
       }
     },
-    "No macros yet. Add them in Hex › Settings › Labs › Macros." : {
+    "No macros yet. Add them in Vox › Settings › Labs › Macros." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有宏。请在 Hex › 设置 › 实验室 › 宏 中添加。"
+            "value" : "还没有宏。请在 Vox › 设置 › 实验室 › 宏 中添加。"
           }
         }
       }
@@ -10241,12 +10241,12 @@
         }
       }
     },
-    "%@ was stopped for taking longer than a second. Change its script in Hex to run it again." : {
+    "%@ was stopped for taking longer than a second. Change its script in Vox to run it again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 因运行超过一秒已被停止。在 Hex 中修改其脚本后可再次运行。"
+            "value" : "%@ 因运行超过一秒已被停止。在 Vox 中修改其脚本后可再次运行。"
           }
         }
       }
@@ -10301,12 +10301,12 @@
         }
       }
     },
-    "Keys under one thumb. The Hex key's menu turns it on and off." : {
+    "Keys under one thumb. The Vox key's menu turns it on and off." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按键位于一个拇指下方。可在 Hex 键菜单中开启或关闭。"
+            "value" : "按键位于一个拇指下方。可在 Vox 键菜单中开启或关闭。"
           }
         }
       }
@@ -10331,12 +10331,12 @@
         }
       }
     },
-    "Pulls the keys to both sides. The Hex key's menu turns it on and off." : {
+    "Pulls the keys to both sides. The Vox key's menu turns it on and off." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将按键分到两侧。可在 Hex 键菜单中开启或关闭。"
+            "value" : "将按键分到两侧。可在 Vox 键菜单中开启或关闭。"
           }
         }
       }
@@ -10371,22 +10371,22 @@
         }
       }
     },
-    "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb" : {
+    "Settings › Keyboard and the Vox key's menu can hold the keys under one thumb" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键置于一个拇指下方"
+            "value" : "可通过“设置 › 键盘”和 Vox 键菜单将按键置于一个拇指下方"
           }
         }
       }
     },
-    "Settings › Keyboard and the Hex key's menu can split the keys to both sides" : {
+    "Settings › Keyboard and the Vox key's menu can split the keys to both sides" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可通过“设置 › 键盘”和 Hex 键菜单将按键分到两侧"
+            "value" : "可通过“设置 › 键盘”和 Vox 键菜单将按键分到两侧"
           }
         }
       }

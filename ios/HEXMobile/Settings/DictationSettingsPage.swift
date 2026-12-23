@@ -304,7 +304,7 @@ struct DictationSettingsPage: View {
                     title: String(localized: "Speech model in keyboard"),
                     detail: keyboardParakeetFits
                         ? OwnSpeechModelsSettings().isActive()
-                            ? String(localized: "Dictates right in the keyboard, with Hex closed")
+                            ? String(localized: "Dictates right in the keyboard, with Vox closed")
                             : String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
                         : String(localized: "This iPhone has the memory for Parakeet 110M only. Pick it below."),
                     overrideReason: keyboardSpeechOverride,

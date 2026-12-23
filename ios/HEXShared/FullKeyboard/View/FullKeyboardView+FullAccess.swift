@@ -126,7 +126,7 @@ extension FullKeyboardView {
             return KeyboardStripNotice(
                 title: String(localized: "Can't dictate \(automatic.missing()) yet"),
                 detail: String(localized: "Pick a speech model that knows it"),
-                button: String(localized: "Open Hex"),
+                button: String(localized: "Open Vox"),
                 dismissible: true
             )
         }

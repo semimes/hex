@@ -39,7 +39,7 @@ struct KeyboardPlacementSection: View {
     private var oneHandedRows: some View {
         SettingsToggleRow(
             title: String(localized: "One-handed"),
-            detail: String(localized: "Keys under one thumb. The Hex key's menu turns it on and off."),
+            detail: String(localized: "Keys under one thumb. The Vox key's menu turns it on and off."),
             isOn: binding(get: { KeyboardPlacementSettings().oneHandedOn }, set: { KeyboardPlacementSettings().oneHandedOn = $0 })
         )
 
@@ -76,7 +76,7 @@ struct KeyboardPlacementSection: View {
     private var splitRows: some View {
         SettingsToggleRow(
             title: String(localized: "Split keyboard"),
-            detail: String(localized: "Pulls the keys to both sides. The Hex key's menu turns it on and off."),
+            detail: String(localized: "Pulls the keys to both sides. The Vox key's menu turns it on and off."),
             isOn: binding(get: { KeyboardPlacementSettings().splitOn }, set: { KeyboardPlacementSettings().splitOn = $0 })
         )
 

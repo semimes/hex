@@ -410,7 +410,7 @@ final class KeyboardPanelSession {
             case .timedOut:
                 self.view.show(message: String(localized: "\(panel.name) took longer than a second and was stopped"))
             case .stoppedEarlier:
-                self.view.show(message: String(localized: "\(panel.name) was stopped for taking longer than a second. Change its script in Hex to run it again."))
+                self.view.show(message: String(localized: "\(panel.name) was stopped for taking longer than a second. Change its script in Vox to run it again."))
             }
         }
     }

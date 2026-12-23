@@ -85,7 +85,7 @@ struct ExperimentsSettingsPage: View {
             return String(localized: "Not used while the 14-language speech model takes over")
         }
         if OwnSpeechModelsSettings().isActive() {
-            return String(localized: "Always on with Only Hex's speech models")
+            return String(localized: "Always on with Only Vox's speech models")
         }
         if TwoLanguageDictationSettings().isEnabled && MultilingualParakeetSettings().language() == nil {
             return String(localized: "Not used while Two-language dictation is on")
@@ -380,9 +380,9 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
-                title: String(localized: "Only Hex's speech models"),
+                title: String(localized: "Only Vox's speech models"),
                 detail: KeyboardParakeetSettings.fits()
-                    ? String(localized: "Apple's speech recognition never writes your words. Until Hex's model is ready, dictation waits for it.")
+                    ? String(localized: "Apple's speech recognition never writes your words. Until Vox's model is ready, dictation waits for it.")
                     : String(localized: "Needs an iPhone with 6 GB of memory or more"),
                 isOn: toggleBinding(
                     { OwnSpeechModelsSettings().isActive() },
@@ -398,7 +398,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Settings search"),
-                detail: String(localized: "A search field on Hex's home screen that finds any setting"),
+                detail: String(localized: "A search field on Vox's home screen that finds any setting"),
                 isOn: toggleBinding(
                     { SettingsSearch.isEnabled },
                     { SettingsSearch.isEnabled = $0 }
@@ -425,7 +425,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "One-handed keyboard"),
-                detail: String(localized: "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb"),
+                detail: String(localized: "Settings › Keyboard and the Vox key's menu can hold the keys under one thumb"),
                 isOn: toggleBinding({ KeyboardPlacementSettings().oneHandedLab }, { KeyboardPlacementSettings().oneHandedLab = $0 })
             )
 
@@ -433,7 +433,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Split keyboard"),
-                detail: String(localized: "Settings › Keyboard and the Hex key's menu can split the keys to both sides"),
+                detail: String(localized: "Settings › Keyboard and the Vox key's menu can split the keys to both sides"),
                 isOn: toggleBinding({ KeyboardPlacementSettings().splitLab }, { KeyboardPlacementSettings().splitLab = $0 })
             )
 

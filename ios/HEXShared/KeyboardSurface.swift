@@ -1017,7 +1017,7 @@ struct KeyboardSurfaceView: View {
                 .background(p.chipIdleFill, in: Capsule())
         }
         .buttonStyle(TopBarChipButtonStyle())
-        .accessibilityHint("Opens Hex to pick a speech model that knows it")
+        .accessibilityHint("Opens Vox to pick a speech model that knows it")
     }
 
     /// A language: a tap picks it; a long press offers Remove beside it (not Automatic).

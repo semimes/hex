@@ -49,7 +49,7 @@ final class MacroPanelView: UIView {
             UIImage(systemName: "slider.horizontal.3", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)),
             for: .normal
         )
-        editButton.accessibilityLabel = String(localized: "Edit macros in Hex")
+        editButton.accessibilityLabel = String(localized: "Edit macros in Vox")
         editButton.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .touchUpInside)
 
         messageLabel.font = .systemFont(ofSize: 12, weight: .regular)
@@ -61,7 +61,7 @@ final class MacroPanelView: UIView {
         scroll.delaysContentTouches = false
         scroll.backgroundColor = .clear
 
-        emptyLabel.text = String(localized: "No macros yet. Add them in Hex › Settings › Labs › Macros.")
+        emptyLabel.text = String(localized: "No macros yet. Add them in Vox › Settings › Labs › Macros.")
         emptyLabel.font = .systemFont(ofSize: 13.5, weight: .regular)
         emptyLabel.textAlignment = .center
         emptyLabel.numberOfLines = 2

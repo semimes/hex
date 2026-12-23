@@ -510,7 +510,7 @@ struct KeyboardParakeetStatus: View {
             ? MultilingualParakeetSettings().language() != nil
             : SpeechLanguagePicker.isEnglish(LanguageSettings().wantedDictationLanguage())
         return takesLanguage
-            ? String(localized: "The keyboard couldn't load it, so Dictate offers Open Hex there. It tries again the next time it opens.")
+            ? String(localized: "The keyboard couldn't load it, so Dictate offers Open Vox there. It tries again the next time it opens.")
             : String(localized: "Doesn't know this dictation language. Pick another model.")
     }
 

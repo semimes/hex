@@ -72,9 +72,9 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
     var line: String {
         switch self {
         case .speechModel(let language):
-            String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in Hex to dictate")
+            String(localized: "Download \(SpeechModelUnavailable.interfaceName(language)) in Vox to dictate")
         case .ownModel:
-            String(localized: "Hex's speech model isn't ready here")
+            String(localized: "Vox's speech model isn't ready here")
         case .languageNotKnown(let language):
             String(localized: "\(SpeechModelUnavailable.interfaceName(language)) needs another speech model")
         case .languageUnavailable(let language):
@@ -82,7 +82,7 @@ nonisolated enum KeyboardDictationBlock: Equatable, Sendable {
         case .memory:
             String(localized: "Not enough memory to dictate here")
         case .setUp:
-            String(localized: "Finish setting up Hex to dictate")
+            String(localized: "Finish setting up Vox to dictate")
         case .webCapture:
             String(localized: "Lockdown Mode blocks dictation in the keyboard")
         }

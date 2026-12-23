@@ -708,7 +708,7 @@ enum KeyboardTranscription {
     /// Only Hex's speech models is on and its model couldn't read this recording.
     struct OwnModelUnavailable: HexDescribedError {
         var errorDescription: String? {
-            String(localized: "Hex's speech model couldn't read that. Open Hex to check it.")
+            String(localized: "Vox's speech model couldn't read that. Open Vox to check it.")
         }
     }
 

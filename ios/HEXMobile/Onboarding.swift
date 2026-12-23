@@ -119,7 +119,7 @@ struct OnboardingView: View {
         let english = SpeechModelUnavailable.interfaceName("en-US")
         if fixture == .failed {
             var model = OnboardingModel(
-                stage: .failed(String(localized: "Hex couldn't download the speech model. Check your connection and try again.")),
+                stage: .failed(String(localized: "Vox couldn't download the speech model. Check your connection and try again.")),
                 language: english
             )
             // `--keyboard-dictates`: only Hex's own model failed, the keyboard has Apple's.
@@ -307,7 +307,7 @@ private struct OnboardingSetupPage: View {
                 HexMarkView(size: 56)
                     .padding(.bottom, 10)
                     .onboardingStagger(0)
-                OnboardingTitle("Setting up Hex")
+                OnboardingTitle("Setting up Vox")
                     .onboardingStagger(1)
                 HStack(spacing: 6) {
                     Text(model.isReady ? "Ready" : model.downloads ? "Downloading" : "Preparing")
@@ -367,8 +367,8 @@ private struct OnboardingDemoPage: View {
         VStack(spacing: 0) {
             OnboardingTopBar(model: model, onSkip: onNext)
             VStack(spacing: 10) {
-                OnboardingTitle("With Hex")
-                Text("Tap the Hex key and say it.")
+                OnboardingTitle("With Vox")
+                Text("Tap the Vox key and say it.")
                     .font(.body)
                     .foregroundStyle(HexTheme.textMuted)
             }
@@ -502,8 +502,8 @@ private struct OnboardingPermissionsPage: View {
             OnboardingTopBar(model: model, onSkip: nil)
             Spacer(minLength: 16)
             VStack(spacing: 10) {
-                OnboardingTitle("Let Hex hear you")
-                Text("Hex listens only after you tap the Hex key.")
+                OnboardingTitle("Let Vox hear you")
+                Text("Vox listens only after you tap the Vox key.")
                     .font(.body)
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.center)
@@ -529,7 +529,7 @@ private struct OnboardingPermissionsPage: View {
                 Rectangle().fill(HexTheme.borderWeak).frame(height: 0.5)
                 OnboardingPermissionRow(
                     icon: "keyboard",
-                    title: "Hex Keyboard",
+                    title: "Vox Keyboard",
                     detail: "With Full Access",
                     done: keyboardDone,
                     actionTitle: "Open Settings"
@@ -542,7 +542,7 @@ private struct OnboardingPermissionsPage: View {
             .onboardingStagger(2)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Keyboards  ›  Hex Keyboard  ›  Allow Full Access")
+                Text("Keyboards  ›  Vox Keyboard  ›  Allow Full Access")
                 Button {
                     withAnimation(HexMotion.reducedFade) { showsKeyboardFallback.toggle() }
                 } label: {
@@ -551,7 +551,7 @@ private struct OnboardingPermissionsPage: View {
                 }
                 .buttonStyle(.plain)
                 if showsKeyboardFallback {
-                    Text("General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Hex")
+                    Text("General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Vox")
                         .transition(.opacity)
                 }
             }
@@ -661,7 +661,7 @@ struct OnboardingModelWait: View {
                 VStack(spacing: 6) {
                     OnboardingQuietButton(title: "Continue without a model", action: onWithoutModel)
                     Text(model.keyboardDictates && !OwnSpeechModelsSettings().isActive()
-                        ? "The Hex keyboard dictates with Apple's speech recognition until it downloads."
+                        ? "The Vox keyboard dictates with Apple's speech recognition until it downloads."
                         : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
                         .font(.subheadline)
                         .foregroundStyle(HexTheme.textFaint)
@@ -744,7 +744,7 @@ private struct OnboardingPracticePage: View {
                                 .foregroundStyle(HexTheme.success)
                                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
                         }
-                        OnboardingTitle(complete ? "That's Hex" : "Your turn")
+                        OnboardingTitle(complete ? "That's Vox" : "Your turn")
                             .contentTransition(.opacity)
                     }
                     .onboardingStagger(1)
@@ -753,7 +753,7 @@ private struct OnboardingPracticePage: View {
                         if complete {
                             Text("It types wherever your cursor is, in any app.")
                         } else {
-                            Text("Switch to Hex with \(Image(systemName: "globe")), then tap the Hex key.")
+                            Text("Switch to Vox with \(Image(systemName: "globe")), then tap the Vox key.")
                         }
                     }
                     .font(.body)
@@ -773,13 +773,13 @@ private struct OnboardingPracticePage: View {
                         .onboardingStagger(3)
 
                     if heardNothing && !complete {
-                        practiceNote(icon: "waveform", Text("Hex didn't hear any words. Try speaking louder."))
+                        practiceNote(icon: "waveform", Text("Vox didn't hear any words. Try speaking louder."))
                     }
 
                     if otherInput && !complete && monitor.fullAccessOn {
                         practiceNote(
                             icon: "hand.raised",
-                            Text("That wasn't Hex. Tap the Hex key on the Hex keyboard.")
+                            Text("That wasn't Vox. Tap the Vox key on the Vox keyboard.")
                         )
                     } else if hexKeyboardMissing && !complete {
                         practiceNote(
@@ -975,14 +975,14 @@ enum OnboardingLeft: Equatable {
     }
 
     /// Try again goes back to the practice: worth it once Settings has the microphone or the
-    /// keyboard, or to use the keyboard once for Full Access. Not on "Hex is ready", with
+    /// keyboard, or to use the keyboard once for Full Access. Not on "Vox is ready", with
     /// nothing left, nor while the model gets ready, whose card has its own Try again.
     var offersTryAgain: Bool {
         self == .microphone || self == .keyboard || self == .fullAccess
     }
 }
 
-/// Page 6. "Hex is ready" only once every step is done (the model included); until then it
+/// Page 6. "Vox is ready" only once every step is done (the model included); until then it
 /// says what's left. Start using Hex never waits on it (App Review 5.1.1(iv)).
 private struct OnboardingReadyPage: View {
     @Environment(\.openURL) private var openURL
@@ -1014,7 +1014,7 @@ private struct OnboardingReadyPage: View {
                             HexMarkView(size: 56)
                                 .padding(.bottom, 10)
                         }
-                        OnboardingTitle(left == .nothing ? "Hex is ready" : "Almost ready")
+                        OnboardingTitle(left == .nothing ? "Vox is ready" : "Almost ready")
                         subtitle
                             .font(.body)
                             .foregroundStyle(HexTheme.textMuted)
@@ -1035,7 +1035,7 @@ private struct OnboardingReadyPage: View {
                     .padding(.bottom, 8)
                     .onboardingStagger(2)
             }
-            OnboardingPrimaryButton(title: "Start using Hex", action: onStart)
+            OnboardingPrimaryButton(title: "Start using Vox", action: onStart)
                 .padding(.bottom, 12)
                 .onboardingStagger(3)
         }
@@ -1044,10 +1044,10 @@ private struct OnboardingReadyPage: View {
     @ViewBuilder
     private var subtitle: some View {
         switch left {
-        case .nothing, .model: Text("Tap the Hex key in any app to talk.")
+        case .nothing, .model: Text("Tap the Vox key in any app to talk.")
         case .microphone: Text("Allow the microphone in Settings.")
-        case .keyboard: Text("Add the Hex keyboard in Settings.")
-        case .fullAccess: Text("Use the Hex keyboard once to finish.")
+        case .keyboard: Text("Add the Vox keyboard in Settings.")
+        case .fullAccess: Text("Use the Vox keyboard once to finish.")
         }
     }
 }

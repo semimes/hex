@@ -328,9 +328,9 @@ struct SpeechModelPicker: View {
     private func support(_ support: SpeechModelOption.Support) -> some View {
         let (icon, text, color): (String, String, Color) = switch support {
         case .everywhere:
-            ("checkmark", String(localized: "Should run in Hex and the keyboard"), HexTheme.success)
+            ("checkmark", String(localized: "Should run in Vox and the keyboard"), HexTheme.success)
         case .appOnly:
-            ("minus", String(localized: "Should run in Hex, not in the keyboard"), HexTheme.textMuted)
+            ("minus", String(localized: "Should run in Vox, not in the keyboard"), HexTheme.textMuted)
         case .needs(let memory):
             ("xmark", String(localized: "Can't run here: needs \(memory) GB"), HexTheme.danger)
         }

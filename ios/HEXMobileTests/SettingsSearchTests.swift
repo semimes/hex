@@ -53,7 +53,7 @@ final class SettingsSearchTests: XCTestCase {
         // Rows of this iPhone's kind only, and those of a page inside a page.
         let elsewhere: Set = [
             "Key flicks", "Join the keyboard when unfolded", "Undo last import",
-            "Include fixes Hex learned", "Open a words file…", "Preset",
+            "Include fixes Vox learned", "Open a words file…", "Preset",
             // An adaptive rule's editor.
             "Rule on",
             // The theme editor.

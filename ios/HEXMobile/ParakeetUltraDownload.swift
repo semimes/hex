@@ -409,7 +409,7 @@ final class ParakeetUltraDownload {
         case .waiting(_, let seconds?):
             String(localized: "The multilingual model's download stopped. Trying again in \(seconds) s.")
         case .waiting(_, nil):
-            String(localized: "The multilingual model's download resumes when you open Hex.")
+            String(localized: "The multilingual model's download resumes when you open Vox.")
         case .loading:
             String(localized: "Getting the multilingual model ready")
         case .failed(let message):
@@ -484,8 +484,8 @@ struct MultilingualModelStatus: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("multilingual-model-status")
                         Text(OwnSpeechModelsSettings().isActive()
-                            ? "Until then, Hex dictates with the model you had, if any."
-                            : "Until then, Hex uses its usual model.")
+                            ? "Until then, Vox dictates with the model you had, if any."
+                            : "Until then, Vox uses its usual model.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                             .fixedSize(horizontal: false, vertical: true)

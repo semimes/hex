@@ -55,7 +55,7 @@ extension SettingsSearch {
             ),
             Item(
                 page: .dictation, title: String(localized: "Word replacements"),
-                detail: String(localized: "Words Hex hears, and what to write instead"),
+                detail: String(localized: "Words Vox hears, and what to write instead"),
                 keywords: "replace snippets", under: vocabulary, isShown: vocabularyOn
             ),
             Item(
@@ -65,7 +65,7 @@ extension SettingsSearch {
             ),
             Item(
                 page: .dictation, title: String(localized: "Speech model in keyboard"),
-                detail: String(localized: "Dictates right in the keyboard, with Hex closed"), keywords: "offline local"
+                detail: String(localized: "Dictates right in the keyboard, with Vox closed"), keywords: "offline local"
             ),
             Item(
                 page: .dictation, title: String(localized: "Speech model"),
@@ -101,7 +101,7 @@ extension SettingsSearch {
                 keywords: "qwertz azerty dvorak letter layout romanian english bilingual switch",
                 under: mode, isShown: full
             ),
-            Item(page: .keyboard, title: String(localized: "Hex key"), keywords: "left right side", under: mode, isShown: full),
+            Item(page: .keyboard, title: String(localized: "Vox key"), keywords: "left right side", under: mode, isShown: full),
         ]
         if isIPad {
             items.append(Item(
@@ -197,7 +197,7 @@ extension SettingsSearch {
         return [
             Item(
                 page: .privacy, title: String(localized: "Learn how I type"),
-                detail: String(localized: "Learns on this iPhone from your taps and the words you use and fix in Hex"),
+                detail: String(localized: "Learns on this iPhone from your taps and the words you use and fix in Vox"),
                 keywords: "learning data journal"
             ),
             Item(
@@ -224,21 +224,21 @@ extension SettingsSearch {
         }
         var items = [
             lab(
-                String(localized: "Only Hex's speech models"),
-                String(localized: "Apple's speech recognition never writes your words. Until Hex's model is ready, dictation waits for it."),
+                String(localized: "Only Vox's speech models"),
+                String(localized: "Apple's speech recognition never writes your words. Until Vox's model is ready, dictation waits for it."),
                 "siri parakeet cohere"
             ),
-            lab(String(localized: "Settings search"), String(localized: "A search field on Hex's home screen that finds any setting"), "find"),
+            lab(String(localized: "Settings search"), String(localized: "A search field on Vox's home screen that finds any setting"), "find"),
             lab(String(localized: "Gboard layout"), String(localized: "iOS's keys with Gboard's rows: wider shift, delete, 123 and return"), "google"),
-            lab(String(localized: "Compact keyboard"), String(localized: "The Hex key's menu can hide the suggestions and number row"), "small height"),
+            lab(String(localized: "Compact keyboard"), String(localized: "The Vox key's menu can hide the suggestions and number row"), "small height"),
             lab(
                 String(localized: "One-handed keyboard"),
-                String(localized: "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb"),
+                String(localized: "Settings › Keyboard and the Vox key's menu can hold the keys under one thumb"),
                 "thumb reach"
             ),
             lab(
                 String(localized: "Split keyboard"),
-                String(localized: "Settings › Keyboard and the Hex key's menu can split the keys to both sides"),
+                String(localized: "Settings › Keyboard and the Vox key's menu can split the keys to both sides"),
                 "halves"
             ),
             lab(String(localized: "Swipe space bar to switch language"), nil, "slide cursor"),
@@ -256,7 +256,7 @@ extension SettingsSearch {
             lab(String(localized: "Live words from the speech model"), nil, "preview battery"),
             lab(String(localized: "Voice isolation"), nil, "noise mic mode background"),
             lab(String(localized: "Clean up with Apple Intelligence"), String(localized: "Fixes misheard words on device"), "cleanup ai"),
-            lab(String(localized: "Signature"), String(localized: "Add a line to the end of each dictation, such as “Sent from Hex”")),
+            lab(String(localized: "Signature"), String(localized: "Add a line to the end of each dictation, such as “Sent from Vox”")),
             lab(String(localized: "Hinglish (Hindi in Latin letters)"), String(localized: "Adds Hinglish to dictation languages")),
             lab(String(localized: "Greeklish (Greek in Latin letters)"), String(localized: "Adds Greeklish to dictation languages")),
             lab(String(localized: "Korean keyboard (두벌식)"), String(localized: "Adds 한국어, composing syllables as you type"), "hangul"),
@@ -309,7 +309,7 @@ extension SettingsSearch {
             ),
             lab(
                 String(localized: "Typing statistics"),
-                String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
+                String(localized: "Counts the words you type with Vox each day, your speed and your streak, on this device. Never what you type."),
                 "stats words per minute wpm streak count"
             ),
             lab(

@@ -301,8 +301,8 @@ struct KeyboardLanguagesPage: View {
                 } footer: {
                     if chosen.count == 2 && chosen.contains(.english) && chosen.contains(.romanian) {
                         Text(MultilingualParakeetSettings().language() != nil
-                            ? "Type and dictate in English and Romanian without switching. To change the primary keyboard language, use the Hex menu."
-                            : "Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Hex menu.")
+                            ? "Type and dictate in English and Romanian without switching. To change the primary keyboard language, use the Vox menu."
+                            : "Type in English and Romanian without switching. Dictation still uses one language at a time. To change the primary keyboard language, use the Vox menu.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                     } else if chosen.count > 1 {

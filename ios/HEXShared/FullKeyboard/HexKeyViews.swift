@@ -831,7 +831,7 @@ final class HexStyleMenuView: UIView {
                 let add = makeRow(title: String(localized: "Add \(automatic.missing())"), chevron: true, selected: false) { [weak self] in
                     self?.onSpeechModel?()
                 }
-                add.accessibilityHint = String(localized: "Opens Hex to pick a speech model that knows it")
+                add.accessibilityHint = String(localized: "Opens Vox to pick a speech model that knows it")
                 rows.append(add)
             }
             let names = DictationLanguageSwitch.nativeNames(for: languageChoices, supported: supported)

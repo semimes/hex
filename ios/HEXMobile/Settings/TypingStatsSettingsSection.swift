@@ -17,7 +17,7 @@ struct TypingStatsSettingsSection: View {
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Typing statistics"),
-                detail: String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
+                detail: String(localized: "Counts the words you type with Vox each day, your speed and your streak, on this device. Never what you type."),
                 isOn: Binding(
                     get: { isEnabled },
                     set: {
