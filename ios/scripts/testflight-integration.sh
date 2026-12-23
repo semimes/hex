@@ -23,8 +23,18 @@ xcodebuild test-without-building -project HEXMobile.xcodeproj -scheme HEXMobile 
   -only-testing:HEXMobileTests/KeyboardMacroTests 2>&1 | grep -E "Test Suite .* (passed|failed)|error:|failed \(" | tail -20
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 echo "== archive build $BUILD"
+# A private Romanian diacritics list (never committed: this repository is public) replaces the
+# committed one for the archive only, when $PRIVATE_RO_DIACRITICS names it.
+LIST=HEXKeyboard/TypingModel/ro.diacritics
+if [ -n "${PRIVATE_RO_DIACRITICS:-}" ]; then
+  cp "$LIST" /tmp/ro.diacritics.committed
+  trap 'cp /tmp/ro.diacritics.committed "$LIST"' EXIT
+  cp "$PRIVATE_RO_DIACRITICS" "$LIST"
+  echo "using the private $LIST ($(wc -c < "$LIST") bytes)"
+fi
 xcodebuild archive -project HEXMobile.xcodeproj -scheme HEXMobile -destination generic/platform=iOS \
   -archivePath /tmp/Vox.xcarchive CURRENT_PROJECT_VERSION="$BUILD" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" "${AUTH[@]}" -quiet
+if [ -n "${PRIVATE_RO_DIACRITICS:-}" ]; then cp /tmp/ro.diacritics.committed "$LIST"; trap - EXIT; fi
 cat > /tmp/export.plist <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
