@@ -25,6 +25,7 @@ struct ExperimentsSettingsPage: View {
         if let opensAt { return opensAt }
         if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
         if SettingsSnapshotFixture.opensAtTypingStats { return "typingStats" }
+        if SettingsSnapshotFixture.opensAtAdaptiveRules { return "adaptiveRules" }
         return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
     }
 
@@ -119,6 +120,8 @@ struct ExperimentsSettingsPage: View {
                 .id("typingStats")
             MacrosSettingsSection(revision: $revision)
             SidekickSettingsSection(revision: $revision)
+            AdaptiveRulesSettingsSection(revision: $revision)
+                .id("adaptiveRules")
             layoutSection
             typingSection
 

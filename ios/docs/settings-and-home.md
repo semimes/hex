@@ -86,7 +86,8 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   the switch (greyed with "Requires Tools in the bar" while that's off, unless it's on), and while
   it's on the macros, each opening its editor, and Add macro (see keyboard.md › Macros); **Sidekick** (off; greyed with "Requires Tools in the
   bar" while that's off, unless it's on; while it's on, Placement: Automatic, Slide aside or Side by
-  side; see keyboard.md › Sidekick); **Keyboard
+  side; see keyboard.md › Sidekick); **Adaptive rules** (off; while it's on the rules, each
+  opening its editor with When and Then menus, and Add rule; see keyboard.md › Adaptive rules); **Keyboard
   layout**: Tools in the bar, Comma and period keys, Punctuation on the period key, Dvorak
   punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Color menu below the switch while it's on) and Join the
