@@ -237,6 +237,13 @@ extension FullKeyboardEngineTests {
         let decision = try XCTUnwrap(decoder.decide(taps: taps, typed: "inteleg", previous: "nu",
                                                     literalIsValid: false, keys: keys))
         XCTAssertEqual(decision.replacement, "înțeleg")
+        // "ca" and "că" are both words: a valid "ca" takes the mark only where the word before
+        // is seen with "că" more often ("cred că"), never on its odds alone ("bun ca tine").
+        let ca = try "ca".map { try XCTUnwrap(keys.centres[$0]) }
+        XCTAssertEqual(decoder.decide(taps: ca, typed: "ca", previous: "cred", literalIsValid: true, keys: keys)?.replacement, "că")
+        for previous in ["bun", "vreau", nil] {
+            XCTAssertNil(decoder.decide(taps: ca, typed: "ca", previous: previous, literalIsValid: true, keys: keys)?.replacement)
+        }
         XCTAssertNil(decoder.decide(taps: [], typed: "", previous: nil, literalIsValid: false, keys: keys))
         XCTAssertNil(decoder.decide(taps: taps, typed: "abc", previous: nil, literalIsValid: false, keys: keys))
     }

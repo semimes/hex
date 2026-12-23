@@ -2084,9 +2084,13 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "București")
         XCTAssertEqual(fix("din brasov", taps: "brasov"), "Brașov")
         XCTAssertEqual(autocorrect.modelSpelling(of: "bucurești"), "București")
-        for word in ["mediterană", "nr"] {
+        // Nor does a word typed without its diacritics: the list's "si" (SI), "rau" (RAU),
+        // "maine" (Maine) and "usa" (USA) are și, rău, mâine and ușa.
+        for word in ["mediterană", "nr", "si", "rau", "maine", "usa"] {
             XCTAssertNil(autocorrect.modelSpelling(of: word), word)
         }
+        // A capitalised word nothing knows, typed squarely, is a name, as in English.
+        XCTAssertNil(fix("la Ziri", taps: "ziri"))
         // Auto-capitalization off adds no capital you did not type.
         autocorrect.addsCapitals = false
         XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "bucurești")

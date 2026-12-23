@@ -867,6 +867,20 @@ keyboard, except where the iPhone's own language has no layout (Hebrew), as dict
 how that language gets written. **Bilingual autocorrect:**
 English and Romanian are selected by default until you choose other languages or Automatic.
 With Both languages on the space bar enabled, the label names both, with the primary language first.
+Romanian's model (`ro.hextm`) counts text typed without diacritics as words of their own, so
+it rates "sa" above "să" and "vreau că tu" above "vreau ca tu". Where the iPhone's dictionary
+knows the plain spelling as a word ("ca", "sa", "fata", "in"), space adds its diacritics only
+when the model has seen the word before with the marked spelling more often (`knownAccentsNeedPair`:
+"cred ca" becomes "cred că", "bun ca tine" stays), and the next word never respells it
+(`RetroactiveWordRepair`); otherwise the strip offers the marked one. `ro.spellings` gives no
+capital to a plain spelling whose marked form is a model word ("si", "rau", "maine" and "usa"
+stay, not SI, RAU, Maine and USA). A capitalised word no dictionary knows, typed squarely on its
+letters, is kept as a name in every language, not only English: beside English, Romanian read
+the typing gate's "Ziri" as "zori". On the Romanian set (`ios/scripts/typing-gate.py … ro`,
+iOS 27.3 simulator), correct words changed fell from 0.60% to 0.25% and swaps between two valid
+spellings from 1.52% to 0.34%; plain-typed words that take marks in the reference got them in
+17.8% of cases, 24.8% before, and noisy word errors rose from 15.00% to 15.48%. English beside
+Romanian: correct words changed 0.58% before, 0.12% now (0.10% alone).
 Romanian autocorrect also restores common clitic hyphens as you finish the second word
 (`l am` → `l-am`, `ti am` → `ți-am`). In bilingual typing it leaves English `I am` alone.
 The first other chosen language with Latin letters and an iOS dictionary (or Hex's Romanian
