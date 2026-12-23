@@ -43,7 +43,10 @@ struct SidekickSettings {
     }
 
     var placement: SidekickPlacement {
-        get { defaults?.string(forKey: Key.placement).flatMap(SidekickPlacement.init(rawValue:)) ?? .automatic }
+        get {
+            AdaptiveRules.active.sidekickPlacement
+                ?? defaults?.string(forKey: Key.placement).flatMap(SidekickPlacement.init(rawValue:)) ?? .automatic
+        }
         nonmutating set { defaults?.set(newValue.rawValue, forKey: Key.placement) }
     }
 

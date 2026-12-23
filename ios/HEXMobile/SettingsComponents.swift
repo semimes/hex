@@ -441,6 +441,11 @@ enum SettingsSnapshotFixture {
         scene == "settings-experiments-on-stats"
     }
 
+    /// `settings-experiments-on-rules[-edit]`: Labs scrolled to Adaptive rules, on, with two rules.
+    static var opensAtAdaptiveRules: Bool {
+        scene?.hasPrefix("settings-experiments-on-rules") == true
+    }
+
     /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
     static var opensAtClipboardHistory: Bool {
         scene == "settings-experiments-on-clipboard"
@@ -568,6 +573,12 @@ enum SettingsSnapshotFixture {
         clipboard.isEnabled = clipboardScene
         clipboard.searchAndGroups = clipboardScene
         clipboard.groups = clipboardScene ? ["Work", "Addresses"] : []
+        let rules = AdaptiveRuleStore()
+        rules.isEnabled = opensAtAdaptiveRules
+        rules.rules = opensAtAdaptiveRules ? [
+            AdaptiveRule(name: "Unfolded", width: .wide, swipeTyping: false, numberRow: true, sidekickPlacement: "side-by-side"),
+            AdaptiveRule(name: "Romanian", language: "ro", autocorrect: false),
+        ] : []
         let stats = TypingStatsSettings()
         stats.isEnabled = opensAtTypingStats
         // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.

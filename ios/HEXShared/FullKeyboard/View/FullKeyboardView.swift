@@ -616,6 +616,7 @@ final class FullKeyboardView: UIView {
         languageSettings.currentKeyboardLanguage = next
         selectionFeedback()
         syncLanguage()
+        applyAdaptiveRules()
         guard languageSettings.dictationFollowsKeyboard, model.hasFullAccess,
               languageSettings.dictationLanguage != nil else { return }
         model.onLanguageSelected?(nil)
@@ -647,6 +648,7 @@ final class FullKeyboardView: UIView {
         if engine.didSwitchField {
             plane.cancelAllTouches()
             engine.configureForField()
+            applyAdaptiveRules()
             refreshEmojiKey()
             startUndo()
             closeTools()
@@ -677,6 +679,7 @@ final class FullKeyboardView: UIView {
         plane.cancelAllTouches()
         trackpadHaptics.tearDown()
         engine.configureForField()
+        applyAdaptiveRules()
         refreshReturnKey()
         applyAppearance()
         refreshStrip()
@@ -772,6 +775,8 @@ final class FullKeyboardView: UIView {
         }
         engine.typingLog?.commitGeometry()
         syncSpatialAutocorrect()
+        // Turned, unfolded or resized: settings again, after this layout, where rules now differ.
+        if updateAdaptiveRules() { DispatchQueue.main.async { [weak self] in self?.syncSettings() } }
         let layout = engine.layout
 
         let content = CGRect(x: 0, y: lift, width: bounds.width, height: bounds.height - lift)

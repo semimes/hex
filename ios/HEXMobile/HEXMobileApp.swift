@@ -17,6 +17,7 @@ struct HEXMobileApp: App {
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()
         SidekickSettings().applyLaunchArguments()
+        AdaptiveRuleStore().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()

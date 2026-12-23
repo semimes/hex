@@ -1587,6 +1587,28 @@ one-handed mode (#36), the Sidekick host holds the one-handed host (`SidekickHos
 Scenes: `full-keyboard-sidekick[-dark]`, `-sidekick-closed` and `-sidekick-beside` (Side by side at
 any width), with `--experiment-bar-tools --experiment-macros --experiment-sidekick`.
 
+## Adaptive rules (full keyboard, Settings › Labs › Adaptive rules)
+
+Off until turned on (`experiments.adaptiveRules`, `--experiment-adaptive-rules`); off, no rule
+changes anything. After Clink's adaptive setups, each rule (`AdaptiveRule`, up to 32, as JSON in
+the App Group at `keyboard.adaptiveRules`) says when it applies and what it changes while it does:
+
+- **When**, each Any or one choice, all of which must match: the field (Text, Search, Web
+  address, Email or Numbers, from `KeyboardFieldKind`), the orientation, the width (Wide from
+  600 pt in the safe area, Sidekick's cutoff, so an iPad, an unfolded Duo or a turned iPhone; the
+  whole keyboard's width, a Sidekick column included) and the keyboard language. Hex can't tell
+  which app it's in, so there are no per-app rules.
+- **Then**, each Keep, On or Off: Autocorrect, Auto-capitalization, Swipe typing and Number row,
+  and Sidekick placement while Sidekick is on.
+
+Rules apply top to bottom: where two change the same setting, the lower one wins. The keyboard
+works out the matching rules' changes (`AdaptiveRules.active`) as it appears, when the field or
+language changes, and on layout (turned, unfolded or resized), and `FullKeyboardSettings` and
+`SidekickSettings` return them in place of the saved values. Nothing is saved over: the saved
+setting comes back once no rule changes it, and the app's Settings always shows what's saved.
+
+Scenes: `settings-experiments-on-rules[-edit]` (two sample rules, the editor open).
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so
