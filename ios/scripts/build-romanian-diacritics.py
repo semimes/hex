@@ -5,19 +5,17 @@ each word people type without them, and which words around it choose between spe
   python3 scripts/build-romanian-diacritics.py OUT TEXT... [--exclude FILE...]
   python3 scripts/build-romanian-diacritics.py OUT --prune FULL
 
-The first writes every context; --prune keeps from such a list only the contexts that move a
-word's odds (`informative`), which is what the keyboard ships.
+The first writes every context; --prune keeps from such a list only the contexts seen at least
+SHIP_CONTEXT times that move a word's odds (`informative`), one line per word, which is what the
+keyboard ships.
 
-TEXT is plain text, or a Wikipedia pages-articles dump (.xml.bz2, its articles read as text with
-markup dropped) or a Tatoeba detailed export (.tsv / .tsv.bz2, its sentence column). --exclude names
-files whose lines (a Tatoeba TSV's sentence column, a romanian_set.py .jsonl's "intended") are left out, such as the typing gate's
-held-out sentences. Hex's model (ro.hextm) counts text typed without diacritics as words, so it
-can't tell "sa" from "să"; this is counted from text written with them.
-
-Lines of OUT, sorted by their key's bytes for HexWordList's bisection, "key<TAB>spelling count ...":
+Lines of the full list, sorted by their key's bytes, "key<TAB>spelling count ...":
   plain             every spelling of a word typed without diacritics, commonest first
   plain<previous    its spellings after that word (folded, as typed without diacritics)
   plain>next        its spellings before that word
+Lines of the shipped list, sorted by the word's bytes for HexWordList's bisection,
+"plain<TAB>spellings|<previous i n ...|>next i n ...": the spellings as above, or the one alone
+without its count, then each context, with its spellings as their positions in the word's.
 Only lowercase words count (names keep their capitals elsewhere); ş and ţ read as ș and ț.
 Words are a run of letters; a hyphen or apostrophe ends one ("să-mi" is "să" then "mi").
 """
@@ -34,6 +32,7 @@ MAX_FAMILIES = 60000
 MIN_SHARE = 0.02       # a family is ambiguous when its second spelling has this share or more
 MIN_CONTEXT = 3        # contexts seen fewer times are left out
 MAX_CONTEXTS = 600     # per family and side
+SHIP_CONTEXT = 6       # contexts seen fewer times are left out of the shipped list
 
 
 def normal(text):
@@ -94,17 +93,26 @@ def informative(family, context, shift=0.25, least=6):
 
 
 def prune(full, out):
-    lines = open(full, encoding='utf-8').read().splitlines()
-    families = {k: parse(v) for k, v in (l.split('\t') for l in lines) if '<' not in k and '>' not in k}
-    kept = []
-    for line in lines:
-        key, text = line.split('\t')
+    lines = [l.split('\t') for l in open(full, encoding='utf-8').read().splitlines()]
+    families = {k: parse(v) for k, v in lines if '<' not in k and '>' not in k}
+    contexts = collections.defaultdict(list)
+    for key, text in lines:
         plain = key.split('<')[0].split('>')[0]
-        if key == plain or informative(families[plain], parse(text)):
-            kept.append(line)
+        context = parse(text)
+        if key != plain and sum(context.values()) >= SHIP_CONTEXT and informative(families[plain], context):
+            contexts[plain].append((key[len(plain)], key[len(plain) + 1:], context))
+    rows = []
+    for plain in sorted(families, key=lambda w: w.encode()):
+        family = families[plain]
+        order = list(family)
+        parts = [order[0] if len(order) == 1 else ' '.join(f'{s} {n}' for s, n in family.items())]
+        for mark, context, counts in sorted(contexts[plain]):
+            parts.append(mark + context + ' ' + ' '.join(f'{order.index(s)} {n}' for s, n in counts.items() if s in family))
+        rows.append(plain + '\t' + '|'.join(parts))
     with open(out, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(kept) + '\n')
-    print(f'{len(kept):,} of {len(lines):,} lines kept', file=sys.stderr)
+        f.write('\n'.join(rows) + '\n')
+    kept = sum(len(c) for c in contexts.values())
+    print(f'{len(rows):,} words, {kept:,} of {len(lines) - len(rows):,} contexts kept', file=sys.stderr)
 
 
 def main():

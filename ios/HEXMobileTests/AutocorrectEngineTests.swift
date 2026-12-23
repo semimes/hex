@@ -2104,13 +2104,10 @@ final class AutocorrectEngineTests: XCTestCase {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ro-\(UUID().uuidString).diacritics")
         defer { try? FileManager.default.removeItem(at: url) }
         try """
-        ca\tcă 800 ca 200
-        ca<cred\tcă 90 ca 1
-        ca>tine\tca 40 că 1
-        fata\tfață 600 fața 250 fata 150
-        fata>mea\tfața 50 fata 45
+        ca\tcă 800 ca 200|<cred 0 90 1 1|>tine 1 40 0 1
+        fata\tfață 600 fața 250 fata 150|>mea 1 50 2 45
         sa\tsă 980 sa 20
-        stiu\tștiu 100
+        stiu\tștiu
 
         """.write(to: url, atomically: true, encoding: .utf8)
         let list = try XCTUnwrap(HexWordList(url: url))
