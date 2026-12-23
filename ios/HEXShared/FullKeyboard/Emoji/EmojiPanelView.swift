@@ -19,7 +19,15 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         }
     }
     var showsKeyPopups = true
-    var metrics = KeyboardMetrics.portrait { didSet { if metrics != oldValue { setNeedsLayout() } } }
+    var metrics = KeyboardMetrics.portrait {
+        didSet {
+            guard metrics != oldValue else { return }
+            setNeedsLayout()
+            // Keys under 40 pt (Settings › Keyboard › Key size's Compact, or a view iOS made
+            // short) take the grid from four rows to three, or back: Frequently used refills to fit.
+            if let filledRows, filledRows != gridRows { fill(before: lastBefore) }
+        }
+    }
     var horizontalInset: CGFloat = 0 { didSet { if horizontalInset != oldValue { setNeedsLayout() } } }
     /// The full keyboard's current emoji key, in the panel's coordinates, when it has one: only
     /// its x and width are used. ABC takes both, under the thumb that just lifted off the key
@@ -193,9 +201,12 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
     /// ones, then the first smileys).
     /// The text before the cursor the panel was last filled for, so a pin can fill it again.
     private var lastBefore: String?
+    /// The grid's rows when the panel was last filled; nil before it was.
+    private var filledRows: Int?
 
     func fill(before: String?) {
         lastBefore = before
+        filledRows = gridRows
         var scores: [Int: Float] = [:]
         var frequent: [Int] = []
         let capacity = frequentCapacity

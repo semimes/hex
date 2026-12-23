@@ -111,6 +111,10 @@ struct HEXMobileApp: App {
             } else if case .keyboardSettings = request {
                 openedFromKeyboard = false
                 openPage = .keyboard
+            } else if case .macroSettings = request {
+                openedFromKeyboard = false
+                ExperimentsSettingsPage.opensAt = MacrosSettingsSection.anchor
+                openPage = .experiments
             } else if case .home = request {
                 openedFromKeyboard = false
                 showSetup = false
