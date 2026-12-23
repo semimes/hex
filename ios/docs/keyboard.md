@@ -1493,7 +1493,7 @@ Off, the clipboard panel is drawn exactly as it was.
   group is saved with the clip (`ClipboardEntry.group`); files from before groups load unchanged.
 
 Scenes: `full-keyboard-clipboard`, `-clipboard-groups`, `-clipboard-group` and
-`-clipboard-search` (each also `-dark`), with an in-memory store; `settings-experiments-clipboard`
+`-clipboard-search` (each also `-dark`), with an in-memory store; `settings-experiments-on-clipboard`
 opens Labs at the card with the lab on and two groups.
 
 ## Background (full keyboard and dictation bar)

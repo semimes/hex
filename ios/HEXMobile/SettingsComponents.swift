@@ -434,9 +434,9 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
-    /// `settings-experiments-clipboard`: Labs scrolled to Clipboard history.
+    /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
     static var opensAtClipboardHistory: Bool {
-        scene == "settings-experiments-clipboard"
+        scene == "settings-experiments-on-clipboard"
     }
 
     static var scrollsToEnd: Bool {
@@ -529,7 +529,7 @@ enum SettingsSnapshotFixture {
         keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
-        // `settings-experiments-clipboard`: Labs opened at Clipboard history, with Search and
+        // `settings-experiments-on-clipboard`: Labs opened at Clipboard history, with Search and
         // groups on and two groups.
         let clipboard = ClipboardHistorySettings()
         let clipboardScene = opensAtClipboardHistory
