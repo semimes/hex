@@ -1346,6 +1346,7 @@ final class FullKeyboardEngine {
         }
         if !afterSwipe, finishWord(ending: ending) {
             rememberFinishedWord(typed: token, taps: taps, space: point)
+            respellEarlierRomanian()
             lastSpaceAt = now
             layerState.didInsert(" ", field: field)
             rebuildLayoutIfNeeded()
@@ -1354,7 +1355,10 @@ final class FullKeyboardEngine {
             return
         }
         insert(ending, source: "key")
-        if !afterSwipe, let token { rememberFinishedWord(typed: token, taps: taps, space: point) }
+        if !afterSwipe, let token {
+            rememberFinishedWord(typed: token, taps: taps, space: point)
+            respellEarlierRomanian()
+        }
         else if let previousSwiped, ending == " " { rememberFinishedSwipedWord(previousSwiped) }
         lastSpaceAt = now
         typingLog?.context("space")

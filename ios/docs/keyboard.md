@@ -887,7 +887,10 @@ keys and Romanian beside them, a word English lacks takes Romanian's marks, as d
 words around lean Romanian on (a word with ă â î ș ț, or one only Romanian knows; even, the
 bilingual lean), or, with nothing either way and English leaving it, one rare in English that
 Romanian writes with marks at least 95% of the time ("si" is "și"); after English words nothing
-does ("the cat" stays). With Romanian keys and English beside them, a word English knows after
+does ("the cat" stays) until Romanian words follow: once space finishes a word, a plain word up to
+three before the last two takes its marks when the two words after it lean Romanian (by two for
+a word English uses often) and, with the two before it, not English (`respellEarlierRomanian`:
+"Hi si eu stiu" becomes "Hi și eu știu" at "stiu"). With Romanian keys and English beside them, a word English knows after
 English words stays. `ro.spellings` gives no capital to a plain spelling whose marked form is a
 model word ("si", "rau", "maine" and "usa" stay, not SI, RAU, Maine and USA), and a capitalised
 word no dictionary knows, typed squarely on its letters, is kept as a name in every language, not

@@ -88,6 +88,60 @@ extension FullKeyboardEngine {
         return theirs.isEmpty ? nil : (previous, theirs, " " + last + ending)
     }
 
+    /// Romanian you mix with English: a plain word before the one the next word revises
+    /// (`RetroactiveWordRepair`) takes its diacritics once the sentence's words lean Romanian, as
+    /// "si" in "Hi si eu stiu" does at "stiu". Called once space finishes a word; looks up to
+    /// three words before the last two, within the sentence. The two words after it must lean
+    /// Romanian (by two for a word English uses often) and, with the two before, not English. A
+    /// word with marks and one you put back are left.
+    func respellEarlierRomanian() {
+        guard autocorrect.isEnabled, field.takesWords, target.autocorrectionType != .no,
+              activeRetroactiveUndo == nil, let partner = autocorrect.workingPartner,
+              autocorrect.language == .romanian || partner.language == .romanian,
+              let before = typingContext else { return }
+        let english = autocorrect.language == .romanian ? partner : autocorrect
+        let romanian = autocorrect.language == .romanian ? autocorrect : partner
+        let tail = before.hasSuffix(" ") && !before.hasSuffix("  ") ? " " : ""
+        guard tail == " " || before.last?.isLetter == true else { return }
+        let text = String(before.dropLast(tail.count))
+        let pieces = text.split(separator: " ", omittingEmptySubsequences: false)
+        var words = Array(pieces.reversed().prefix { !$0.isEmpty && $0.allSatisfy(\.isLetter) }.reversed()).map(String.init)
+        guard words.count >= 3 else { return }
+        let start = text.count - words.joined(separator: " ").count
+        var changed = false
+        for i in max(0, words.count - 5)..<(words.count - 2) where RomanianDiacritics.isPlain(words[i].lowercased()) {
+            // The two words after it must lean Romanian (by two for a word English uses often), and
+            // with the two before, not English.
+            let after = Array(words[(i + 1)...].prefix(2)), around = Array(words[max(0, i - 2)..<i]) + after
+            let needed = english.knowsAsTyped(words[i]) && english.isCommon(words[i]) ? 2 : 1
+            guard autocorrect.romanianLean(after, english: english, romanian: romanian) >= needed,
+                  autocorrect.romanianLean(around, english: english, romanian: romanian) >= 0 else { continue }
+            let prefix = String(text.prefix(start + words[..<i].reduce(0) { $0 + $1.count + 1 }))
+            guard let spelled = autocorrect.romanianSpelling(
+                of: words[i], typed: words[i], previous: i > 0 ? words[i - 1] : nil, next: words[i + 1],
+                startsSentence: AutocorrectEngine.startsSentence(before: prefix + words[i], token: words[i]), around: around
+            ), spelled != words[i], RomanianDiacritics.fold(spelled.lowercased()) == words[i].lowercased(),
+                  !retroactiveRepair.isSuppressed(wrong: words[i], right: spelled) else { continue }
+            words[i] = spelled
+            changed = true
+        }
+        guard changed else { return }
+        let old = String(text.dropFirst(start)) + tail
+        let new = words.joined(separator: " ") + tail
+        let last = autocorrect.revertibleCorrection(before: text)
+        typingLog?.edit("autocorrect", [
+            TypingLogField("deleted", .string(old)),
+            TypingLogField("inserted", .string(new)),
+            TypingLogField("src", .string("earlier_romanian")),
+        ])
+        replaceRetroactiveSpan(
+            from: old, to: new, plainInserted: new, prefixPlain: String(before.dropLast(old.count)),
+            prefixCap: zip(old, new).prefix { $0 == $1 }.count
+        )
+        // Space's own fix, if any, stays one tap from what you typed.
+        if let last { recordCorrection(original: last.original, corrected: last.corrected, ending: tail, changes: last.changes) }
+    }
+
     /// A Romanian word the next word respelled with other marks: the strip offers what you typed
     /// (`romanianSpellingSwap`) rather than the spelling space put in.
     func isRomanianRespelling(_ unit: RetroactiveWordRepair.UndoUnit) -> Bool {
