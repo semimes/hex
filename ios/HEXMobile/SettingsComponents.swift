@@ -406,9 +406,65 @@ struct SettingsSegments<Item: Hashable>: View {
 ///   `settings-keyboard-languages[-on]` opens Keyboard › Languages.
 ///   `settings-keyboard-keys[-compact|-roomy][-turned]` opens Keyboard › Key size at that preset
 ///   (Balanced without one), its preview turned with `-turned`.
+///   `settings-experiments-themes[-edit][-light]` opens Labs › Key colors › Theme with two
+///   made themes (`-edit`: the first in the builder).
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
+/// A layout and three profiles for the layout and profile scenes: English QWERTY with a top row
+/// of symbols, € on a held e, and a starred A key, in use; Everyday, Work and Romanian.
+enum LayoutEditorFixture {
+    static let layoutID = UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D11")!
+    /// The layout's page of its own, Code, which a key after M opens.
+    static let pageLayer = KeyboardLayer.custom(UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D12")!)
+
+    @MainActor
+    static func seed() {
+        #if DEBUG
+        var layout = CustomKeyboardLayout.duplicate(.english, letters: .qwerty, name: "My QWERTY")
+        layout.id = layoutID
+        layout.pages[0].topRow = ["!", "?", "@", "#", "&", "(", ")", "-", "'", "\""].map { .init(output: $0) }
+        if var rows = layout.pages[0].rows, let e = rows[0].firstIndex(where: { $0.output == "e" }) {
+            rows[0][e].alternates = ["€", "é", "è", "ə"]
+            rows[2].append(.init(output: "{}", label: "{}", action: .page(pageLayer)))
+            layout.pages[0].rows = rows
+        }
+        layout.pages.append(.init(id: pageLayer, name: "Code", rows: [
+            ["{", "}", "[", "]", "(", ")", "<", ">", "=", ";"].map { .init(output: $0) },
+            ["func", "let", "var", "if", "else", "return"].map { .init(output: $0) },
+            [
+                .init(output: "=>"), .init(output: "->"), .init(output: "//"),
+                .init(output: "date", label: "Date", action: .macro(KeyboardMacro.starters[0].id)),
+                .init(output: "ABC", action: .page(.letters)),
+            ],
+        ]))
+        let store = CustomLayoutStore()
+        store.layouts.forEach { store.delete(id: $0.id) }
+        store.save(layout)
+        LanguageSettings().keyboardLanguages = [.english, .romanian]
+        FullKeyboardSettings().customLayouts = true
+        FullKeyboardSettings().keyboardProfiles = true
+        FullKeyboardSettings().macros = true
+        LanguageSettings().setCustomLayout(layout)
+        // Three setups that look different: Everyday on My QWERTY, Work on the built-in QWERTZ
+        // with the number row, Romanian first with English.
+        let profiles = KeyboardProfileStore()
+        profiles.profiles.forEach { profiles.delete(id: $0.id) }
+        func id(_ index: Int) -> UUID { UUID(uuidString: "6E0D3F7A-21C4-4F0B-9B57-2A6C1B9E0D2\(index)")! }
+        let everyday = profiles.capture(name: "Everyday", id: id(0))
+        profiles.save(everyday)
+        LanguageSettings().setLetterLayout(.qwertz, for: .english)
+        FullKeyboardSettings().numberRow = true
+        profiles.save(profiles.capture(name: "Work", id: id(1)))
+        FullKeyboardSettings().numberRow = false
+        LanguageSettings().setCustomLayout(layout)
+        LanguageSettings().keyboardLanguages = [.romanian, .english]
+        profiles.save(profiles.capture(name: "Romanian", id: id(2)))
+        profiles.apply(everyday)
+        #endif
+    }
+}
+
 enum SettingsSnapshotFixture {
     static let scene: String? = {
         #if DEBUG
@@ -473,6 +529,13 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-languages") == true
     }
 
+    /// `settings-keyboard-layouts`, `-layout-editor`, `-layout-key` and `-profiles`: Keyboard ›
+    /// Layouts (or Profiles) open, on a seeded layout and three profiles (`LayoutEditorFixture`).
+    static var opensKeyboardLayouts: String? {
+        guard let scene, scene.hasPrefix("settings-keyboard-layout") || scene == "settings-keyboard-profiles" else { return nil }
+        return String(scene.dropFirst("settings-keyboard-".count))
+    }
+
     /// Example counts for the stats scene: two weeks with a day off two days ago, so a 2-day streak.
     static func sampleTypingStats(now: Date = Date()) -> [String: TypingStatsDay] {
         let calendar = Calendar.current
@@ -492,6 +555,16 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-keys") == true
     }
 
+    /// `settings-experiments-themes[-edit][-light]`: Labs › Key colors › Theme, open on a
+    /// made theme in use (`-edit`: in the builder), its preview on dark glass (light with `-light`).
+    static var opensKeyboardThemes: Bool {
+        scene?.hasPrefix("settings-experiments-themes") == true
+    }
+
+    static var opensThemeEditor: Bool {
+        opensKeyboardThemes && scene?.contains("-edit") == true
+    }
+
     /// Writes the page's switches to the App Group so every run renders the same.
     @MainActor
     static func applyDefaults() {
@@ -499,7 +572,7 @@ enum SettingsSnapshotFixture {
         guard let scene, scene.hasPrefix("settings-") else { return }
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
-        keyboard.isEnabled = on || opensKeyboardLanguages || opensKeySize
+        keyboard.isEnabled = on || opensKeyboardLanguages || opensKeySize || opensKeyboardLayouts != nil
         keyboard.keySizeLab = on || opensKeySize
         keyboard.keySize = !opensKeySize ? .standard
             : scene.contains("-roomy") ? KeyboardKeySize.Preset.roomy.size
@@ -536,8 +609,19 @@ enum SettingsSnapshotFixture {
         keyboard.periodPunctuation = on
         keyboard.emojiShortcodes = on
         keyboard.emojiLettersUnderEmojiKey = on
-        keyboard.keyboardThemesEnabled = false
+        keyboard.keyboardThemesEnabled = opensKeyboardThemes
         keyboard.keyboardTheme = .automatic
+        KeyboardThemeLibrary().themes = []
+        if opensKeyboardThemes {
+            let lagoon = KeyboardThemeDocument(
+                name: "Lagoon", keys: RGB(0x1F5F6B), returnKey: RGB(0xF59E0B), labels: .light, material: .gloss
+            )
+            KeyboardThemeLibrary().themes = [
+                lagoon,
+                KeyboardThemeDocument(name: "Frost", keys: RGB(0x3B4A6B), returnKey: RGB(0x60A5FA), material: .glass),
+            ]
+            keyboard.keyboardTheme = .custom(lagoon.id)
+        }
         keyboard.suggestSwearWords = on
         keyboard.keyPopups = true
         keyboard.animateSuggestions = true
@@ -619,6 +703,9 @@ enum SettingsSnapshotFixture {
             )
             UserDefaults.standard.removeObject(forKey: ReviewPrompt.promptedVersionKey)
         }
+        keyboard.customLayouts = opensKeyboardLayouts != nil
+        keyboard.keyboardProfiles = opensKeyboardLayouts != nil
+        if opensKeyboardLayouts != nil { LayoutEditorFixture.seed() }
         #endif
     }
 }

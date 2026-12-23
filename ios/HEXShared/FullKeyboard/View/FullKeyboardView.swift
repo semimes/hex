@@ -152,10 +152,10 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Emoji shortcodes, cached by `syncEmojiShortcodes`: the strip
     /// offers emoji for a ":name" and the closing ":" completes one while it is on.
     var emojiShortcodesEnabled = false
-    /// Settings › Labs › Key colors: Automatic keeps iOS's glass; another theme
-    /// paints the keyboard's own colours. Read again by `syncSettings`, which rebuilds the
-    /// palette when it changes.
-    var keyboardTheme = FullKeyboardSettings().effectiveKeyboardTheme
+    /// Settings › Labs › Key colors: Automatic keeps Apple's keys; a preset or a theme made in
+    /// the builder paints the keys in its colours and material. Read again by `syncSettings`,
+    /// which rebuilds the palette when it changes.
+    var keyStyle = FullKeyboardSettings().effectiveKeyStyle
     struct TapOffsetsKey: Equatable {
         let hasModel: Bool
         let journalID: ObjectIdentifier?
@@ -330,6 +330,7 @@ final class FullKeyboardView: UIView {
             self?.onReturnKey?()
         }
         engine.onEmojiKey = { [weak self] in self?.emojiKeyTapped() }
+        engine.runsMacro = { [weak self] in self?.runMacroKey($0) ?? false }
         engine.onDismissKey = { [weak self] in self?.hostController?.dismissKeyboard() }
         engine.onLanguageSwipe = { [weak self] step in self?.switchLanguage(by: step) }
         engine.onHoldSpaceDictate = { [weak self] in self?.hexKeyHeld(from: "space_hold") }
@@ -447,6 +448,8 @@ final class FullKeyboardView: UIView {
 
     /// Asks the host to apply `preferredHeight` now (the keyboard extension resizes itself).
     var onPreferredHeightChange: (() -> Void)?
+    /// A profile was switched from the Hex menu (`switchProfile(to:)`), so the host reads its settings.
+    var onProfileApplied: (() -> Void)?
 
     /// How much of the lift the view actually has yet, so nothing jumps before the host grows it.
     var appliedLift: CGFloat {
@@ -546,6 +549,24 @@ final class FullKeyboardView: UIView {
         didSet { syncLanguage() }
     }
 
+    /// Settings' layout editor: shows `layer`, the page being edited, unless it already shows.
+    func showPage(_ layer: KeyboardLayer) {
+        guard engine.layerState.layer != layer else { return }
+        engine.cancelAllTouches()
+        engine.layerState.switchTo(layer)
+        engine.rebuildLayout(cause: "layer_key")
+        setNeedsLayout()
+    }
+
+    /// Whether the Hex menu offers Settings › Keyboard › Profiles; the layout editor's preview,
+    /// which types on the layout being edited, doesn't.
+    var offersProfiles = true
+
+    /// Fixtures and Settings' layout editor preview pin a custom layout (`KeyboardLayout.custom`).
+    var customLayoutOverride: CustomKeyboardLayout? {
+        didSet { syncLanguage() }
+    }
+
     /// Where Languages and the language last switched to are kept; tests give their own.
     var languageSettings = LanguageSettings() {
         didSet { syncLanguage() }
@@ -588,6 +609,8 @@ final class FullKeyboardView: UIView {
         }
         // The keys' language's layout: with English and Spanish, or German, on one keyboard, the first one's.
         let letters = letterLayoutOverride.map(list.layout.offered) ?? settings.letterLayout(for: list.layout)
+        // Settings › Keyboard › Layouts: a custom layout picked for the keys' language.
+        let custom = customLayoutOverride ?? (letterLayoutOverride == nil ? settings.customLayout(for: list.layout) : nil)
         // The host spells and autocorrects in the input mode's language, which supersedes the
         // Info.plist's `mul` (`primaryLanguage`): report every change, a space-bar switch too.
         let identifier = list.current.inputModeLanguage
@@ -595,11 +618,17 @@ final class FullKeyboardView: UIView {
             reportedInputModeLanguage = identifier
             hostController?.primaryLanguage = identifier
         }
-        guard list != languages || engine.language != list.current || engine.letterLayout != letters else { return }
+        guard list != languages || engine.language != list.current || engine.letterLayout != letters
+            || engine.customLayout != custom else { return }
         languages = list
         engine.switchesLanguage = list.switches
         engine.layoutLanguage = list.layout == list.current ? nil : list.layout
-        engine.letterLayout = letters
+        let hadNumberRow = engine.hasNumberRow
+        engine.performBatchUpdates {
+            engine.letterLayout = letters
+            engine.customLayout = custom
+        }
+        if engine.hasNumberRow != hadNumberRow { onPreferredHeightChange?() }
         engine.language = list.current
         syncSpatialAutocorrect()
         refreshSpaceLabel()
@@ -859,7 +888,7 @@ final class FullKeyboardView: UIView {
     func applyAppearance() {
         let isDark = appearanceOverride
             ?? FullKeyboardPalette.isDark(traits: traitCollection)
-        let next = FullKeyboardPalette(isDark: isDark, theme: keyboardTheme)
+        let next = FullKeyboardPalette(isDark: isDark, style: keyStyle)
         // iOS's glass is the background, with or without a theme: a theme colours the keys.
         backgroundColor = drawsBackdrop ? next.backdrop : .clear
         stripView.inSystemPlatter = !drawsBackdrop
@@ -883,6 +912,8 @@ final class FullKeyboardView: UIView {
         clipboardResults?.palette = next
         macroPanel?.palette = next
         panelSession?.view.palette = next
+        // Sidekick's column takes the palette as its host lays out.
+        sidekickHost?.setNeedsLayout()
     }
 
     func refreshReturnKey() {
@@ -1374,6 +1405,13 @@ final class FullKeyboardView: UIView {
                 self?.switchLanguage(by: 1)
                 self?.dismissStyleMenu()
             }
+        }
+        let profileStore = KeyboardProfileStore(defaults: languageSettings.storage)
+        let profiles = profileStore.profiles
+        if !profiles.isEmpty, offersProfiles, FullKeyboardSettings(defaults: languageSettings.storage).keyboardProfiles {
+            menu.profiles = profiles.map { ($0.id, $0.name) }
+            menu.activeProfile = profileStore.activeID
+            menu.onProfile = { [weak self] id in self?.switchProfile(to: id) }
         }
         if engine.pad == nil, engine.posture == .phone, FullKeyboardSettings().compactKeyboardMenu {
             menu.compactKeyboard = engine.compact

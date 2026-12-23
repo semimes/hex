@@ -18,6 +18,8 @@ extension KeyboardLayout {
             return ["%", "-", "+", "=", "/", ";", ":"].map { ($0, nil) } + [(",", "!"), (".", "?")]
         case .symbols:
             return ["§", "|", "~", "…", "\\", "<", ">", "!", "?"].map { ($0, nil) }
+        case .custom:
+            return []
         case .letters:
             switch rowThree.count {
             // English, German, QWERTY and QWERTZ: , and ! then . and ?
@@ -29,8 +31,17 @@ extension KeyboardLayout {
         }
     }
 
-    static func padRows(layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout) -> (top: [String], middle: [String], bottom: [(String, String?)]) {
+    static func padRows(
+        layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout, custom: CustomKeyboardLayout? = nil
+    ) -> (top: [String], middle: [String], bottom: [(String, String?)]) {
         let digits = "1234567890".map(String.init)
+        // A custom layout's page: its rows, and on the letters page Apple's two-symbol keys after
+        // row 3 (AZERTY's three after six letters, else , ! and . ?).
+        if let rows = custom?.rows(for: layer) {
+            let pairs: [(String, String?)] = layer != .letters ? []
+                : rows[2].count == 6 ? [(",", "?"), (".", "!"), ("'", ":")] : [(",", "!"), (".", "?")]
+            return (rows[0], rows[1], rows[2].map { ($0, nil) } + pairs)
+        }
         switch layer {
         case .letters:
             // The iPhone's French apostrophe key is the iPad's ' and : pair key (`padPairs`).
@@ -40,6 +51,8 @@ extension KeyboardLayout {
             return (digits, ["@", "#", "$", "&", "*", "(", ")", "'", "\""], padPairs(letters: [], layer: .numbers))
         case .symbols:
             return (digits, ["€", "£", "¥", "_", "^", "[", "]", "{", "}"], padPairs(letters: [], layer: .symbols))
+        case .custom:
+            return ([], [], [])
         }
     }
 
@@ -48,8 +61,11 @@ extension KeyboardLayout {
     static let padReturnRatio: CGFloat = 1.24
 
     /// The letter key's width on a docked iPad for these rows across `innerWidth`.
-    static func padLetterWidth(innerWidth: CGFloat, metrics m: KeyboardMetrics, layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout) -> CGFloat {
-        let rows = padRows(layer: layer, language: language, letters: letters)
+    static func padLetterWidth(
+        innerWidth: CGFloat, metrics m: KeyboardMetrics, layer: KeyboardLayer, language: KeyboardLanguage, letters: KeyboardLetterLayout,
+        custom: CustomKeyboardLayout? = nil
+    ) -> CGFloat {
+        let rows = padRows(layer: layer, language: language, letters: letters, custom: custom)
         let available = innerWidth - 2 * m.side
         let g = m.gap
         let n1 = CGFloat(rows.top.count), n2 = CGFloat(rows.middle.count), n3 = CGFloat(rows.bottom.count)
@@ -79,18 +95,32 @@ extension KeyboardLayout {
         showsEmoji: Bool,
         inset: CGFloat,
         language: KeyboardLanguage,
-        letters: KeyboardLetterLayout
+        letters: KeyboardLetterLayout,
+        custom: CustomKeyboardLayout? = nil
     ) -> [KeyboardKey] {
         let innerWidth = width - 2 * inset
-        let rows = padRows(layer: layer, language: language, letters: letters)
-        let lw = padLetterWidth(innerWidth: innerWidth, metrics: m, layer: layer, language: language, letters: letters)
+        let rows = padRows(layer: layer, language: language, letters: letters, custom: custom)
+        let lw = padLetterWidth(innerWidth: innerWidth, metrics: m, layer: layer, language: language, letters: letters, custom: custom)
         let g = m.gap, pitch = lw + g
         let left = inset + m.side, right = width - inset - m.side
 
-        func rowY(_ row: Int) -> CGFloat { m.stripArea + m.keysTop + CGFloat(row) * (m.keyHeight + m.rowGap) }
+        func rowY(_ row: Int) -> CGFloat {
+            if row == numberRowIndex { return m.stripArea + m.keysTop }
+            return m.stripArea + m.keysTop + m.numberRowPitch + CGFloat(row) * (m.keyHeight + m.rowGap)
+        }
         var drawn: [(kind: KeyKind, row: Int, frame: CGRect, label: String, shifted: String?)] = []
         func add(_ kind: KeyKind, _ row: Int, _ x: CGFloat, _ w: CGFloat, _ label: String, shifted: String? = nil) {
-            drawn.append((kind, row, CGRect(x: x, y: rowY(row), width: w, height: m.keyHeight), label, shifted))
+            let h = row == numberRowIndex ? m.numberRowHeight : m.keyHeight
+            drawn.append((kind, row, CGRect(x: x, y: rowY(row), width: w, height: h), label, shifted))
+        }
+
+        // A custom layout's top row (`CustomKeyboardLayout.Page.topRow`) above row 1, its keys
+        // a letter wide and centred; the iPad has no Number row switch of its own.
+        if drawsNumberRow(m) {
+            let band = numberRowKeys(for: layer, language: language, custom: custom)
+            let bandW = min(lw, (right - left - CGFloat(band.count - 1) * g) / CGFloat(max(1, band.count)))
+            var bx = (left + right - CGFloat(band.count) * bandW - CGFloat(band.count - 1) * g) / 2
+            for ch in band { add(.character(ch), numberRowIndex, bx, bandW, ch); bx += bandW + g }
         }
 
         // Row 1: the top row, then delete to the edge.
@@ -106,7 +136,7 @@ extension KeyboardLayout {
         let page: (KeyKind, String) = switch layer {
         case .letters: (.shift, "shift")
         case .numbers: (.layerSwitch(.symbols), "#+=")
-        case .symbols: (.layerSwitch(.numbers), "123")
+        case .symbols, .custom: (.layerSwitch(.numbers), "123")
         }
         add(page.0, 2, left, shiftW, page.1)
         x = left + shiftW + g
@@ -143,10 +173,11 @@ extension KeyboardLayout {
         // strip's band and row 4 to the keyboard's bottom, as the iPhone's (`buildKeys`).
         let top = m.stripArea - max(m.stripBottom, stripTouchBand)
         var keys: [KeyboardKey] = []
-        for row in 0..<4 {
+        let firstRow = drawsNumberRow(m) ? numberRowIndex : 0
+        for row in [numberRowIndex, 0, 1, 2, 3] {
             let rowKeys = drawn.filter { $0.row == row }.sorted { $0.frame.minX < $1.frame.minX }
-            let y0 = row == 0 ? top : rowY(row) - m.rowGap / 2
-            let y1 = row == 3 ? m.totalHeight : rowY(row + 1) - m.rowGap / 2
+            let y0 = row == firstRow ? top : rowY(row) - m.rowGap / 2
+            let y1 = row == 3 ? m.totalHeight : rowY(row == numberRowIndex ? 0 : row + 1) - m.rowGap / 2
             for (i, item) in rowKeys.enumerated() {
                 let x0 = i == 0 ? 0 : (rowKeys[i - 1].frame.maxX + item.frame.minX) / 2
                 let x1 = i == rowKeys.count - 1 ? width : (item.frame.maxX + rowKeys[i + 1].frame.minX) / 2

@@ -574,6 +574,22 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "Custom layouts"),
+                detail: String(localized: "Make your own keyboard layouts, every page, in Settings › Keyboard › Layouts. Off, the keyboard goes back to its built-in layout and keeps what you made"),
+                isOn: keyboardBinding(\.customLayouts)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Keyboard profiles"),
+                detail: String(localized: "Save keyboard setups under names and switch them from the Hex key's menu. Off, your profiles stay saved"),
+                isOn: keyboardBinding(\.keyboardProfiles)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Hold space to dictate"),
                 detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space"),
                 isOn: keyboardBinding(\.holdSpaceDictates)
@@ -636,18 +652,7 @@ struct ExperimentsSettingsPage: View {
 
             if keyboardThemesOn {
                 SettingsDivider()
-                KeyboardThemeRow(
-                    theme: Binding(
-                        get: {
-                            _ = revision
-                            return FullKeyboardSettings().keyboardTheme
-                        },
-                        set: { value in
-                            FullKeyboardSettings().keyboardTheme = value
-                            revision += 1
-                        }
-                    )
-                )
+                KeyboardThemeRow(revision: $revision)
             }
 
             // Only relevant on foldable hardware (iPhone Duo): hide on slab iPhones.
@@ -830,35 +835,6 @@ struct ExperimentsSettingsPage: View {
     private func refreshAdaptiveTouchStatus() {
         adaptiveTouchStatus = SettingsSnapshotFixture.adaptiveTouchStatus
             ?? AdaptiveTouchStatus.current(fullAccessConfirmed: KeyboardBridge().fullAccessSeenAt != nil)
-    }
-}
-
-/// Experiments › Key colors: the colour the full keyboard's keys take while it's on.
-private struct KeyboardThemeRow: View {
-    @Binding var theme: KeyboardTheme
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SettingsRowLabel(title: String(localized: "Color"))
-            Spacer(minLength: 8)
-            Menu {
-                ForEach(KeyboardTheme.allCases, id: \.self) { option in
-                    Button {
-                        theme = option
-                    } label: {
-                        if theme == option {
-                            Label(option.name, systemImage: "checkmark")
-                        } else {
-                            Text(option.name)
-                        }
-                    }
-                }
-            } label: {
-                SettingsMenuValue(value: theme.name)
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
     }
 }
 

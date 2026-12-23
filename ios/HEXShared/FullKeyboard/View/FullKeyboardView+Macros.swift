@@ -64,6 +64,14 @@ extension FullKeyboardView {
         panel.horizontalInset = engine.layout.horizontalInset
     }
 
+    /// A custom layout key's macro (`KeyAction.macro`), while Settings › Labs › Macros is on and
+    /// the macro still exists; otherwise the key types its text.
+    func runMacroKey(_ id: UUID) -> Bool {
+        guard FullKeyboardSettings().macros, let macro = KeyboardMacroStore().macros.first(where: { $0.id == id }) else { return false }
+        runMacro(macro)
+        return true
+    }
+
     /// Fills the macro's tokens, runs its script if it has one, and types the result where
     /// the cursor is, over any selection. The panel stays up when it typed nothing, to say why.
     func runMacro(_ macro: KeyboardMacro) {

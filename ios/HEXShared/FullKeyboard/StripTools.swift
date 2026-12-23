@@ -323,6 +323,8 @@ final class StripToolsView: UIView {
 
     private func arrowInk(_ pose: StripToolsMotion.Pose) -> CGColor {
         let turn = min(1, max(0, pose.turn))
+        // Under a theme the arrow is on a key of the theme's colour, in its label colour either way.
+        guard palette.hasSystemKeys else { return palette.keyText.cgColor }
         guard turn > 0, turn < 1 else { return (turn == 0 ? palette.textMuted : palette.textBase).cgColor }
         func parts(_ color: UIColor) -> [CGFloat] {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -409,7 +411,8 @@ final class StripToolsView: UIView {
         private let dot = StripToolsView.dot(5)
         var palette = FullKeyboardPalette(isDark: false) {
             didSet {
-                knob.backgroundColor = palette.functionFill
+                // A theme's key under the arrow; on the system keys, the glass's chip.
+                knob.backgroundColor = palette.hasSystemKeys ? palette.functionFill : palette.keyFill
                 dot.backgroundColor = palette.actionFill
             }
         }
@@ -469,9 +472,9 @@ final class StripToolsView: UIView {
         var isLit = false { didSet { if isLit != oldValue { refresh() } } }
         var palette = FullKeyboardPalette(isDark: false) {
             didSet {
-                pill.backgroundColor = palette.stripPillFill
-                icon.tintColor = palette.textBase
+                icon.tintColor = palette.hasSystemKeys ? palette.textBase : palette.keyText
                 dot.backgroundColor = palette.actionFill
+                refresh()
             }
         }
 
@@ -496,8 +499,17 @@ final class StripToolsView: UIView {
 
         private func refresh() {
             StripToolsView.dip(icon, isHighlighted)
+            let active = isHighlighted || isLit
             UIView.animate(withDuration: 0.1, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) {
-                self.pill.alpha = self.isHighlighted || self.isLit ? 1 : 0
+                // On the system keys a tool is a bare symbol on the glass with a capsule only while
+                // pressed or open; under a theme every tool sits on a key of the theme's colour.
+                if self.palette.hasSystemKeys {
+                    self.pill.backgroundColor = self.palette.stripPillFill
+                    self.pill.alpha = active ? 1 : 0
+                } else {
+                    self.pill.backgroundColor = active ? self.palette.keyPressedFill : self.palette.keyFill
+                    self.pill.alpha = 1
+                }
             }
         }
 

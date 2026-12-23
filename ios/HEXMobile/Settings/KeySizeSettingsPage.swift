@@ -217,12 +217,12 @@ private struct KeySizeSlider: View {
 
 /// The keyboard as Key size makes it: the keys `KeyboardLayout` lays out for this iPhone's or
 /// iPad's screen, with Settings › Keyboard's number row, Gboard layout and Hex key side, scaled to the
-/// page's column and drawn in the keyboard's dark colors. Its height is the keyboard's, to scale.
+/// page's column and drawn in the keyboard's dark colors, or in a theme's (Key colors' pages).
+/// Its height is the keyboard's, to scale.
 struct KeyboardSizePreview: View {
     let size: KeyboardKeySize
     let orientation: KeyboardOrientation
-
-    private static let palette = FullKeyboardPalette(isDark: true)
+    var palette = FullKeyboardPalette(isDark: true)
 
     private var layout: KeyboardLayout {
         let settings = FullKeyboardSettings()
@@ -263,7 +263,7 @@ struct KeyboardSizePreview: View {
                     }
                 }
             }
-            .background(Color(uiColor: Self.palette.backdrop))
+            .background(Color(uiColor: palette.backdrop))
             .clipShape(RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
             .accessibilityElement()
             .accessibilityLabel(String(localized: "Keyboard preview"))
@@ -271,7 +271,7 @@ struct KeyboardSizePreview: View {
     }
 
     private func draw(_ layout: KeyboardLayout, in context: inout GraphicsContext) {
-        let palette = Self.palette
+        let palette = palette
         let m = layout.metrics
         // The suggestion strip's three words, so the keys sit under a strip as they will.
         if m.stripHeight > 0 {
@@ -286,10 +286,15 @@ struct KeyboardSizePreview: View {
             }
         }
         for key in layout.keys {
-            let path = Path(roundedRect: key.frame, cornerRadius: m.cornerRadius, style: .continuous)
             let isAction = key.kind == .returnKey
-            context.fill(path, with: .color(Color(uiColor: isAction ? palette.actionFill : palette.keyFill)))
-            let ink = Color(uiColor: palette.keyText)
+            // The keyboard's own keycap drawing, so a theme's material looks as it will.
+            context.withCGContext { cg in
+                cg.fillKeycap(
+                    key.frame, fill: isAction ? palette.actionFill : palette.keyFill,
+                    radius: m.cornerRadius, material: palette.material
+                )
+            }
+            let ink = Color(uiColor: isAction ? .white : palette.keyText)
             let center = CGPoint(x: key.frame.midX, y: key.frame.midY)
             if let symbol = Self.symbol(for: key.kind) {
                 context.draw(Text(Image(systemName: symbol)).font(.system(size: 17)).foregroundColor(ink), at: center)

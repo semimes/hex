@@ -166,7 +166,8 @@ final class HexKeyControl: UIControl {
                 cap,
                 fill: isHighlighted ? palette.keyPressedFill : palette.keyFill,
                 shadow: palette.keyShadow,
-                radius: cornerRadius
+                radius: cornerRadius,
+                material: palette.material
             )
         } else if isHighlighted {
             // In the strip the mark floats on iOS's glass at rest; draw its capsule only while pressed.
@@ -555,9 +556,15 @@ final class PanelKeyButton: UIControl {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         if isHighlighted {
             // A plain one (the emoji panel's ABC and delete) is on the glass, not a key.
-            context.fillKeycap(bounds, fill: isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius)
+            context.fillKeycap(
+                bounds, fill: isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius,
+                material: isPlain ? .solid : palette.material
+            )
         } else if !isPlain {
-            context.fillKeycap(bounds, fill: isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius)
+            context.fillKeycap(
+                bounds, fill: isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius,
+                material: isPrimary ? palette.material : .solid
+            )
         }
         // A label on a key's own fill takes the keys' label colour; on the glass, or the
         // secondary fill over it, the glass's ink.
@@ -597,7 +604,7 @@ final class PanelKeyButton: UIControl {
 /// languages….
 @MainActor
 final class HexStyleMenuView: UIView {
-    enum Page { case styles, languages, moreLanguages, translation }
+    enum Page { case styles, languages, moreLanguages, translation, profiles }
     /// The whole menu from the Hex key, or one part of it from its tool in the bar.
     enum Scope { case all, style, translation }
 
@@ -636,6 +643,11 @@ final class HexStyleMenuView: UIView {
     var onOneHandedToggle: ((Bool) -> Void)?
     var splitKeyboard: Bool? { didSet { if splitKeyboard != oldValue { rebuild() } } }
     var onSplitToggle: ((Bool) -> Void)?
+    /// Settings › Keyboard › Profiles, by id and name, and the one applied; with none the menu
+    /// has no Profile row.
+    var profiles: [(id: UUID, name: String)] = [] { didSet { rebuild() } }
+    var activeProfile: UUID? { didSet { if activeProfile != oldValue { rebuild() } } }
+    var onProfile: ((UUID) -> Void)?
     var onStyle: ((DictationStyle) -> Void)?
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
@@ -772,6 +784,12 @@ final class HexStyleMenuView: UIView {
                     self?.onNextKeyboardLanguage?()
                 })
             }
+            if !profiles.isEmpty {
+                let current = profiles.first { $0.id == activeProfile }?.name
+                rows.append(makeRow(title: String(localized: "Profile"), detail: current, chevron: true, selected: false, showsTopDivider: true) { [weak self] in
+                    self?.show(page: .profiles)
+                })
+            }
             if let compact = compactKeyboard {
                 // A switch, lit with a checkmark while on, as Translate's is.
                 let toggle = makeRow(title: String(localized: "Compact keyboard"), selected: compact, showsTopDivider: true) { [weak self] in
@@ -847,6 +865,12 @@ final class HexStyleMenuView: UIView {
             for id in moreLanguages {
                 rows.append(makeRow(title: names[id] ?? id, selected: false) { [weak self] in
                     self?.onLanguage?(id)
+                })
+            }
+        case .profiles:
+            for profile in profiles {
+                rows.append(makeRow(title: profile.name, selected: profile.id == activeProfile) { [weak self] in
+                    self?.onProfile?(profile.id)
                 })
             }
         case .translation:

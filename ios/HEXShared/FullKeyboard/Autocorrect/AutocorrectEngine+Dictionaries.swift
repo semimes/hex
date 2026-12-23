@@ -187,7 +187,7 @@ extension AutocorrectEngine {
         if !Self.frenchElisions.contains(lowerHead) {
             var best: (word: String, cost: Double)?
             for word in Self.frenchElisions {
-                guard let cost = Self.singleEditKeyboardCost(from: lowerHead, to: word, language: layoutLanguage, letters: layoutLetters),
+                guard let cost = Self.singleEditKeyboardCost(from: lowerHead, to: word, language: layoutLanguage, letters: layoutLetters, coordinates: layoutCoordinates),
                       cost > 0, cost <= 0.65 else { continue }
                 if best == nil || cost < best!.cost { best = (word, cost) }
             }
