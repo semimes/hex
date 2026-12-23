@@ -118,6 +118,7 @@ struct ExperimentsSettingsPage: View {
             TypingStatsSettingsSection(revision: $revision)
                 .id("typingStats")
             MacrosSettingsSection(revision: $revision)
+            SidekickSettingsSection(revision: $revision)
             layoutSection
             typingSection
 

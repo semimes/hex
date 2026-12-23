@@ -44,6 +44,7 @@ extension FullKeyboardView {
         }
         clipboardReader.onStateChange = { [weak self] in
             self?.refreshClipboardPanelIfOpen()
+            self?.sidekickHost?.refresh()
         }
     }
 

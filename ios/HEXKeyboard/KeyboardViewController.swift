@@ -528,6 +528,7 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("emojiSuggestions", .bool(kbSettings.emojiSuggestions)),
                 TypingLogField("clipboardSearchGroups", .bool(ClipboardHistorySettings().searchAndGroups)),
                 TypingLogField("typingStats", .bool(TypingStatsSettings().isEnabled)),
+                TypingLogField("sidekick", .bool(SidekickSettings().isActive)),
                 TypingLogField("key_popups", .bool(kbSettings.keyPopups)),
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),
@@ -923,7 +924,8 @@ final class KeyboardViewController: UIInputViewController {
             }
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
             fullKeyboard = keyboard
-            mounted = keyboard
+            // Settings › Labs › Sidekick puts its column beside the keys; off, it only holds them.
+            mounted = SidekickHost(keyboard: keyboard)
             applyHeight(keyboard.preferredHeight)
         } else {
             let hosting = UIHostingController(

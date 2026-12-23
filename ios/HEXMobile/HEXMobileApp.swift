@@ -16,6 +16,7 @@ struct HEXMobileApp: App {
         FullKeyboardSettings().enableSteadierKeyHapticsOnce()
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()
+        SidekickSettings().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()

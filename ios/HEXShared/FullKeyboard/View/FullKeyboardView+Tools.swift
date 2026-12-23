@@ -8,7 +8,7 @@ extension FullKeyboardView {
     func syncBarTools() {
         let settings = FullKeyboardSettings()
         let on = settings.barTools
-        let rail = StripTool.rail(macros: settings.macros)
+        let rail = StripTool.rail(macros: settings.macros, sidekick: SidekickSettings().isEnabled)
         guard on != (stripView.tools != nil) || (on && stripView.tools?.rail != rail) else { return }
         if !settings.macros { closeMacroPanel() }
         dismissStyleMenu()
@@ -75,6 +75,7 @@ extension FullKeyboardView {
             ),
             .undo: StripToolsView.Offer(label: String(localized: "Undo"), isEnabled: canUndo),
             .macros: StripToolsView.Offer(label: String(localized: "Macros"), isEnabled: engine.target.isSecureTextEntry != true),
+            .sidekick: StripToolsView.Offer(label: String(localized: "Sidekick"), isEnabled: sidekickHost != nil),
             .hideKeyboard: StripToolsView.Offer(label: String(localized: "Hide keyboard")),
             .settings: StripToolsView.Offer(label: String(localized: "Keyboard settings")),
         ])
@@ -82,7 +83,7 @@ extension FullKeyboardView {
 
     // MARK: - Using one
 
-    private func use(_ tool: StripTool) {
+    fileprivate func use(_ tool: StripTool) {
         keyFeedback()
         typingLog?.ui("tool", [TypingLogField("tool", .string(tool.rawValue))])
         switch tool {
@@ -113,6 +114,9 @@ extension FullKeyboardView {
         case .macros:
             openMacroPanel()
             closeTools(animated: false)
+        case .sidekick:
+            closeTools()
+            sidekickHost?.toggle()
         case .hideKeyboard:
             closeTools()
             hostController?.dismissKeyboard()
@@ -194,5 +198,42 @@ extension FullKeyboardView {
         typingLog?.context("undo")
         refreshTools()
         if canUndo == false { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+    }
+}
+
+// MARK: - Settings › Labs › Sidekick
+
+@MainActor
+extension FullKeyboardView {
+    /// The Sidekick host holding this keyboard (`SidekickHost`), nil in the app's fixtures.
+    var sidekickHost: SidekickHost? {
+        sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? SidekickHost }.first
+    }
+
+    /// A tool tapped in the Sidekick column does what it does in the bar.
+    func useFromSidekick(_ tool: StripTool) {
+        use(tool)
+    }
+
+    func sidekickLabel(for tool: StripTool) -> String {
+        switch tool {
+        case .clipboard: showsClipboardHistoryInStrip ? String(localized: "Clipboard history") : String(localized: "Paste")
+        case .undo: String(localized: "Undo")
+        case .macros: String(localized: "Macros")
+        case .hideKeyboard: String(localized: "Hide keyboard")
+        case .settings: String(localized: "Keyboard settings")
+        case .style: String(localized: "Style")
+        case .translate: String(localized: "Translation")
+        case .sidekick: String(localized: "Sidekick")
+        }
+    }
+
+    func sidekickAllows(_ tool: StripTool) -> Bool {
+        switch tool {
+        case .clipboard: showsClipboardHistoryInStrip || (model.hasFullAccess && !hidesPasteInPasswordField && clipboard.holdsText)
+        case .undo: canUndo
+        case .macros: engine.target.isSecureTextEntry != true
+        default: true
+        }
     }
 }
