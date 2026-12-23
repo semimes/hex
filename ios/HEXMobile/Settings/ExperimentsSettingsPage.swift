@@ -24,6 +24,7 @@ struct ExperimentsSettingsPage: View {
         defer { opensAt = nil }
         if let opensAt { return opensAt }
         if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
+        if SettingsSnapshotFixture.opensAtTypingStats { return "typingStats" }
         return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
     }
 
@@ -114,6 +115,8 @@ struct ExperimentsSettingsPage: View {
             languagesSection
             ClipboardHistorySettingsSection(revision: $revision)
                 .id("clipboardHistory")
+            TypingStatsSettingsSection(revision: $revision)
+                .id("typingStats")
             MacrosSettingsSection(revision: $revision)
             layoutSection
             typingSection

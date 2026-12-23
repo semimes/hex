@@ -385,6 +385,7 @@ extension FullKeyboardEngine {
             }
         }
         logState("typed")
+        stats?.typedWord()
         didEdit()
         typingLog?.context("swipe")
     }

@@ -8627,6 +8627,116 @@
         }
       }
     },
+    "Typing statistics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字统计"
+          }
+        }
+      }
+    },
+    "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此设备上统计你每天用 Hex 输入的字数、速度和连续天数。从不记录你输入的内容。"
+          }
+        }
+      }
+    },
+    "Words today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日字数"
+          }
+        }
+      }
+    },
+    "Day streak" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连续天数"
+          }
+        }
+      }
+    },
+    "%lld words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个字"
+          }
+        }
+      }
+    },
+    "%lld keys today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日按键 %lld 次"
+          }
+        }
+      }
+    },
+    "Best %lld words per minute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最快每分钟 %lld 个字"
+          }
+        }
+      }
+    },
+    "Reset statistics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置统计"
+          }
+        }
+      }
+    },
+    "Reset typing statistics?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置打字统计？"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
+          }
+        }
+      }
+    },
+    "WPM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分钟字数"
+          }
+        }
+      }
+    },
     "Search clips" : {
       "localizations" : {
         "zh-Hans" : {

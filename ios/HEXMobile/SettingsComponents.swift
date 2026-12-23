@@ -436,6 +436,11 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
+    /// `settings-experiments-on-stats`: Labs scrolled to Typing statistics, on, with two weeks of counts.
+    static var opensAtTypingStats: Bool {
+        scene == "settings-experiments-on-stats"
+    }
+
     /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
     static var opensAtClipboardHistory: Bool {
         scene == "settings-experiments-on-clipboard"
@@ -456,6 +461,20 @@ enum SettingsSnapshotFixture {
     /// `-on` English on QWERTZ, Français and Русский with Switch dictation too).
     static var opensKeyboardLanguages: Bool {
         scene?.hasPrefix("settings-keyboard-languages") == true
+    }
+
+    /// Example counts for the stats scene: two weeks with a day off two days ago, so a 2-day streak.
+    static func sampleTypingStats(now: Date = Date()) -> [String: TypingStatsDay] {
+        let calendar = Calendar.current
+        let words = [412, 268, 0, 530, 377, 145, 689, 298, 455, 230, 602, 341, 518, 487, 214]
+        var days: [String: TypingStatsDay] = [:]
+        for (offset, count) in words.enumerated() where count > 0 {
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { continue }
+            days[TypingStats.key(for: date, calendar: calendar)] = TypingStatsDay(
+                words: count, keys: count * 6, seconds: Double(count) / Double(34 + offset % 9) * 60
+            )
+        }
+        return days
     }
 
     /// `settings-keyboard-keys…`: Keyboard › Key size, open.
@@ -549,6 +568,12 @@ enum SettingsSnapshotFixture {
         clipboard.isEnabled = clipboardScene
         clipboard.searchAndGroups = clipboardScene
         clipboard.groups = clipboardScene ? ["Work", "Addresses"] : []
+        let stats = TypingStatsSettings()
+        stats.isEnabled = opensAtTypingStats
+        // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.
+        if !ProcessInfo.processInfo.arguments.contains("--keep-typing-stats") {
+            stats.days = opensAtTypingStats ? Self.sampleTypingStats() : [:]
+        }
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
         if scene == "settings-review-prompt" {
