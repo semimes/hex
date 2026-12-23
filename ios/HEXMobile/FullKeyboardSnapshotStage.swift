@@ -480,6 +480,12 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 if state != "strip-tools-closed" { view.debugToggleTools() }
                 if state == "strip-tools-style" { view.debugUse(.style) }
                 if state == "strip-tools-translation" { view.debugUse(.translate) }
+            case "macros":
+                // Settings › Labs › Macros (with `--experiment-bar-tools --experiment-macros`):
+                // the rail's Macros tool opens its panel.
+                view.keyboardDidAppear()
+                view.debugToggleTools()
+                view.debugUse(.macros)
             case "tools-sequence":
                 // The rail opening and closing, then turned back midway each way.
                 let slow = MotionDebug.slow

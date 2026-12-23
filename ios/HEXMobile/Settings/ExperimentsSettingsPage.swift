@@ -13,6 +13,17 @@ struct ExperimentsSettingsPage: View {
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
     @State private var signatureDraft = SignatureSettings().signedText
+    /// The card the page opens at, taken once (`opensAt`).
+    @State private var startsAt = Self.takeOpensAt()
+
+    /// Where the next Labs page opens: Macros when the keyboard's Macros panel sent Hex here
+    /// (`KeyboardLaunchRequest.macroSettings`), or the `settings-experiments-on-macros[-edit]` scenes.
+    static var opensAt: String?
+
+    private static func takeOpensAt() -> String? {
+        defer { opensAt = nil }
+        return opensAt ?? (SettingsSnapshotFixture.scene?.contains("-macros") == true ? MacrosSettingsSection.anchor : nil)
+    }
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
         Binding(
@@ -94,12 +105,13 @@ struct ExperimentsSettingsPage: View {
     }
 
     var body: some View {
-        SettingsPageScaffold(title: "Labs") {
+        SettingsPageScaffold(title: "Labs", startsAt: startsAt) {
             yourTweaksSection
             dictationSection
             outputSection
             languagesSection
             ClipboardHistorySettingsSection(revision: $revision)
+            MacrosSettingsSection(revision: $revision)
             layoutSection
             typingSection
 

@@ -69,7 +69,7 @@ extension FullKeyboardView {
     /// shows (they live in it), at the same height: the keys make room
     /// (`KeyboardMetrics.fitted(toHeight:)`).
     func syncCompactStrip() {
-        let shows = showsRecording || emojiPanel != nil || clipboardPanel != nil
+        let shows = showsRecording || emojiPanel != nil || showsToolPanel
         guard engine.compactShowsStrip != shows else { return }
         engine.compactShowsStrip = shows
         setNeedsLayout()
