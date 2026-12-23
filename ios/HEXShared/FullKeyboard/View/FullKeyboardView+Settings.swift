@@ -225,6 +225,7 @@ extension FullKeyboardView {
             syncHexPlacement()
             syncNumberRow()
             syncJoinsUnfoldedKeyboard()
+            syncPlacement()
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
             syncNoCommaKey()

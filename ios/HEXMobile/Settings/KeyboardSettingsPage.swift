@@ -238,6 +238,11 @@ struct KeyboardSettingsPage: View {
                 }
             }
 
+            // One-handed and split: where the keys sit (KeyboardPlacementSection.swift).
+            if fullKeyboard {
+                KeyboardPlacementSection(revision: $revision, runsOnIPad: Self.runsOnIPad)
+            }
+
             // Typing: autocorrect, swipe, vocabulary.
             if fullKeyboard {
                 SettingsSectionHeader(title: "Typing")

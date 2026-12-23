@@ -359,6 +359,7 @@ final class FullKeyboardView: UIView {
             syncHexPlacement()
             syncNumberRow()
             syncJoinsUnfoldedKeyboard()
+            syncPlacement()
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
             syncNoCommaKey()
@@ -1348,6 +1349,7 @@ final class FullKeyboardView: UIView {
             menu.compactKeyboard = engine.compact
             menu.onCompactToggle = { [weak self] on in self?.setCompactKeyboard(on) }
         }
+        configurePlacementRows(of: menu)
         menu.onDismiss = { [weak self] in self?.dismissStyleMenu() }
         addSubview(menu)
         styleMenu = menu

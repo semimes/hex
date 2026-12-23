@@ -37,6 +37,13 @@ struct FullKeyboardSnapshotStage: View {
         argument(after: "--emoji-query") ?? "heart"
     }
 
+    /// Upright, but a split keyboard scene turned follows the simulator (`--split-keyboard`).
+    static var orientation: KeyboardOrientation {
+        let size = UIScreen.main.bounds.size
+        let follows = KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) != nil
+        return follows && size.width > size.height ? .landscape : .portrait
+    }
+
     static func argument(after flag: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let idx = args.firstIndex(of: flag), idx + 1 < args.count else { return nil }
@@ -272,7 +279,7 @@ struct FullKeyboardSnapshotStage: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
             FullKeyboardFixture(state: state, draft: draft, darkKeyboard: darkApp || darkField)
-                .frame(height: KeyboardLayout.height(for: .portrait, numberRow: FullKeyboardSettings().numberRow)
+                .frame(height: KeyboardLayout.height(for: Self.orientation, numberRow: FullKeyboardSettings().numberRow)
                     + (state == "emoji-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
                     // `--short-by 20`: a view shorter than the keyboard asks for, as iOS gives in Spotlight.
                     - (Self.argument(after: "--short-by").flatMap(Double.init).map { CGFloat($0) } ?? 0))
@@ -305,7 +312,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         Coordinator(draft: draft, darkKeyboard: darkKeyboard)
     }
 
-    func makeUIView(context: Context) -> FullKeyboardView {
+    func makeUIView(context: Context) -> OneHandedKeyboardHost {
         let model = context.coordinator.model
         // The live words keep iOS's globe key where it was, as the Duo's keyboard always shows one.
         model.needsGlobeKey = state == "live-words"
@@ -365,7 +372,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         view.letterLayoutOverride = FullKeyboardSnapshotStage.argument(after: "--keyboard-letters")
             .flatMap(KeyboardLetterLayout.init(rawValue:)) ?? FullKeyboardSnapshotStage.layout.defaultLetterLayout
         view.appearanceOverride = darkKeyboard
-        view.orientationOverride = .portrait
+        // Split keyboard scenes follow the simulator's own orientation, to show it turned and on an iPad.
+        view.orientationOverride = KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) == nil ? .portrait : nil
         view.drawsBackdrop = true
         view.prepareForField()
         view.warmUpTextCheckerAsync()
@@ -613,10 +621,10 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 break
             }
         }
-        return view
+        return OneHandedKeyboardHost(keyboard: view)
     }
 
-    func updateUIView(_ uiView: FullKeyboardView, context: Context) {}
+    func updateUIView(_ uiView: OneHandedKeyboardHost, context: Context) {}
 }
 
 /// A seeded emoji history for the scenes, and the probe that measures the panel.

@@ -917,7 +917,8 @@ final class KeyboardViewController: UIInputViewController {
             }
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
             fullKeyboard = keyboard
-            mounted = keyboard
+            // One-handed mode narrows the keyboard inside its host (Settings › Keyboard › One-handed).
+            mounted = OneHandedKeyboardHost(keyboard: keyboard)
             applyHeight(keyboard.preferredHeight)
         } else {
             let hosting = UIHostingController(

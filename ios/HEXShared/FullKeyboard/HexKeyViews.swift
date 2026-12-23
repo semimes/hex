@@ -630,6 +630,12 @@ final class HexStyleMenuView: UIView {
     /// Compact keyboard, on or off; nil hides its row (an iPad, the Duo).
     var compactKeyboard: Bool? { didSet { if compactKeyboard != oldValue { rebuild() } } }
     var onCompactToggle: ((Bool) -> Void)?
+    /// One-handed and Split keyboard, on or off; nil hides each row where it doesn't apply
+    /// (`FullKeyboardView.configurePlacementRows`).
+    var oneHanded: Bool? { didSet { if oneHanded != oldValue { rebuild() } } }
+    var onOneHandedToggle: ((Bool) -> Void)?
+    var splitKeyboard: Bool? { didSet { if splitKeyboard != oldValue { rebuild() } } }
+    var onSplitToggle: ((Bool) -> Void)?
     var onStyle: ((DictationStyle) -> Void)?
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
@@ -775,6 +781,16 @@ final class HexStyleMenuView: UIView {
                 toggle.accessibilityTraits = compact ? [.button, .selected] : .button
                 rows.append(toggle)
             }
+            if let oneHanded {
+                rows.append(makeSwitchRow(title: String(localized: "One-handed"), on: oneHanded, showsTopDivider: compactKeyboard == nil) { [weak self] in
+                    self?.onOneHandedToggle?(!oneHanded)
+                })
+            }
+            if let splitKeyboard {
+                rows.append(makeSwitchRow(title: String(localized: "Split keyboard"), on: splitKeyboard, showsTopDivider: true) { [weak self] in
+                    self?.onSplitToggle?(!splitKeyboard)
+                })
+            }
             if onOpenHex != nil {
                 rows.append(makeRow(title: String(localized: "Open Hex"), selected: false, showsTopDivider: true) { [weak self] in
                     self?.onOpenHex?()
@@ -854,6 +870,14 @@ final class HexStyleMenuView: UIView {
         scroller.isHidden = page != .moreLanguages
         rows.forEach(container.addSubview)
         setNeedsLayout()
+    }
+
+    /// A switch row, lit with a checkmark while on, as Compact keyboard's and Translate's are.
+    private func makeSwitchRow(title: String, on: Bool, showsTopDivider: Bool, action: @escaping () -> Void) -> MenuRow {
+        let row = makeRow(title: title, selected: on, showsTopDivider: showsTopDivider, action: action)
+        row.accessibilityValue = on ? String(localized: "On") : String(localized: "Off")
+        row.accessibilityTraits = on ? [.button, .selected] : .button
+        return row
     }
 
     private func makeRow(

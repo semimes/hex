@@ -387,6 +387,22 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "One-handed keyboard"),
+                detail: String(localized: "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb on an upright iPhone"),
+                isOn: toggleBinding({ KeyboardPlacementSettings().oneHandedLab }, { KeyboardPlacementSettings().oneHandedLab = $0 })
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Split keyboard"),
+                detail: String(localized: "Settings › Keyboard and the Hex key's menu can split the keys on an iPad and an iPhone turned sideways"),
+                isOn: toggleBinding({ KeyboardPlacementSettings().splitLab }, { KeyboardPlacementSettings().splitLab = $0 })
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Swipe space bar to switch language"),
                 detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Hex key's menu."),
                 isOn: keyboardBinding(\.spaceSwipeSwitchesLanguage)

@@ -467,6 +467,12 @@ enum SettingsSnapshotFixture {
         keyboard.numberRow = on
         keyboard.gboardLayout = on
         keyboard.compactKeyboard = scene == "settings-keyboard-compact-on"
+        // `settings-keyboard-placement-on`: both labs and both modes on.
+        let placement = scene == "settings-keyboard-placement-on"
+        KeyboardPlacementSettings().oneHandedLab = placement
+        KeyboardPlacementSettings().splitLab = placement
+        KeyboardPlacementSettings().oneHandedOn = placement
+        KeyboardPlacementSettings().splitOn = placement
         keyboard.spaceSwipeSwitchesLanguage = false
         keyboard.autocorrect = true
         keyboard.spatialAutocorrect = true

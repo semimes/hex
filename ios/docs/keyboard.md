@@ -1519,6 +1519,36 @@ from its screen's, with the iPhone's portrait bottom row (123 and the globe to z
 right edge, the emoji key on x's column when the globe shows, space after them,
 return from m). Off, nothing changes.
 
+## One-handed and split (full keyboard, Settings › Labs)
+
+Two Labs switches in Your tweaks, both off by default (`experiments.oneHanded`,
+`experiments.splitKeyboard`, App Group; `KeyboardPlacement.swift`). Off, Settings › Keyboard
+has no rows for them, the Hex key's menu has no row, and the keyboard draws as before,
+whatever the saved choices below say. On, Settings › Keyboard gains a One-handed and split
+card, and the Hex key's menu a row that turns each on and off where it applies.
+
+**One-handed** (an upright iPhone, not the Duo; `settings.keyboardOneHanded`, off until
+chosen) narrows the whole keyboard, strip included, to 70–90% of the screen's width
+(`settings.keyboardOneHandedWidth`, 82% until changed) at the left or right
+(`settings.keyboardOneHandedSide`, right until changed), as Gboard's one-handed mode does.
+`OneHandedKeyboardHost` holds the keyboard and narrows it, so the strip, Tools in the bar,
+the emoji panel, the clipboard and the recording bar narrow with it. The column left over
+holds two buttons level with rows 2 and 3: an arrow that moves the keyboard to that side,
+and one that gives back the full width (and turns the mode off). Turned, on an iPad and on
+the Duo the keyboard keeps its full width with the mode still saved.
+
+**Split keyboard** (a docked iPad either way up and an iPhone turned; `settings.keyboardSplit`,
+off until chosen) draws the Duo's split keyboard there (`KeyboardLayout.buildSplitKeys`), its
+sizes scaled so the halves leave `settings.keyboardSplitGap` (10–40% of the keys' width, 25%
+until changed) between them, with the keyboard's own gap between keys and its own key
+heights. Keys never grow past 1.25 times the Duo's pitch (a 71 pt pitch, about a 13-inch
+iPad's own letters), so on a wide iPad the middle grows instead. Every page splits, the
+number row too; a number pad keeps its grid, and a floating iPad keyboard, an upright iPhone
+and the folded Duo stay joined. On the split docked iPad the keys are the iPhone's rows, not
+Apple's iPad rows, and key flicks are off. Unit tests (`KeyboardPlacementTests`) and simulator
+screenshots of an iPhone 17 Pro upright and turned; a docked iPad's split keys and any
+device are unchecked.
+
 ## iPad
 
 The app is iPhone-only (`TARGETED_DEVICE_FAMILY` 1), but iPadOS runs its keyboard
