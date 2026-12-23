@@ -593,6 +593,14 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "Key size"),
+                detail: String(localized: "Presets and sliders for the keys’ height, spacing and roundness, in Settings › Keyboard"),
+                isOn: keyboardBinding(\.keySizeLab)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Key colors"),
                 isOn: keyboardBinding(\.keyboardThemesEnabled)
             )
