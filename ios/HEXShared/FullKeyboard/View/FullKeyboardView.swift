@@ -138,6 +138,8 @@ final class FullKeyboardView: UIView {
     var clipboardStore: ClipboardHistoryStore = .shared
     lazy var clipboardReader = ClipboardHistoryReader(store: clipboardStore, tracker: clipboard)
     var clipboardPanel: ClipboardPanelView? { didSet { syncCompactStrip() } }
+    /// Settings › Labs › Clipboard search and groups: the matches while you search clips.
+    var clipboardResults: ClipboardSearchResultsView?
     /// Settings › Labs › Macros (`FullKeyboardView+Macros.swift`) and the script it waits on.
     var macroPanel: MacroPanelView? { didSet { syncCompactStrip() } }
     var runningMacro: UUID?
@@ -308,7 +310,7 @@ final class FullKeyboardView: UIView {
         engine.onEdit = { [weak self] in
             guard let self else { return }
             if self.routedTarget.isSearching {
-                self.refreshEmojiSearch()
+                if self.isSearchingClips { self.refreshClipboardSearch() } else { self.refreshEmojiSearch() }
                 return
             }
             self.hideUndo()
@@ -330,7 +332,9 @@ final class FullKeyboardView: UIView {
         engine.onDismissKey = { [weak self] in self?.hostController?.dismissKeyboard() }
         engine.onLanguageSwipe = { [weak self] step in self?.switchLanguage(by: step) }
         engine.onHoldSpaceDictate = { [weak self] in self?.hexKeyHeld(from: "space_hold") }
-        routedTarget.onSearchReturn = { [weak self] in self?.endEmojiSearch() }
+        routedTarget.onSearchReturn = { [weak self] in
+            if self?.isSearchingClips == true { self?.endClipboardSearch() } else { self?.endEmojiSearch() }
+        }
 
         model.objectWillChange
             .sink { [weak self] _ in self?.scheduleRefreshFromModel() }
@@ -806,7 +810,7 @@ final class FullKeyboardView: UIView {
             hexKey.keycapFrame = hex.frame.offsetBy(dx: -hex.hitFrame.minX, dy: -hex.hitFrame.minY)
             hexKey.markCenterY = layout.metrics.stripTop + layout.metrics.stripTextCenter - hex.hitFrame.minY
         }
-        if let globe = layout.key(.globe), (emojiPanel == nil || routedTarget.isSearching) && !showsToolPanel {
+        if let globe = layout.key(.globe), (emojiPanel == nil && !showsToolPanel) || routedTarget.isSearching {
             globeButton.isHidden = false
             globeButton.frame = globe.hitFrame.offsetBy(dx: 0, dy: lift)
         } else {
@@ -814,6 +818,7 @@ final class FullKeyboardView: UIView {
         }
         layoutEmoji(content: content, lift: lift)
         layoutClipboard()
+        layoutClipboardSearch(lift: lift)
         layoutMacros()
 
         if let panel = recordingPanel {
@@ -859,6 +864,7 @@ final class FullKeyboardView: UIView {
         emojiSearchField?.palette = next
         emojiResults?.palette = next
         clipboardPanel?.palette = next
+        clipboardResults?.palette = next
         macroPanel?.palette = next
     }
 
@@ -1085,7 +1091,7 @@ final class FullKeyboardView: UIView {
         plane.invalidateChanges()
         updateCallout()
         refreshStrip()
-        let showsGlobe = engine.layout.key(.globe) != nil && (emojiPanel == nil || routedTarget.isSearching) && !showsToolPanel
+        let showsGlobe = engine.layout.key(.globe) != nil && ((emojiPanel == nil && !showsToolPanel) || routedTarget.isSearching)
         let expectedHex = engine.layout.key(.hex)?.hitFrame.offsetBy(dx: 0, dy: appliedLift)
         if globeButton.isHidden == showsGlobe || (expectedHex != nil && hexKey.frame != expectedHex) {
             setNeedsLayout()

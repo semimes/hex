@@ -22,7 +22,9 @@ struct ExperimentsSettingsPage: View {
 
     private static func takeOpensAt() -> String? {
         defer { opensAt = nil }
-        return opensAt ?? (SettingsSnapshotFixture.scene?.contains("-macros") == true ? MacrosSettingsSection.anchor : nil)
+        if let opensAt { return opensAt }
+        if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
+        return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
     }
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
@@ -111,6 +113,7 @@ struct ExperimentsSettingsPage: View {
             outputSection
             languagesSection
             ClipboardHistorySettingsSection(revision: $revision)
+                .id("clipboardHistory")
             MacrosSettingsSection(revision: $revision)
             layoutSection
             typingSection

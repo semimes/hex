@@ -114,6 +114,9 @@ nonisolated struct ClipboardEntry: Codable, Equatable, Identifiable, Sendable {
     var pinned: Bool
     var isURL: Bool
     var fromUniversalClipboard: Bool
+    /// Settings › Labs › Clipboard search and groups: the group it's in. A grouped clip is
+    /// pinned, so it stays until deleted; unpinning takes it out. Absent in older files.
+    var group: String?
 
     init(
         id: UUID = UUID(),
@@ -122,7 +125,8 @@ nonisolated struct ClipboardEntry: Codable, Equatable, Identifiable, Sendable {
         createdAt: Date = Date(),
         pinned: Bool = false,
         isURL: Bool? = nil,
-        fromUniversalClipboard: Bool = false
+        fromUniversalClipboard: Bool = false,
+        group: String? = nil
     ) {
         self.id = id
         self.text = text
@@ -131,6 +135,7 @@ nonisolated struct ClipboardEntry: Codable, Equatable, Identifiable, Sendable {
         self.pinned = pinned
         self.isURL = isURL ?? ClipboardCleaner.isHTTPURL(text)
         self.fromUniversalClipboard = fromUniversalClipboard
+        self.group = group
     }
 
     var hostDomain: String? {
@@ -155,6 +160,10 @@ nonisolated struct ClipboardEntry: Codable, Equatable, Identifiable, Sendable {
 nonisolated struct ClipboardSection: Equatable, Sendable {
     let bucket: ClipboardTimeBucket
     let entries: [ClipboardEntry]
+    /// A group's name, shown in place of the bucket's title.
+    var title: String?
+
+    var header: String { title ?? bucket.title }
 }
 
 /// Summary counters displayed in Settings › Labs › Keyboard › Clipboard history.

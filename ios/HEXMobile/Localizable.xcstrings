@@ -8627,6 +8627,106 @@
         }
       }
     },
+    "Search clips" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索剪贴内容"
+          }
+        }
+      }
+    },
+    "No clips match" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的剪贴内容"
+          }
+        }
+      }
+    },
+    "Tap to paste" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点以粘贴"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
+    "No clips in this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此分组中没有剪贴内容"
+          }
+        }
+      }
+    },
+    "Hold a clip, then tap Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住剪贴内容，然后轻点“分组”"
+          }
+        }
+      }
+    },
+    "Search and groups" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索和分组"
+          }
+        }
+      }
+    },
+    "Search your clips from the panel, and keep clips in named groups. Hold a clip, then tap Group." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在面板中搜索剪贴内容，并将剪贴内容保存在命名分组中。按住剪贴内容，然后轻点“分组”。"
+          }
+        }
+      }
+    },
+    "New group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新分组"
+          }
+        }
+      }
+    },
     "Macros" : {
       "localizations" : {
         "zh-Hans" : {

@@ -421,6 +421,8 @@ final class EmojiCategoryBar: UIView {
 final class EmojiSearchField: UIView {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { refresh() } } }
     var query = "" { didSet { if query != oldValue { refresh() } } }
+    /// What the field says while empty: emoji's, or Search clips (`FullKeyboardView+ClipboardSearch`).
+    var placeholder = String(localized: "Search emoji") { didSet { if placeholder != oldValue { refresh() } } }
     var onClose: (() -> Void)?
 
     private let well = UIView()
@@ -464,9 +466,9 @@ final class EmojiSearchField: UIView {
         icon.tintColor = palette.textMuted
         closeButton.tintColor = palette.textMuted
         caret.backgroundColor = palette.actionFill
-        label.text = query.isEmpty ? String(localized: "Search emoji") : query
+        label.text = query.isEmpty ? placeholder : query
         label.textColor = query.isEmpty ? palette.textMuted : palette.textBase
-        label.accessibilityLabel = String(localized: "Search emoji")
+        label.accessibilityLabel = placeholder
         label.accessibilityValue = query
         setNeedsLayout()
     }

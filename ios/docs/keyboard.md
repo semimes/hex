@@ -1518,6 +1518,29 @@ Scenes: `full-keyboard-macros[-dark]` with `--experiment-bar-tools --experiment-
 `settings-experiments-on-macros` (Labs at the Macros card) and `-macros-edit` (the Uppercase
 starter's editor).
 
+## Clipboard search and groups (Settings › Labs › Clipboard history › Search and groups)
+
+Off until turned on (`experiments.clipboardSearchGroups`), and only with Clipboard history on.
+Off, the clipboard panel is drawn exactly as it was.
+
+- **Search:** a magnifier left of refresh hides the panel and brings the keys back under a
+  "Search clips" field in the bar's place (`FullKeyboardView+ClipboardSearch.swift`, the way emoji
+  search works: the keys type into `EmojiRoutedTarget.query`, never the app's field, and nothing
+  typed there is logged). The clips that match show as one row of chips above the field, in the
+  room emoji search uses, so the keyboard keeps its height. A clip matches when its text holds
+  every word typed, ignoring case and accents (`ClipboardHistoryStore.search`); an empty search
+  shows the newest clips. A tap pastes one and closes the panel; Return or the field's ✕ goes back
+  to the panel.
+- **Groups:** up to 8 names of up to 24 characters (`keyboard.clipboardHistory.groups`), made and
+  removed in the Clipboard history card. Each shows as a pill after Pinned (the row fades at an edge with more pills past it). Holding a
+  clip shows Group, which moves it through the groups and then out. A clip in a group is pinned so
+  it's never pruned; unpinning it takes it out, and removing a group leaves its clips pinned. The
+  group is saved with the clip (`ClipboardEntry.group`); files from before groups load unchanged.
+
+Scenes: `full-keyboard-clipboard`, `-clipboard-groups`, `-clipboard-group` and
+`-clipboard-search` (each also `-dark`), with an in-memory store; `settings-experiments-on-clipboard`
+opens Labs at the card with the lab on and two groups.
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so
