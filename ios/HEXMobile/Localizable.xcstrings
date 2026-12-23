@@ -8626,6 +8626,256 @@
           }
         }
       }
+    },
+    "Macros" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宏"
+          }
+        }
+      }
+    },
+    "Today's date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的日期"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间"
+          }
+        }
+      }
+    },
+    "Brackets" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "括号"
+          }
+        }
+      }
+    },
+    "Uppercase" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大写"
+          }
+        }
+      }
+    },
+    "Edit macros in Hex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Hex 中编辑宏"
+          }
+        }
+      }
+    },
+    "No macros yet. Add them in Hex › Settings › Labs › Macros." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有宏。请在 Hex › 设置 › 实验室 › 宏 中添加。"
+          }
+        }
+      }
+    },
+    "Types this macro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入此宏"
+          }
+        }
+      }
+    },
+    "%@ took longer than a second and was stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 运行超过一秒，已停止"
+          }
+        }
+      }
+    },
+    "A Macros tool in the bar types saved text, with the date, time, selection or clipboard filled in, or runs your own script" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶栏中的宏工具会输入已保存的文本，自动填入日期、时间、所选文本或剪贴板内容，也可以运行你自己的脚本"
+          }
+        }
+      }
+    },
+    "Requires Tools in the bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要开启顶栏工具"
+          }
+        }
+      }
+    },
+    "Add macro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加宏"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本"
+          }
+        }
+      }
+    },
+    "Script (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脚本（可选）"
+          }
+        }
+      }
+    },
+    "{date}, {time}, {selection} and {clipboard} are filled in as it types, and {cursor} is where the cursor stays. {date:yyyy-MM-dd} takes any date pattern. {clipboard} needs Full Access." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入时会填入 {date}、{time}、{selection} 和 {clipboard}，{cursor} 是光标停留的位置。{date:yyyy-MM-dd} 可使用任意日期格式。{clipboard} 需要完全访问权限。"
+          }
+        }
+      }
+    },
+    "JavaScript defining function transform(text, context), as in Hex for Mac. It gets the filled-in text and returns what to type. context has selection, before, after, clipboard, language and date. It stops after a second." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定义 function transform(text, context) 的 JavaScript，与 Mac 版 Hex 相同。它接收填好的文本并返回要输入的内容。context 包含 selection、before、after、clipboard、language 和 date。运行超过一秒会被停止。"
+          }
+        }
+      }
+    },
+    "Sample selection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例所选文本"
+          }
+        }
+      }
+    },
+    "hello world" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hello world"
+          }
+        }
+      }
+    },
+    "Try it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试一试"
+          }
+        }
+      }
+    },
+    "(types nothing)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（不输入任何内容）"
+          }
+        }
+      }
+    },
+    "Took longer than a second and was stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行超过一秒，已停止"
+          }
+        }
+      }
+    },
+    "Delete macro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除宏"
+          }
+        }
+      }
+    },
+    "New macro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建宏"
+          }
+        }
+      }
+    },
+    "Edit macro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑宏"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

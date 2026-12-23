@@ -138,6 +138,9 @@ final class FullKeyboardView: UIView {
     var clipboardStore: ClipboardHistoryStore = .shared
     lazy var clipboardReader = ClipboardHistoryReader(store: clipboardStore, tracker: clipboard)
     var clipboardPanel: ClipboardPanelView? { didSet { syncCompactStrip() } }
+    /// Settings › Labs › Macros (`FullKeyboardView+Macros.swift`) and the script it waits on.
+    var macroPanel: MacroPanelView? { didSet { syncCompactStrip() } }
+    var runningMacro: UUID?
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -658,6 +661,7 @@ final class FullKeyboardView: UIView {
         stripView.appearing = true
         closeEmojiPanel()
         closeClipboardPanel()
+        closeMacroPanel()
         startUndo()
         closeTools(animated: false)
         refreshLanguageSignals()
@@ -693,6 +697,7 @@ final class FullKeyboardView: UIView {
     func keyboardDidDisappear() {
         closeEmojiPanel()
         closeClipboardPanel()
+        closeMacroPanel()
         clipboardReader.stopObserving()
         dismissStyleMenu()
         undoStack = KeyboardUndoStack()
@@ -800,7 +805,7 @@ final class FullKeyboardView: UIView {
             hexKey.keycapFrame = hex.frame.offsetBy(dx: -hex.hitFrame.minX, dy: -hex.hitFrame.minY)
             hexKey.markCenterY = layout.metrics.stripTop + layout.metrics.stripTextCenter - hex.hitFrame.minY
         }
-        if let globe = layout.key(.globe), (emojiPanel == nil || routedTarget.isSearching) && clipboardPanel == nil {
+        if let globe = layout.key(.globe), (emojiPanel == nil || routedTarget.isSearching) && !showsToolPanel {
             globeButton.isHidden = false
             globeButton.frame = globe.hitFrame.offsetBy(dx: 0, dy: lift)
         } else {
@@ -808,6 +813,7 @@ final class FullKeyboardView: UIView {
         }
         layoutEmoji(content: content, lift: lift)
         layoutClipboard()
+        layoutMacros()
 
         if let panel = recordingPanel {
             panel.frame = recordingPanelFrame
@@ -852,6 +858,7 @@ final class FullKeyboardView: UIView {
         emojiSearchField?.palette = next
         emojiResults?.palette = next
         clipboardPanel?.palette = next
+        macroPanel?.palette = next
     }
 
     func refreshReturnKey() {
@@ -917,7 +924,7 @@ final class FullKeyboardView: UIView {
             selectionTookStrip = true
         } else if selection == nil, selectionTookStrip {
             selectionTookStrip = false
-            stripView.isHidden = stripWasHiddenBeforeSelection || emojiPanel != nil || clipboardPanel != nil || showsRecording
+            stripView.isHidden = stripWasHiddenBeforeSelection || emojiPanel != nil || showsToolPanel || showsRecording
         }
         // Without Full Access the strip suggests and corrects like any keyboard's; what
         // dictation needs shows only once the Hex key is tapped (`showFullAccessHint`).
@@ -1077,7 +1084,7 @@ final class FullKeyboardView: UIView {
         plane.invalidateChanges()
         updateCallout()
         refreshStrip()
-        let showsGlobe = engine.layout.key(.globe) != nil && (emojiPanel == nil || routedTarget.isSearching) && clipboardPanel == nil
+        let showsGlobe = engine.layout.key(.globe) != nil && (emojiPanel == nil || routedTarget.isSearching) && !showsToolPanel
         let expectedHex = engine.layout.key(.hex)?.hitFrame.offsetBy(dx: 0, dy: appliedLift)
         if globeButton.isHidden == showsGlobe || (expectedHex != nil && hexKey.frame != expectedHex) {
             setNeedsLayout()
@@ -1212,7 +1219,7 @@ final class FullKeyboardView: UIView {
     private func takesBarHold(at point: CGPoint) -> Bool {
         let m = engine.layout.metrics
         let bar = CGRect(x: 0, y: appliedLift, width: bounds.width, height: m.stripTop + m.stripHeight)
-        guard bar.contains(point), !showsRecording, emojiPanel == nil, clipboardPanel == nil, styleMenu == nil,
+        guard bar.contains(point), !showsRecording, emojiPanel == nil, !showsToolPanel, styleMenu == nil,
               !(showsFullAccessHint && !model.hasFullAccess), vocabularyNotice == nil, stoppedNotice == nil, translationNotice == nil,
               modelNotice == nil
         else { return false }

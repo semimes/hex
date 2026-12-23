@@ -6,12 +6,15 @@ import UIKit
 @MainActor
 extension FullKeyboardView {
     func syncBarTools() {
-        let on = FullKeyboardSettings().barTools
-        guard on != (stripView.tools != nil) else { return }
+        let settings = FullKeyboardSettings()
+        let on = settings.barTools
+        let rail = StripTool.rail(macros: settings.macros)
+        guard on != (stripView.tools != nil) || (on && stripView.tools?.rail != rail) else { return }
+        if !settings.macros { closeMacroPanel() }
         dismissStyleMenu()
         startUndo()
         engine.stripToolsWidth = on ? StripToolsView.cellWidth : 0
-        stripView.setHasTools(on)
+        stripView.setHasTools(on, rail: rail)
         stripView.tools?.onToggle = { [weak self] in self?.toggleTools() }
         stripView.tools?.onTool = { [weak self] in self?.use($0) }
         setNeedsLayout()
@@ -71,6 +74,7 @@ extension FullKeyboardView {
                 value: model.translatingTo.map(TranslationPasteChoice.name) ?? (translates ? String(localized: "On") : String(localized: "Off"))
             ),
             .undo: StripToolsView.Offer(label: String(localized: "Undo"), isEnabled: canUndo),
+            .macros: StripToolsView.Offer(label: String(localized: "Macros"), isEnabled: engine.target.isSecureTextEntry != true),
             .hideKeyboard: StripToolsView.Offer(label: String(localized: "Hide keyboard")),
             .settings: StripToolsView.Offer(label: String(localized: "Keyboard settings")),
         ])
@@ -106,6 +110,9 @@ extension FullKeyboardView {
             }
         case .undo:
             undo()
+        case .macros:
+            openMacroPanel()
+            closeTools(animated: false)
         case .hideKeyboard:
             closeTools()
             hostController?.dismissKeyboard()

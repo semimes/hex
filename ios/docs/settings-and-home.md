@@ -78,7 +78,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   it on a line of its own, and one it already ends with is not added twice);
   **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
   Korean keyboard (두벌식), Swipe typing in more languages (on until turned off) and German spatial autocorrect
-  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Keyboard
+  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Macros**:
+  the switch (greyed with "Requires Tools in the bar" while that's off, unless it's on), and while
+  it's on the macros, each opening its editor, and Add macro (see keyboard.md › Macros); **Keyboard
   layout**: Tools in the bar, Comma and period keys, Punctuation on the period key, Dvorak
   punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Color menu below the switch while it's on) and Join the
