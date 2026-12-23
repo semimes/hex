@@ -13,6 +13,8 @@ nonisolated struct CustomLayoutStore {
     static let choicePrefix = "custom:"
 
     private let defaults: UserDefaults?
+    /// The store the layouts are kept in, for what's kept beside them.
+    var storage: UserDefaults? { defaults }
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
         self.defaults = defaults

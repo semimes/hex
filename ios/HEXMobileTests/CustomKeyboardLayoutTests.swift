@@ -413,6 +413,20 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         KeyboardProfileStore(defaults: elsewhere).apply(try XCTUnwrap(KeyboardProfileStore(defaults: elsewhere).profiles.first))
         XCTAssertEqual(LanguageSettings(defaults: elsewhere).customLayout(for: .english)?.name, "Mine")
 
+        // A profile with a theme you made carries that theme, and only it; importing replaces by id.
+        let theme = ##"{"format":"hex.keyboard-theme","version":1,"id":"T1","name":"Dusk","keys":"#223344","returnKey":"#FF8800","labels":"light","material":"gloss"}"##
+        let other = ##"{"format":"hex.keyboard-theme","version":1,"id":"T2","name":"Other","keys":"#000000"}"##
+        defaults.set(Data("[\(theme),\(other)]".utf8), forKey: SavedKeyboardThemes.key)
+        defaults.set("custom:T1", forKey: "settings.keyboardTheme")
+        let themed = KeyboardProfileStore(defaults: defaults).capture(name: "Dusk")
+        let themedFile = try KeyboardSetupFile.read(KeyboardSetupFile.exporting(profiles: [themed], layouts: store).data())
+        XCTAssertEqual(themedFile.themes.map { $0["name"] }, ["Dusk"])
+        elsewhere.set(Data(#"[{"format":"hex.keyboard-theme","version":1,"id":"T1","name":"Old"}]"#.utf8), forKey: SavedKeyboardThemes.key)
+        themedFile.importInto(layouts: CustomLayoutStore(defaults: elsewhere), profiles: KeyboardProfileStore(defaults: elsewhere))
+        let imported = SavedKeyboardThemes(defaults: elsewhere).themes
+        XCTAssertEqual(imported.map { $0["name"] }, ["Dusk"], "replaced by id, not added")
+        XCTAssertEqual(imported.first, try JSONDecoder().decode(SetupJSON.self, from: Data(theme.utf8)), "every field kept")
+
         XCTAssertThrowsError(try KeyboardSetupFile.read(Data("{}".utf8)))
         XCTAssertThrowsError(try KeyboardSetupFile.read(Data(#"{"format":"hex.keyboard-setup","version":99}"#.utf8))) {
             XCTAssertEqual($0 as? KeyboardSetupFile.ImportError, .newerVersion)

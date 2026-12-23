@@ -1027,9 +1027,11 @@ has a Profile page that switches from the keyboard. A setting unset when saved g
 default when applied; one a later build adds is left alone by older profiles.
 
 **Files**: Export layout, a profile's Export and Export all share a `.json` file
-(`KeyboardSetupFile`, `"format": "hex.keyboard-setup"`, version 1) holding layouts and
-profiles, a profile with the layouts it types on; Import from file adds them beside yours (same
-id replaces). A file from a newer version is refused with a note to update Hex, and one entry
+(`KeyboardSetupFile`, `"format": "hex.keyboard-setup"`, version 1) holding layouts, profiles
+and themes, a profile with the layouts it types on and the theme you made that it uses (kept as
+the `"hex.keyboard-theme"` JSON under `keyboard.themes`, without a missing one drawing
+Automatic); Import from file adds them beside yours (same id replaces). A profile doesn't turn
+Labs switches on: its theme shows while Key colors is on. A file from a newer version is refused with a note to update Hex, and one entry
 Hex can't read is skipped without losing the rest. Imported layouts are cleaned before they
 can reach the keys (`CustomKeyboardLayout.sanitized`). A key's action is a type and values, so
 later actions (macros) need no new format; an action this Hex doesn't know types the key's text.

@@ -78,6 +78,12 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
         self.settings = settings
     }
 
+    /// The theme you made that this profile uses (`settings.keyboardTheme` `custom:<id>`), by id.
+    var customThemeID: String? {
+        guard case .string(let theme) = settings["settings.keyboardTheme"], theme.hasPrefix("custom:") else { return nil }
+        return String(theme.dropFirst("custom:".count))
+    }
+
     /// The custom layouts this profile types on (`custom:<id>` in its layout choices).
     var customLayoutIDs: [UUID] {
         guard case .table(let layouts) = settings[LanguageSettings.letterLayoutsKey] else { return [] }
@@ -193,9 +199,74 @@ nonisolated struct KeyboardProfileStore {
     }
 }
 
-/// The file Settings exports and imports (`.json`): custom layouts and profiles, alone or
-/// together, so one file shares a layout, a profile with the layouts it types on, or everything
-/// as a backup.
+/// Any JSON value, kept as it was read: themes you made (`keyboard.themes`, each a
+/// `"hex.keyboard-theme"` document with an `id`) travel in a setup file without this file
+/// knowing their fields.
+nonisolated indirect enum SetupJSON: Codable, Equatable, Hashable, Sendable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([SetupJSON])
+    case object([String: SetupJSON])
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() { self = .null }
+        else if let value = try? container.decode(Bool.self) { self = .bool(value) }
+        else if let value = try? container.decode(Double.self) { self = .number(value) }
+        else if let value = try? container.decode(String.self) { self = .string(value) }
+        else if let value = try? container.decode([SetupJSON].self) { self = .array(value) }
+        else { self = .object(try container.decode([String: SetupJSON].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null: try container.encodeNil()
+        case .bool(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        }
+    }
+
+    /// An object's string field.
+    subscript(_ key: String) -> String? {
+        guard case .object(let fields) = self, case .string(let value)? = fields[key] else { return nil }
+        return value
+    }
+}
+
+/// Settings › Keyboard › Key colors' themes you made, as the App Group keeps them
+/// (`keyboard.themes`, a JSON array of `"hex.keyboard-theme"` documents), read and written whole.
+nonisolated struct SavedKeyboardThemes {
+    static let key = "keyboard.themes"
+    static let format = "hex.keyboard-theme"
+    let defaults: UserDefaults?
+
+    var themes: [SetupJSON] {
+        guard let data = defaults?.data(forKey: Self.key),
+              case .array(let themes)? = try? JSONDecoder().decode(SetupJSON.self, from: data) else { return [] }
+        return themes
+    }
+
+    /// Adds each theme, or replaces the saved one with its id; only theme documents with an id.
+    func save(_ incoming: [SetupJSON]) {
+        var all = themes
+        for theme in incoming where theme["format"] == Self.format {
+            guard let id = theme["id"] else { continue }
+            if let index = all.firstIndex(where: { $0["id"] == id }) { all[index] = theme } else { all.append(theme) }
+        }
+        guard let data = try? JSONEncoder().encode(SetupJSON.array(all)) else { return }
+        defaults?.set(data, forKey: Self.key)
+    }
+}
+
+/// The file Settings exports and imports (`.json`): custom layouts, profiles and the themes they
+/// use, alone or together, so one file shares a layout, a profile with the layouts and theme it
+/// uses, or everything as a backup.
 nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     static let format = "hex.keyboard-setup"
     static let version = 1
@@ -204,10 +275,14 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     var version: Int = Self.version
     var layouts: [CustomKeyboardLayout]
     var profiles: [KeyboardProfile]
+    /// Themes you made that the profiles use (`SavedKeyboardThemes`). A profile whose theme is
+    /// missing draws Automatic.
+    var themes: [SetupJSON]
 
-    init(layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = []) {
+    init(layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = [], themes: [SetupJSON] = []) {
         self.layouts = layouts
         self.profiles = profiles
+        self.themes = themes
     }
 
     enum ImportError: Error, Equatable {
@@ -225,6 +300,7 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
         // One layout or profile Hex can't read doesn't lose the rest.
         layouts = (try container.decodeIfPresent([Lossy<CustomKeyboardLayout>].self, forKey: .layouts) ?? []).compactMap(\.value)
         profiles = (try container.decodeIfPresent([Lossy<KeyboardProfile>].self, forKey: .profiles) ?? []).compactMap(\.value)
+        themes = (try container.decodeIfPresent([Lossy<SetupJSON>].self, forKey: .themes) ?? []).compactMap(\.value)
     }
 
     static func read(_ data: Data) throws(ImportError) -> KeyboardSetupFile {
@@ -242,10 +318,12 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
         return (try? encoder.encode(self)) ?? Data()
     }
 
-    /// The file for `profiles`, with the custom layouts they type on.
-    static func exporting(profiles: [KeyboardProfile], layouts store: CustomLayoutStore) -> KeyboardSetupFile {
+    /// The file for `profiles`, with the custom layouts they type on and the themes they use.
+    static func exporting(profiles: [KeyboardProfile], layouts store: CustomLayoutStore, themes: SavedKeyboardThemes? = nil) -> KeyboardSetupFile {
         let ids = Set(profiles.flatMap(\.customLayoutIDs))
-        return KeyboardSetupFile(layouts: store.layouts.filter { ids.contains($0.id) }, profiles: profiles)
+        let themeIDs = Set(profiles.compactMap(\.customThemeID))
+        let themes = (themes ?? SavedKeyboardThemes(defaults: store.storage)).themes.filter { $0["id"].map(themeIDs.contains) == true }
+        return KeyboardSetupFile(layouts: store.layouts.filter { ids.contains($0.id) }, profiles: profiles, themes: themes)
     }
 
     /// Saves the file's layouts and profiles beside yours; one with the id of one you have
@@ -253,5 +331,6 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     func importInto(layouts: CustomLayoutStore, profiles: KeyboardProfileStore) {
         self.layouts.forEach(layouts.save)
         self.profiles.forEach(profiles.save)
+        SavedKeyboardThemes(defaults: layouts.storage).save(themes)
     }
 }
