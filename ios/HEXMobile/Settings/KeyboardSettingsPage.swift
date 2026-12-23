@@ -234,6 +234,10 @@ struct KeyboardSettingsPage: View {
                             SettingsDivider()
                             NumberRowHeightRow(revision: $revision, overrideReason: compactKeyboardOverride)
                         }
+
+                        SettingsDivider()
+
+                        KeySizeRow(revision: $revision)
                     }
                 }
             }
