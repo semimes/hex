@@ -37,6 +37,18 @@ struct FullKeyboardSnapshotStage: View {
         argument(after: "--emoji-query") ?? "heart"
     }
 
+    /// One-handed and split scenes (`--one-handed`, `--split-keyboard`) follow the simulator's
+    /// orientation, to show them turned too; every other scene is upright.
+    static var followsDevice: Bool {
+        KeyboardPlacementSettings.argument(KeyboardPlacementSettings.splitLaunchArgument) != nil
+            || KeyboardPlacementSettings.argument(KeyboardPlacementSettings.oneHandedLaunchArgument) != nil
+    }
+
+    static var orientation: KeyboardOrientation {
+        let size = UIScreen.main.bounds.size
+        return followsDevice && size.width > size.height ? .landscape : .portrait
+    }
+
     static func argument(after flag: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let idx = args.firstIndex(of: flag), idx + 1 < args.count else { return nil }
@@ -273,7 +285,7 @@ struct FullKeyboardSnapshotStage: View {
                 .padding(.bottom, 10)
             FullKeyboardFixture(state: state, draft: draft, darkKeyboard: darkApp || darkField)
                 .frame(height: KeyboardLayout.height(
-                    for: .portrait, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().activeKeySize
+                    for: Self.orientation, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().activeKeySize
                 )
                     + (state == "emoji-search" || state == "clipboard-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
                     // `--short-by 20`: a view shorter than the keyboard asks for, as iOS gives in Spotlight.
@@ -371,7 +383,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
             view.customLayoutOverride = CustomLayoutStore().layouts.first
         }
         view.appearanceOverride = darkKeyboard
-        view.orientationOverride = .portrait
+        // One-handed and split scenes follow the simulator's own orientation.
+        view.orientationOverride = FullKeyboardSnapshotStage.followsDevice ? nil : .portrait
         view.drawsBackdrop = true
         view.prepareForField()
         view.warmUpTextCheckerAsync()
@@ -692,8 +705,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 break
             }
         }
-        guard state.hasPrefix("sidekick") else { return view }
-        let host = SidekickHost(keyboard: view)
+        guard state.hasPrefix("sidekick") else { return OneHandedKeyboardHost(keyboard: view) }
+        let host = SidekickHost(content: OneHandedKeyboardHost(keyboard: view), keyboard: view)
         if state == "sidekick" {
             // A narrow keyboard slides its keys aside only when asked, as the Sidekick tool does.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {

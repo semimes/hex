@@ -121,10 +121,25 @@ extension SettingsSearch {
                 ),
             ]
         }
-        items.append(Item(
-            page: .keyboard, title: String(localized: "Key size"), keywords: "height spacing roundness compact roomy bigger smaller",
-            under: mode, isShown: { fullKeyboard && FullKeyboardSettings().keySizeLab }
-        ))
+        let oneHanded = String(localized: "One-handed")
+        items += [
+            Item(
+                page: .keyboard, title: String(localized: "Key size"), keywords: "height spacing roundness compact roomy bigger smaller",
+                under: mode, isShown: { fullKeyboard && FullKeyboardSettings().keySizeLab }
+            ),
+            Item(
+                page: .keyboard, title: oneHanded, keywords: "thumb reach width left right",
+                under: mode, isShown: { fullKeyboard && KeyboardPlacementSettings().oneHandedLab }
+            ),
+            Item(
+                page: .keyboard, title: String(localized: "Side"), keywords: "one-handed left right",
+                under: oneHanded, isShown: { fullKeyboard && KeyboardPlacementSettings().oneHandedOn }
+            ),
+            Item(
+                page: .keyboard, title: String(localized: "Split keyboard"), keywords: "halves gap landscape ipad",
+                under: mode, isShown: { fullKeyboard && KeyboardPlacementSettings().splitLab }
+            ),
+        ]
         return items + [
             Item(
                 page: .keyboard, title: String(localized: "Auto-capitalization"), keywords: "uppercase capitals shift",
@@ -216,6 +231,16 @@ extension SettingsSearch {
             lab(String(localized: "Settings search"), String(localized: "A search field on Hex's home screen that finds any setting"), "find"),
             lab(String(localized: "Gboard layout"), String(localized: "iOS's keys with Gboard's rows: wider shift, delete, 123 and return"), "google"),
             lab(String(localized: "Compact keyboard"), String(localized: "The Hex key's menu can hide the suggestions and number row"), "small height"),
+            lab(
+                String(localized: "One-handed keyboard"),
+                String(localized: "Settings › Keyboard and the Hex key's menu can hold the keys under one thumb"),
+                "thumb reach"
+            ),
+            lab(
+                String(localized: "Split keyboard"),
+                String(localized: "Settings › Keyboard and the Hex key's menu can split the keys to both sides"),
+                "halves"
+            ),
             lab(String(localized: "Swipe space bar to switch language"), nil, "slide cursor"),
             lab(String(localized: "Romanian typing model"), String(localized: "Spatial autocorrect, diacritics, names' capitals and swipe in Română")),
             lab(String(localized: "Bilingual swipe"), String(localized: "A swipe reads your second keyboard language too, as Gboard mixes its languages"), "two languages"),

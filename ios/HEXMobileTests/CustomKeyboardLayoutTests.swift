@@ -484,6 +484,25 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         profiles.apply(plain)
         XCTAssertTrue(keyboard.customLayouts, "switching away never turns a lab off")
 
+        // One-handed or Split turns on its own lab and puts that mode back.
+        let placement = KeyboardPlacementSettings(defaults: defaults)
+        placement.oneHandedOn = true
+        let oneHanded = profiles.capture(name: "One hand")
+        placement.oneHandedOn = false
+        placement.splitOn = true
+        let split = profiles.capture(name: "Split")
+        placement.splitOn = false
+        placement.oneHandedLab = false
+        placement.splitLab = false
+        profiles.apply(oneHanded)
+        XCTAssertTrue(placement.oneHandedLab)
+        XCTAssertTrue(placement.oneHandedOn)
+        XCTAssertFalse(placement.splitLab, "only the mode it has on")
+        profiles.apply(split)
+        XCTAssertTrue(placement.splitLab)
+        XCTAssertTrue(placement.splitOn)
+        XCTAssertFalse(placement.oneHandedOn, "the split profile has one-handed off")
+
         // Keys of a size other than Apple's turn on Key size; Apple's size doesn't.
         keyboard.keySize = .standard
         let standard = profiles.capture(name: "Standard")

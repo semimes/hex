@@ -1482,7 +1482,8 @@ final class FullKeyboardEngine {
             dvorakPunctuation: dvorakPunctuation,
             commaPeriodKeys: commaPeriodKeys,
             noCommaKey: noCommaKey, gboard: shape.gboard, compact: shape.compactNow, numberRowRatio: shape.numberRowRatio, keySize: shape.keySize, steadyBar: shape.steadyBar,
-            availableHeight: availableHeight
+            availableHeight: availableHeight,
+            splitChoice: shape.split
         )
         next.stripToolsWidth = stripToolsWidth
         layout = next

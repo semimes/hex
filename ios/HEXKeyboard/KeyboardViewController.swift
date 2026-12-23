@@ -933,7 +933,8 @@ final class KeyboardViewController: UIInputViewController {
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
             fullKeyboard = keyboard
             // Settings › Labs › Sidekick puts its column beside the keys; off, it only holds them.
-            mounted = SidekickHost(keyboard: keyboard)
+            // One-handed mode narrows the keyboard inside its own host, which Sidekick holds.
+            mounted = SidekickHost(content: OneHandedKeyboardHost(keyboard: keyboard), keyboard: keyboard)
             applyHeight(keyboard.preferredHeight)
         } else {
             let hosting = UIHostingController(
