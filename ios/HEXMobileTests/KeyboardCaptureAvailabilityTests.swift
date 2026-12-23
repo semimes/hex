@@ -56,6 +56,7 @@ final class KeyboardCaptureAvailabilityTests: XCTestCase {
     /// A capture that reports the APIs missing hands every dictation to Hex with that reason, and
     /// the tap says what happened, with Open Hex, instead of failing in the capture's error path.
     func testAMissingMicrophoneHandsDictationToHexWithItsOwnLine() {
+        OwnSpeechModelsSettings(defaults: defaults).isEnabled = false
         KeyboardCaptureAvailability(defaults: defaults).record(
             KeyboardWebCaptureCapability(hasGetUserMedia: false, hasAudioContext: false)
         )

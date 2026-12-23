@@ -206,6 +206,13 @@ enum DictationLanguageFixture {
         }
         model.dictationLanguage = explicit
         model.automaticLanguage = "en-US"
+        // `--automatic-hears en-US,ro-RO`, and `--automatic-misses ro-RO` with a better model.
+        if let hears = argument(after: "--automatic-hears") {
+            let misses = argument(after: "--automatic-misses")?.components(separatedBy: ",") ?? []
+            model.automatic = AutomaticDictation(
+                hears: hears.components(separatedBy: ","), misses: misses, hasBetterModel: !misses.isEmpty
+            )
+        }
         model.moreLanguages = DictationLanguageSwitch.more(
             choices: model.languageChoices,
             preferred: Locale.preferredLanguages,

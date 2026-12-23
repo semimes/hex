@@ -63,19 +63,28 @@ actor ParakeetTranscriber: LocalTranscribing {
     /// Whether this iPhone has the memory to load Parakeet V2: 6 GB iPhones report about
     /// 5.5 GB, 4 GB ones (iPhone 11, 12, 13) under 4 GB.
     nonisolated static var fitsInMemory: Bool {
-        ProcessInfo.processInfo.physicalMemory >= 5 << 30
+        KeyboardParakeetSettings.fits()
     }
 
     /// What loading Parakeet V2 takes in Hex: its encoder is 425 MB on disk, 6-bit palettized,
     /// and 1.19 GB of 16-bit weights once Core ML compiles it (the simulator's compiled program),
     /// which an iPhone's Neural Engine holds unpacked before the A17; then the other three
     /// models and a first transcription (70 MB more in the simulator).
-    nonisolated static let loadMemory: UInt64 = 1_400 << 20
+    /// The small model's 216 MB are 16-bit already, so it takes about a third.
+    nonisolated static func loadMemory(_ model: EnglishModel) -> UInt64 {
+        switch model {
+        case .v2: 1_400 << 20
+        case .small: 450 << 20
+        }
+    }
 
     /// Whether `available` (`os_proc_available_memory`) leaves room to load it. 0 means iOS
     /// didn't say (the simulator).
-    nonisolated static func hasRoomToLoad(available: UInt64) -> Bool {
-        available == 0 || available >= loadMemory
+    nonisolated static func hasRoomToLoad(
+        available: UInt64,
+        model: EnglishModel = SpeechModelStore.englishOnDisk()
+    ) -> Bool {
+        available == 0 || available >= loadMemory(model)
     }
 
     /// How long the download may sit at one fraction before Hex stops waiting. Core ML's
@@ -86,15 +95,25 @@ actor ParakeetTranscriber: LocalTranscribing {
 
     nonisolated let engine: DictationEngine = .parakeetV2
     let languageName = "English"
+    nonisolated let model: EnglishModel
+    nonisolated var displayName: String { model.name }
+
+    /// The picked English model, or while that downloads the one from before.
+    init(model: EnglishModel = SpeechModelStore.englishOnDisk()) {
+        self.model = model
+    }
 
     /// In the App Group (`SpeechModelStore`), so Settings › Dictation › Speech model in keyboard can load
     /// it too; FluidAudio finds it by its repo's folder name.
     nonisolated static var cacheDirectory: URL {
-        SpeechModelStore.root.appendingPathComponent(Repo.parakeetV2.folderName, isDirectory: true)
+        SpeechModelStore.folder(of: EnglishModel.picked())
     }
 
-    nonisolated static var hasCachedModel: Bool {
-        AsrModels.modelsExist(at: cacheDirectory, version: .v2)
+    /// Whether an English model is here to load, the picked one or the one from before.
+    nonisolated static var hasCachedModel: Bool { isCached(SpeechModelStore.englishOnDisk()) }
+
+    nonisolated static func isCached(_ model: EnglishModel) -> Bool {
+        AsrModels.modelsExist(at: SpeechModelStore.folder(of: model), version: model.version)
     }
 
     func prepare(
@@ -102,9 +121,10 @@ actor ParakeetTranscriber: LocalTranscribing {
     ) async throws {
         guard manager == nil else { return }
 
-        let compiled = ParakeetCompileRecord()
+        let compiled = ParakeetCompileRecord(key: model.compileRecordKey)
+        let isCached = Self.isCached(model)
         let progress = ParakeetProgressFeed(
-            ParakeetPreparationProgress(downloads: !Self.hasCachedModel, compiledBefore: compiled.isCurrent),
+            ParakeetPreparationProgress(downloads: !isCached, compiledBefore: compiled.isCurrent),
             emit: progressHandler
         )
         let ticker = Task {
@@ -115,7 +135,7 @@ actor ParakeetTranscriber: LocalTranscribing {
         }
         defer { ticker.cancel() }
 
-        if !Self.hasCachedModel {
+        if !isCached {
             try await download(progress)
         }
 
@@ -123,7 +143,7 @@ actor ParakeetTranscriber: LocalTranscribing {
         // download cut off by a quit or a suspended app ending resumes at the next one.
         let loads = ParakeetLoadGuard()
         // Too little left to load it: Hex would end, so it takes another engine instead.
-        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory()))) else {
+        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory())), model: model) else {
             loads.setAside()
             throw TranscriberError.notEnoughMemory
         }
@@ -134,8 +154,8 @@ actor ParakeetTranscriber: LocalTranscribing {
         // `load` alone: `downloadAndLoad` loads (and on a first run compiles) every model
         // once to check the download and again to return it.
         let models = try await AsrModels.load(
-            from: Self.cacheDirectory,
-            version: .v2,
+            from: SpeechModelStore.folder(of: model),
+            version: model.version,
             progressHandler: { event in
                 // FluidAudio ends each model's load with an empty compiling name.
                 guard case .compiling(let name) = event.phase, name.isEmpty else { return }
@@ -149,38 +169,44 @@ actor ParakeetTranscriber: LocalTranscribing {
         loaded = true
         compiled.markCurrent()
         // Loaded, so every file is there (a download from before the marker, too).
-        SpeechModelStore.markComplete(Self.cacheDirectory)
+        SpeechModelStore.markComplete(SpeechModelStore.folder(of: model))
         progress.update { $0.finish() }
     }
 
-    /// FluidAudio's repo download alone, which resumes each file from its `.partial`.
+    /// FluidAudio's repo download alone, which resumes each file from its `.partial`. Hex itself
+    /// needs the model now (Set up, or a dictation), which ends a pause as Resume does.
     private func download(_ progress: ParakeetProgressFeed) async throws {
-        try await Self.downloadModel { fraction in
+        await SpeechModelDownloadNetwork.shared.setPaused(false)
+        try await Self.downloadModel(model) { fraction in
             progress.update { $0.download(fraction) }
         }
     }
 
     /// The download, for the app's engine and for Settings › Dictation › Speech model in keyboard;
     /// `progress` gets the share downloaded. Marks the folder complete once every file is there.
-    nonisolated static func downloadModel(progress: @escaping @Sendable (Double) -> Void) async throws {
+    nonisolated static func downloadModel(
+        _ model: EnglishModel = .picked(),
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws {
         let fraction = ProgressReading()
         SpeechModelStore.prepareRoot()
-        let directory = cacheDirectory.deletingLastPathComponent()
+        let folder = SpeechModelStore.folder(of: model)
+        let directory = folder.deletingLastPathComponent()
         do {
             try await StallWatch.run(
                 limit: downloadStallLimit,
                 progress: { fraction.value },
                 operation: {
                     // FluidAudio's download reports 0–50%, leaving the rest for a compile.
-                    try await ModelHub.download(.parakeetV2, to: directory, progressHandler: { event in
+                    try await ModelHub.download(model.repo, to: directory, progressHandler: { event in
                         fraction.value = event.fractionCompleted
                         progress(min(1, event.fractionCompleted * 2))
                     })
-                    let vocabulary = Self.cacheDirectory.appendingPathComponent(ModelNames.ASR.vocabularyFile)
+                    let vocabulary = folder.appendingPathComponent(ModelNames.ASR.vocabularyFile)
                     if !FileManager.default.fileExists(atPath: vocabulary.path) {
                         // The repo's listing brings it; this is for one that didn't.
                         let remoteVocabulary = try ModelRegistry.resolveModel(
-                            Repo.parakeetV2.remotePath,
+                            model.repo.remotePath,
                             ModelNames.ASR.vocabularyFile
                         )
                         let data = try await ModelHub.fetchFile(
@@ -191,7 +217,7 @@ actor ParakeetTranscriber: LocalTranscribing {
                     }
                 }
             )
-            SpeechModelStore.markComplete(cacheDirectory)
+            SpeechModelStore.markComplete(folder)
         } catch let error as DownloadError {
             // FluidAudio's descriptions carry Hugging Face paths and HTML; say it plainly.
             switch error {
@@ -352,6 +378,20 @@ nonisolated final class ParakeetProgressFeed: @unchecked Sendable {
 
     func tick() {
         update { _ in }
+    }
+}
+
+nonisolated extension EnglishModel {
+    var version: AsrModelVersion { self == .small ? .tdtCtc110m : .v2 }
+    var repo: Repo { self == .small ? .parakeetTdtCtc110m : .parakeetV2 }
+    var compileRecordKey: String {
+        self == .small ? "parakeet110m.compiledForSystem" : ParakeetCompileRecord.v2Key
+    }
+
+    /// Removes its files, with the record that Core ML compiled them.
+    func remove() {
+        try? FileManager.default.removeItem(at: SpeechModelStore.folder(of: self))
+        ParakeetCompileRecord(key: compileRecordKey).forget()
     }
 }
 

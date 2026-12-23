@@ -1,6 +1,146 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Dictation uses one language at a time. Automatic normally follows your iPhone’s language preferences." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写一次使用一种语言。“自动”通常遵循 iPhone 的语言偏好设置。"
+          }
+        }
+      }
+    },
+    "Automatic already does this. Turn it on to do it with a dictation language you picked too" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动”已经如此。打开后，手动选择听写语言时也会这样"
+          }
+        }
+      }
+    },
+    "Two-language dictation needs Parakeet Ultra, V3 or GigaAM here. Pick one below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语听写在此需要 Parakeet Ultra、V3 或 GigaAM。请在下方选择。"
+          }
+        }
+      }
+    },
+    "This speech model doesn't know %@. Pick one that does under Speech model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此语音模型不支持%@。请在“语音模型”中选择支持的模型。"
+          }
+        }
+      }
+    },
+    "On Automatic, speak any of these without picking it. Changing language partway through a dictation can lose words." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“自动”时，可直接说其中任一语言，无需选择。在一次听写中途切换语言可能会丢失文字。"
+          }
+        }
+      }
+    },
+    "Automatic hears your keyboard's languages, where the speech model knows them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动”可识别键盘的各种语言，前提是语音模型支持。"
+          }
+        }
+      }
+    },
+    "%@ only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅%@"
+          }
+        }
+      }
+    },
+    "%@ + %lld more" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ + 另外 %2$lld 种"
+          }
+        }
+      }
+    },
+    "Can't dictate %@ yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法听写%@"
+          }
+        }
+      }
+    },
+    "Pick a speech model that knows it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择支持它的语音模型"
+          }
+        }
+      }
+    },
+    "%@ needs another speech model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@需要其他语音模型"
+          }
+        }
+      }
+    },
+    "Auto: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动：%@"
+          }
+        }
+      }
+    },
+    "Add %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加%@"
+          }
+        }
+      }
+    },
+    "Opens Hex to pick a speech model that knows it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Hex 选择支持它的语音模型"
+          }
+        }
+      }
+    },
     "Hold space to dictate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5721,26 +5861,6 @@
         }
       }
     },
-    "Multilingual" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多语言"
-          }
-        }
-      }
-    },
-    "Model" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型"
-          }
-        }
-      }
-    },
     "Use English" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5787,16 +5907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不适用于当前听写语言，因此键盘使用 Apple 的语音识别。"
-          }
-        }
-      }
-    },
-    "Other languages use Apple's speech recognition. Switching models downloads the new one and removes the old." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他语言使用 Apple 的语音识别。切换模型会下载新模型并删除旧模型。"
           }
         }
       }
@@ -7167,26 +7277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用另一种方式播放按键触感。如果快速打字时触感丢失，可以试试。"
-          }
-        }
-      }
-    },
-    "14-language speech model" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "14 种语言语音模型"
-          }
-        }
-      }
-    },
-    "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持阿拉伯语、中文、日语、韩语、越南语、希腊语等 14 种语言的设备端语音模型，支持自动语言检测（通过 Wi-Fi 下载，约 418 MB）。"
           }
         }
       }
@@ -8607,6 +8697,346 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建议栏在每个应用中保持相同高度，三个建议词使用同一字号"
+          }
+        }
+      }
+    },
+    "Hex's speech model couldn't read that. Open Hex to check it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 的语音模型无法识别这段录音。请打开 Hex 查看。"
+          }
+        }
+      }
+    },
+    "The keyboard couldn't load it, so Dictate offers Open Hex there. It tries again the next time it opens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘无法加载该模型，因此“听写”会提供“打开 Hex”。键盘下次打开时会重试。"
+          }
+        }
+      }
+    },
+    "Doesn't know this dictation language. Pick another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此听写语言。请选择其他模型。"
+          }
+        }
+      }
+    },
+    "Until then, Hex dictates with the model you had, if any." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此之前，Hex 会使用你原有的模型（如有）听写。"
+          }
+        }
+      }
+    },
+    "Pick a speech model that knows %@ in Settings › Dictation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”›“听写”中选择支持%@的语音模型。"
+          }
+        }
+      }
+    },
+    "Dictates right in the keyboard, with Hex closed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接在键盘内听写，无需打开 Hex"
+          }
+        }
+      }
+    },
+    "Always on with Only Hex's speech models" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“仅使用 Hex 的语音模型”开启时始终启用"
+          }
+        }
+      }
+    },
+    "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Dictation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 Parakeet Ultra、V3 或 GigaAM：请在“设置”›“听写”中选择"
+          }
+        }
+      }
+    },
+    "Only Hex's speech models" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅使用 Hex 的语音模型"
+          }
+        }
+      }
+    },
+    "Apple's speech recognition never writes your words. Until Hex's model is ready, dictation waits for it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绝不使用 Apple 语音识别来转写。Hex 的模型就绪之前，听写会等待。"
+          }
+        }
+      }
+    },
+    "Settings search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置搜索"
+          }
+        }
+      }
+    },
+    "A search field on Hex's home screen that finds any setting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 主屏幕上的搜索栏，可查找任何设置"
+          }
+        }
+      }
+    },
+    "Hex's speech model isn't ready here" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 的语音模型在此尚未就绪"
+          }
+        }
+      }
+    },
+    "Search settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索设置"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除搜索"
+          }
+        }
+      }
+    },
+    "No settings found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到设置"
+          }
+        }
+      }
+    },
+    "This iPhone has %lld GB of memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 iPhone 有 %lld GB 内存"
+          }
+        }
+      }
+    },
+    "Models use %@ on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型在此 iPhone 上占用 %@。"
+          }
+        }
+      }
+    },
+    "%@ errors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@错误率"
+          }
+        }
+      }
+    },
+    "Not measured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未测量"
+          }
+        }
+      }
+    },
+    "Not supported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持"
+          }
+        }
+      }
+    },
+    "%@ s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 秒"
+          }
+        }
+      }
+    },
+    "Can't run here: needs %lld GB" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在此运行：需要 %lld GB 内存"
+          }
+        }
+      }
+    },
+    "%@ languages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 支持的语言"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "Download paused" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载已暂停"
+          }
+        }
+      }
+    },
+    "This iPhone has the memory for Parakeet 110M only. Pick it below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 iPhone 的内存只够运行 Parakeet 110M。请在下方选择。"
+          }
+        }
+      }
+    },
+    "Errors are words wrong in the FLEURS test. Times are from one laptop, the same for every model, not an iPhone. Published by Handy." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误率为 FLEURS 测试中识别错误的字词比例。用时在同一台笔记本电脑上测得，并非 iPhone。数据由 Handy 发布。"
+          }
+        }
+      }
+    },
+    "Time for 30 s of speech" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理 30 秒语音的用时"
+          }
+        }
+      }
+    },
+    "Should run in Hex and the keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应可在 Hex 和键盘中运行"
+          }
+        }
+      }
+    },
+    "Should run in Hex, not in the keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应可在 Hex 中运行，键盘中不可用"
           }
         }
       }

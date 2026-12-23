@@ -56,13 +56,14 @@ struct DictationSettingsPage: View {
     @Bindable var dictation: DictationController
     /// From Home's speech model card: the page starts at Speech model in keyboard.
     var opensAtSpeechModel = false
+    /// The next link that opens the page starts it there too (`KeyboardLaunchRequest.speechModel`).
+    static var opensAtSpeechModelNext = false
     static let speechModelRow = "speech-model-in-keyboard"
     @State private var revision = 0
     @State private var translatesDictation = DictationTranslationSettings().isEnabled
     @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
-    private let keyboardParakeetFits = KeyboardParakeetSettings.fits()
-    /// English or Multilingual (`SpeechModelChoice`), on iPhones with the memory for either.
-    @State private var speechModel = SpeechModelChoice.current
+    private var keyboardParakeetFits: Bool { _ = speechModel; return KeyboardParakeetSettings.fits() }
+    @State private var speechModel = SpeechModelOption.current
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
 
@@ -74,8 +75,8 @@ struct DictationSettingsPage: View {
         if SettingsDictationRoute.usesWarmMic {
             return String(localized: "Not used while Keep mic warm is active")
         }
-        if TwoLanguageDictationSettings().isEnabled && !SettingsDictationRoute.cohereCanUseKeyboardModel {
-            return String(localized: "Not used while Two-language dictation is on")
+        if speechModel.englishModel != nil, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
+            return String(localized: "Two-language dictation needs Parakeet Ultra, V3 or GigaAM here. Pick one below.")
         }
         return nil
     }
@@ -133,7 +134,7 @@ struct DictationSettingsPage: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 48)
 
-                DictationLanguageRow(dictation: dictation)
+                DictationLanguageRow(dictation: dictation, speechModel: speechModel)
 
                 SettingsDivider()
 
@@ -302,41 +303,48 @@ struct DictationSettingsPage: View {
                 SettingsToggleRow(
                     title: String(localized: "Speech model in keyboard"),
                     detail: keyboardParakeetFits
-                        ? String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
-                        : String(localized: "Needs an iPhone with 6 GB of memory or more"),
+                        ? OwnSpeechModelsSettings().isActive()
+                            ? String(localized: "Dictates right in the keyboard, with Hex closed")
+                            : String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
+                        : String(localized: "This iPhone has the memory for Parakeet 110M only. Pick it below."),
                     overrideReason: keyboardSpeechOverride,
                     allowsTurningOffWhenOverridden: true,
                     isOn: $keyboardParakeet
                 )
                 .disabled(!keyboardParakeetFits)
 
-                // Where the iPhone has the memory for either model (the switch above says why not).
-                if keyboardParakeetFits {
-                    SettingsDivider()
+                SettingsDivider()
 
-                    SpeechModelChoiceRow(choice: speechModel) { choice in
-                        choice.select()
-                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                            speechModel = SpeechModelChoice.current
-                        }
+                SpeechModelPicker(selected: speechModel) { option in
+                    option.select()
+                    withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                        speechModel = option
                     }
+                    keyboardParakeet = KeyboardParakeetSettings().isEnabled && option.runs()
+                }
 
-                    if speechModel == .multilingual {
-                        MultilingualModelStatus(
-                            download: dictation.multilingualDownload,
-                            retry: { dictation.retryMultilingualParakeet() },
-                            turnOff: { SpeechModelChoice.english.select(); speechModel = .english },
-                            useMobileData: { dictation.useMobileDataForMultilingualParakeet() }
-                        )
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 12)
+                if speechModel.multilingualModel != nil {
+                    MultilingualModelStatus(
+                        download: dictation.multilingualDownload,
+                        retry: { dictation.retryMultilingualParakeet() },
+                        turnOff: { SpeechModelOption.parakeetV2.select(); speechModel = .parakeetV2 },
+                        useMobileData: { dictation.useMobileDataForMultilingualParakeet() }
+                    )
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+                }
+
+                if speechModel == .cohereNano {
+                    CohereNanoStatus(download: CohereNanoDownload.shared) {
+                        dictation.cohereNanoChanged()
+                        revision += 1
                     }
                 }
 
-                if keyboardParakeet {
+                if keyboardParakeet, speechModel != .cohereNano {
                     KeyboardParakeetStatus(
                         download: KeyboardParakeetDownload.shared,
-                        multilingual: speechModel == .multilingual,
+                        multilingual: speechModel.multilingualModel != nil,
                         offersMobileData: true
                     )
                         .padding(.horizontal, 12)
@@ -417,7 +425,7 @@ struct DictationSettingsPage: View {
         }
         .onAppear {
             keyboardParakeet = KeyboardParakeetSettings().isOn
-            speechModel = SpeechModelChoice.current
+            speechModel = SpeechModelOption.current
             revision += 1
         }
     }

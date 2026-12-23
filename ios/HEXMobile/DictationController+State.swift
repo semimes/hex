@@ -183,16 +183,20 @@ extension DictationController {
 }
 
 /// The App Group switches `DictationController.defaultTranscriber` picks the engine by, beside
-/// the dictation language: Settings › Dictation › Model: Multilingual and Labs › 14-language
-/// speech model.
+/// the dictation language: Settings › Dictation › Speech model, and Labs › Only Hex's speech
+/// models.
 nonisolated struct EngineSettings: Equatable, Sendable {
     var multilingual: Bool
+    var multilingualModel: MultilingualModel
     var cohereNano: Bool
+    var ownModelsOnly: Bool
 
     static func current(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) -> EngineSettings {
         EngineSettings(
             multilingual: MultilingualParakeetSettings(defaults: defaults).isEnabled,
-            cohereNano: CohereNanoSettings(defaults: defaults).isEnabled
+            multilingualModel: MultilingualParakeetSettings(defaults: defaults).model,
+            cohereNano: CohereNanoSettings(defaults: defaults).isEnabled,
+            ownModelsOnly: OwnSpeechModelsSettings(defaults: defaults).isActive()
         )
     }
 }

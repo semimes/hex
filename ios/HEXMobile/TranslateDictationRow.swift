@@ -59,6 +59,7 @@ struct TranslateDictationRow: View {
                     Text("Translate what I say")
                         .font(.body)
                         .foregroundStyle(HexTheme.textBase)
+                        .settingsSearchTarget(String(localized: "Translate what I say"))
                     Text("Speak one language, insert another")
                         .font(.footnote)
                         .foregroundStyle(HexTheme.textMuted)

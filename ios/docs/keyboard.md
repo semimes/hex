@@ -1305,6 +1305,9 @@ they show, at the compact keyboard's height: the keys shrink to make room
 ## This fork's Labs switches
 
 Each of the fork's tweaks has a switch in Settings › Labs › Your tweaks, the page's first section, on by default unless noted:
+**Only Hex's speech models** and **Settings search** (not the keyboard's:
+[dictation.md](dictation.md#only-hexs-speech-models-settings--labs--your-tweaks-this-fork),
+[settings-and-home.md](settings-and-home.md)),
 **Gboard layout** (`settings.keyboardGboardLayout`), **Compact
 keyboard** (`experiments.compactKeyboard`: off, the Hex menu has no Compact keyboard row and
 the keyboard keeps its strip and number row), **Swipe space bar to switch language**

@@ -386,17 +386,97 @@ misheard words and spoken self-corrections, within a 2 s budget. A
 timeout, error, empty or implausible output keeps the raw transcript, and
 the toggle is disabled with a reason when Apple Intelligence is unusable.
 
-## Multilingual model (Settings › Dictation › Model: Multilingual, iOS 18+)
+## Speech model picker (Settings › Dictation › Speech model, this fork)
 
-Settings › Dictation's speech model card has **Model: English · Multilingual**
-(`SpeechModelChoice`, `SpeechModelChoiceRow`) under Speech model in keyboard, English
-until Multilingual is picked, on iPhones with 6 GB or more (under that the switch above
-says it needs 6 GB, and the row doesn't show). It moved there from Experiments on
-2026-11-24. Each choice says what it means before anything downloads: English, "A 464.4 MB
-download on Wi-Fi"; Multilingual, "25 European languages, even mixed in one sentence. A
-632.2 MB download on Wi-Fi." (its languages are no longer named there, since 1.0.5); both,
-"Other languages use Apple's speech recognition. Switching models downloads the new one and
-removes the old." Only the
+Under Speech model in keyboard, one row per model (`SpeechModelPicker`), one picked at a time.
+A row has no description: it shows the word error rate in the person's first two languages (the
+dictation language, then the keyboard's and the iPhone's), the speed, the size or "On this
+iPhone", and whether this iPhone runs it. Its chevron opens every language with its error rate,
+and Remove for a model that is on the iPhone but not picked.
+
+| Model | Languages | Romanian / English errors | Download | Needs |
+| --- | --- | --- | --- | --- |
+| Parakeet Ultra | 25 European, mixed freely | 10.1% / 4.3% | 632 MB | 6 GB |
+| Parakeet V3 | the same 25 | 12.6% / 4.8% | 483 MB | 6 GB |
+| GigaAM v2 | 21, with Kazakh, Uzbek, Georgian, Armenian, Azerbaijani | 4.2% / 4.5% | 794 MB | 6 GB |
+| Parakeet V2 (the default) | English | – / 4.1% | 464 MB | 6 GB |
+| Parakeet 110M | English | – / 6.1% | 227 MB | 4 GB |
+| Cohere Nano | 14, with Arabic, Chinese, Japanese, Korean, Vietnamese | – / 4.0% | 418 MB | 8 GB in the keyboard |
+
+The numbers (`SpeechModelBenchmark`) are Handy's published ones (`@handy-computer/models` 0.5.0,
+FLEURS test set, 8-bit builds on one laptop), which T3 Code shows too; they compare models and
+aren't an iPhone's. Whether it runs here (`SpeechModelOption.support`) comes from the iPhone's
+memory and the keyboard's measured limit (`KeyboardParakeetBudget.requiredLimit`), so the row
+says "Should run".
+
+Parakeet 110M takes V2's place (`EnglishModel`, App Group `settings.speechModel.english`) in the
+download, load guard, transcriber and keyboard. Its preprocessor holds the encoder too.
+Picking it on a 4 GB iPhone makes `KeyboardParakeetSettings.fits` true
+there, so Only Hex's speech models applies and Apple's recognizer stops. Its load on an iPhone,
+4 GB ones above all, is unmeasured.
+
+Pause (`SpeechModelDownloadNetwork.isPaused`) stops a Parakeet download where it is until Resume
+or another pick, at the next launch too. Set up or a dictation that needs Parakeet V2 or 110M in
+Hex downloads it all the same, and ends the pause.
+
+Canary 1B v2 was measured and left out (100 FLEURS clips a language, FluidAudio 0.18.5's Core ML
+builds on a virtual M5 Pro): 9.9% Romanian and 5.1% English errors against Ultra's 11.0% and
+4.2%, but 6 to 8 times real time against 81 to 83, a 1.6 GB peak footprint, and one language at
+a time.
+
+`SpeechModelOption` sits on the settings from before: Cohere Nano is
+`experiments.cohereNano`'s switch, which Labs had; Ultra, V3 and GigaAM are Multilingual with
+`MultilingualParakeetSettings.model` (App Group `experiments.multilingualParakeet.model`, `ultra`
+unless `v3` or `gigaAM`), and V2 and 110M are English. V3's files have Ultra's layout and go through Ultra's download,
+load guard and transcriber (`ParakeetUltraModel`, `ParakeetUltraTranscriber`), in
+`parakeet-tdt-0.6b-v3`. While the picked one downloads, another keeps dictating if it's
+on the iPhone and knows the language (`SpeechModelStore.multilingualOnDisk`), and goes once the
+picked one has loaded.
+
+### GigaAM Multilingual v2
+
+GigaAM (`MultilingualModel.gigaAM`) shares Ultra's switch, download states, load guard and
+transcriber, but FluidAudio doesn't run it. `GigaAMModel` gets ilsvls's int8 Core ML build at a
+pinned revision, each file resumed and checked by SHA-256, and compiles the encoder's five stages
+one at a time in Hex, since the keyboard can't compile packages. `GigaAMRuntime` then runs it in
+Hex and the keyboard: its own log-mel frontend, the five stages (the second on the CPU, as the
+converter advises), and the transducer head with Accelerate. It hears its 21 languages without
+being told which. They aren't Ultra's 25 (`MultilingualModel.languages`): no Czech, Greek or
+Ukrainian, for example.
+
+Its memory follows the length of its window, because its weights stay mapped from the file:
+Hex uses the 5, 10 and 20 s windows and splits longer recordings at their quietest moments. In
+Hex's keyboard in the simulator, on the CPU, the whole keyboard peaked at 60 MB with GigaAM,
+loading and transcribing, against 95 MB with Parakeet V3 on the same clips, though GigaAM's
+files are 794 MB and V3's 483 MB. So it goes by the keyboard's limits for Parakeet
+(`KeyboardParakeetBudget`). A 4-bit encoder halved the file and needed more memory.
+
+On 300 FLEURS clips a language (Mac CPU, Hex's own code), GigaAM made 3.8% errors in Romanian and
+5.4% in English against Ultra's 9.9% and 5.5%. With 10 s windows only, Romanian rose to 5.0%.
+Romanian and English in one recording still lose one of the two: English was missing in 60 of 60
+joined clips, against 42 of 60 with Ultra. Live words read the whole recording again each time,
+where Parakeet reuses the windows it has read. Unmeasured on an iPhone: whether it loads in the
+keyboard there, its first load (Core ML's compile for the Neural Engine) and its speed.
+
+## Only Hex's speech models (Settings › Labs › Your tweaks, this fork)
+
+On by default (`OwnSpeechModelsSettings`, App Group `experiments.ownSpeechModelsOnly`), and active
+only on iPhones with 6 GB or more: a smaller one has no model but Apple's. While active, Apple's
+speech recognition writes nothing, in Hex or the keyboard, and every "until then, Apple's" below
+doesn't apply:
+
+- Hex picks the picked model, or one of Hex's from before that knows the language while that
+  downloads (`DictationController.ownTranscriber`). With none for the language, it says to pick one.
+- The keyboard waits up to 90 s for a model still loading (`loadPatience`) and reads recordings up to
+  ten minutes, where Apple's took those over 90 s. With no model it can use, Dictate says "Hex's
+  speech model isn't ready here" with Open Hex (`KeyboardSelfDictation.Reason.ownModel`).
+- Live words come from Hex's model, whatever Live words from the speech model says.
+
+Unmeasured on an iPhone: memory for recordings over 90 s in the keyboard, and V3's load there.
+
+## Multilingual model (Parakeet Ultra, V3 or GigaAM, iOS 18+)
+
+Multilingual moved to Settings › Dictation from Experiments on 2026-11-24. Only the
 picked one is kept, but the other goes only once the picked one is downloaded and has loaded
 once, in Hex or the keyboard (`SpeechModelChoice.unpicked`, checked whenever Hex comes to the
 front and when Hex has loaded the multilingual model; `KeyboardParakeetSettings.hasLoadedOnce`),
@@ -492,7 +572,7 @@ multilingual line has the same action; Home's English card opens Settings instea
 keyboard would use it (`SpeechModelHomeCard`: the switch on, an iPhone that fits, English
 and no other engine); once it's ready in the keyboard the card can be dismissed, for good. The keyboard's own dictation transcribes with Parakeet in
 the keyboard's process (`HEXKeyboard/KeyboardParakeet.swift`), with the app closed:
-V2 for English, and Parakeet Ultra for a language Settings › Dictation › Model: Multilingual
+V2 for English, and Parakeet Ultra, V3 or GigaAM for a language the picked one
 dictates once its files are there. Parakeet's files moved from the app's Application Support into the App
 Group (`SpeechModelStore`), renamed in place at launch (`moveLegacyDownloads`) rather
 than downloaded again; each folder is marked complete (`.hex-complete`) once every file
@@ -818,9 +898,35 @@ profile. With it off, both record exactly as before. Not verified on a
 device: that Control Center actually offers Voice Isolation for Hex, and how
 the mode changes a recording's level.
 
+### What Automatic hears
+
+With Only Hex's speech models on, Automatic hears each of the keyboard's languages the picked model
+knows, with nothing to select (`AutomaticDictation`). The text says which one was spoken
+(`MultilingualParakeetSettings.language(of:dictatedIn:)`, `NLLanguageRecognizer` among those
+languages, 0.8 sure or it stays with the first), so spoken punctuation, numbers and cleanup follow
+it. The Hex key menu, the dictation bar and Settings › Dictation language name them: "English +
+Română". A language picked by hand is the only one those steps follow.
+
+A model that misses one of the keyboard's languages says so: "English only" with Parakeet V2 or
+110M, which write Romanian speech as English words. Where another of Hex's models knows them all,
+the menu and the bar offer "Add Română", the strip shows "Can't dictate Română yet" as often as
+`KeyboardParakeetNotice` allows (counted apart from the download's notice), and Dictate on a picked
+Română says it needs another speech model. Each opens Settings › Dictation at the speech model
+(`KeyboardLaunchRequest.speechModel`). While the picked model downloads, the label is "English only"
+with no offer.
+
+One dictation that changes language partway is unreliable: on 60 clips of Romanian then English,
+GigaAM dropped the English in all 60 and Ultra in 42.
+
 ## Two-language dictation (Settings › Labs › Two-language dictation, iOS 26+)
 
-Off by default (`experiments.twoLanguageDictation`, App Group). While on, and while
+Off by default (`experiments.twoLanguageDictation`, App Group). With Parakeet Ultra, V3 or GigaAM picked
+it isn't needed: on Automatic the model hears every keyboard language it knows (see What Automatic
+hears), and the switch only does the same under a language picked by hand. With Only
+Hex's speech models and Parakeet V2, it does nothing. The rest of this section is Apple's two
+readings, with Only Hex's speech models off.
+
+While on, and while
 dictation uses Apple Speech's `SpeechTranscriber`, one recording is read twice: in the
 language dictation resolved (unchanged) and in the first other language in Settings ›
 Keyboard › Languages whose base language differs from it, mapped by the same rule the
@@ -828,8 +934,8 @@ keyboard-follow language uses (`LanguageSettings.dictationLanguage(for:)`), else
 iPhone's next preferred language (`AppleSpeechTwoLanguage.secondaryCandidates`): with
 the keyboard on Automatic there was no second language, and an English iPhone's German was
 read only in English, which writes German as German-looking pseudo-words ("über
-dieschbrach, erke nunges sprockhen"). In Hex, Multilingual takes its languages ahead of
-it; the keyboard keeps Two-language over Multilingual (`KeyboardParakeetPlan`, #2526). Both must
+dieschbrach, erke nunges sprockhen"). Multilingual takes its languages ahead of
+it, in Hex and in the keyboard (`KeyboardParakeetPlan`). Both must
 resolve to `SpeechTranscriber`, and the second language's model must already be installed
 (`AssetInventory.status`): dictation never downloads for it, and a language whose
 `SpeechTranscriber` model was set aside as failing is skipped. So the switch does

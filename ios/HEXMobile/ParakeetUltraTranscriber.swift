@@ -7,10 +7,13 @@ import os
 /// 25 languages without being told which, mixed within a sentence, so `languageIdentifier` only
 /// names the dictation language for the steps after it (formatting, lists, cleanup).
 actor ParakeetUltraTranscriber: LocalTranscribing {
-    enum TranscriberError: HexDescribedError {
+    enum TranscriberError: HexDescribedError, Equatable {
         case notPrepared
         case emptyTranscript
         case notEnoughMemory
+        /// The model picked in Settings doesn't know this language (its name), and only Hex's
+        /// models dictate.
+        case languageNotTaken(String)
         /// Not on the iPhone yet: `ParakeetUltraDownload` gets it beside the usual engine.
         case notDownloaded
 
@@ -22,6 +25,8 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
                 String(localized: "No speech heard.")
             case .notEnoughMemory:
                 String(localized: "Not enough memory for the multilingual model.")
+            case .languageNotTaken(let language):
+                String(localized: "Pick a speech model that knows \(language) in Settings › Dictation.")
             case .notDownloaded:
                 String(localized: "The multilingual model isn't downloaded yet.")
             }
@@ -37,23 +42,56 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     static let loadGuardModel = "parakeetUltra"
     static let compileRecordKey = "parakeetUltra.compiledForSystem"
 
+    nonisolated static func compileRecordKey(for model: MultilingualModel) -> String {
+        switch model {
+        case .ultra: compileRecordKey
+        case .v3: "parakeetV3.compiledForSystem"
+        case .gigaAM: "gigaAM.compiledForSystem"
+        }
+    }
+
     /// What loading it takes in Hex, as `ParakeetTranscriber.loadMemory` for V2: the encoder
     /// is 594 MB of int8 weights, which the Neural Engine may hold as 16-bit (1.2 GB) before
     /// the A17, then the other three models (a joint four times V2's) and a first transcription.
-    nonisolated static let loadMemory: UInt64 = 1_500 << 20
+    /// GigaAM's encoder is 775 MB of int8 weights, so it asks for more.
+    nonisolated static func loadMemory(_ model: MultilingualModel) -> UInt64 {
+        model == .gigaAM ? 1_900 << 20 : 1_500 << 20
+    }
 
     /// Whether `available` (`os_proc_available_memory`) leaves room to load it. 0 means iOS
     /// didn't say (the simulator).
-    nonisolated static func hasRoomToLoad(available: UInt64) -> Bool {
-        available == 0 || available >= loadMemory
+    nonisolated static func hasRoomToLoad(
+        available: UInt64, model: MultilingualModel = MultilingualParakeetSettings().model
+    ) -> Bool {
+        available == 0 || available >= loadMemory(model)
     }
 
     nonisolated let engine: DictationEngine = .parakeetUltra
     let languageIdentifier: String
+    nonisolated let model: MultilingualModel
+    /// Whether the picked model takes the language: false only while just Hex's models dictate,
+    /// where getting ready then says to pick another (`languageNotTaken`).
+    private let takesLanguage: Bool
     private var manager: AsrManager?
+    private var gigaAM: GigaAMRuntime?
+    private(set) var lastTranscriptLanguage: String?
 
-    init(language: String) {
+    init(
+        language: String,
+        model: MultilingualModel = MultilingualParakeetSettings().model,
+        takesLanguage: Bool = true
+    ) {
         languageIdentifier = language
+        self.model = model
+        self.takesLanguage = takesLanguage
+    }
+
+    nonisolated var displayName: String {
+        switch model {
+        case .ultra: engine.displayName
+        case .v3: "Parakeet V3"
+        case .gigaAM: "GigaAM v2"
+        }
     }
 
     var languageName: String {
@@ -82,18 +120,20 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     /// Whether Core ML compiled it for this iOS already, so loading it takes seconds rather
     /// than the minute or more of a first load.
     nonisolated static var isCompiled: Bool {
-        ParakeetCompileRecord(key: compileRecordKey).isCurrent
+        ParakeetCompileRecord(key: compileRecordKey(for: MultilingualParakeetSettings().model)).isCurrent
     }
 
-    /// Loads the downloaded model with FluidAudio's `.ultra` loader; the download itself is
+    /// Loads the downloaded model with FluidAudio's loader for it; the download itself is
     /// `ParakeetUltraDownload`'s, beside the engine Hex dictates with meanwhile.
     func prepare(
         progressHandler: @escaping @Sendable (ModelPreparationProgress) -> Void
     ) async throws {
-        guard manager == nil else { return }
-        guard ParakeetUltraModel.isDownloaded() else { throw TranscriberError.notDownloaded }
+        guard manager == nil, gigaAM == nil else { return }
+        guard takesLanguage else { throw TranscriberError.languageNotTaken(languageName) }
+        let directory = SpeechModelStore.folder(of: model)
+        guard ParakeetUltraModel.isDownloaded(in: directory) else { throw TranscriberError.notDownloaded }
 
-        let compiled = ParakeetCompileRecord(key: Self.compileRecordKey)
+        let compiled = ParakeetCompileRecord(key: Self.compileRecordKey(for: model))
         let progress = ParakeetProgressFeed(
             ParakeetPreparationProgress(downloads: false, compiledBefore: compiled.isCurrent),
             emit: progressHandler
@@ -109,7 +149,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         // As V2: only the load, where iOS can end Hex short of memory, counts for the guard,
         // and too little left to load it sets it aside for the engine Hex uses without it.
         let loads = ParakeetLoadGuard(model: Self.loadGuardModel)
-        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory()))) else {
+        guard Self.hasRoomToLoad(available: UInt64(max(0, os_proc_available_memory())), model: model) else {
             loads.setAside()
             throw TranscriberError.notEnoughMemory
         }
@@ -117,35 +157,49 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         var loaded = false
         defer { loads.end(loaded: loaded) }
         progress.update { $0.startLoading(at: Date.now.timeIntervalSinceReferenceDate) }
-        let models = try await AsrModels.load(
-            from: ParakeetUltraModel.directory,
-            version: .ultra,
-            progressHandler: { event in
-                guard case .compiling(let name) = event.phase, name.isEmpty else { return }
-                let now = Date.now.timeIntervalSinceReferenceDate
-                progress.update { $0.finishModel(at: now) }
-            }
-        )
-        let manager = AsrManager(config: .default)
-        try await manager.loadModels(models)
-        self.manager = manager
+        if let version = model.version {
+            let models = try await AsrModels.load(
+                from: directory,
+                version: version,
+                progressHandler: { event in
+                    guard case .compiling(let name) = event.phase, name.isEmpty else { return }
+                    let now = Date.now.timeIntervalSinceReferenceDate
+                    progress.update { $0.finishModel(at: now) }
+                }
+            )
+            let manager = AsrManager(config: .default)
+            try await manager.loadModels(models)
+            self.manager = manager
+        } else {
+            gigaAM = try await Task.detached(priority: .userInitiated) {
+                try GigaAMRuntime(directory: directory)
+            }.value
+        }
         loaded = true
         compiled.markCurrent()
-        SpeechModelStore.markComplete(ParakeetUltraModel.directory)
+        SpeechModelStore.markComplete(directory)
         progress.update { $0.finish() }
     }
 
     func transcribe(_ audioURL: URL) async throws -> String {
-        guard let manager else {
+        let text: String
+        if let gigaAM {
+            text = try await Task.detached(priority: .userInitiated) {
+                try gigaAM.transcribe(CohereNanoFrontend.loadAudio16kMono(from: audioURL))
+            }.value
+        } else if let manager {
+            let decoderLayers = await manager.decoderLayerCount
+            var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
+            let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
+            text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
             throw TranscriberError.notPrepared
         }
-        let decoderLayers = await manager.decoderLayerCount
-        var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
-        let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
-        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             throw TranscriberError.emptyTranscript
         }
+        let heardIn = MultilingualParakeetSettings().language(of: text, dictatedIn: languageIdentifier)
+        lastTranscriptLanguage = heardIn == languageIdentifier ? nil : heardIn
         return text
     }
 }

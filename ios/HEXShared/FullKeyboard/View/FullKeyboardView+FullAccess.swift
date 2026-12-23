@@ -118,9 +118,18 @@ extension FullKeyboardView {
     // MARK: New speech model
 
     /// Two-line notice with an Open Hex chip while the model the keyboard would dictate with
-    /// isn't downloaded (`KeyboardParakeetNotice`).
+    /// isn't downloaded, or doesn't know one of the keyboard's languages (`KeyboardParakeetNotice`).
     var modelNotice: KeyboardStripNotice? {
         guard showsModelNotice, !isDictating else { return nil }
+        if modelNoticeKind == .language {
+            guard let automatic = model.automatic, automatic.hasBetterModel else { return nil }
+            return KeyboardStripNotice(
+                title: String(localized: "Can't dictate \(automatic.missing()) yet"),
+                detail: String(localized: "Pick a speech model that knows it"),
+                button: String(localized: "Open Hex"),
+                dismissible: true
+            )
+        }
         return KeyboardStripNotice(
             title: String(localized: "New speech model"),
             detail: String(localized: "Downloads in Hex on Wi-Fi"),
@@ -133,11 +142,15 @@ extension FullKeyboardView {
     /// counts are, and opening Hex need it), never in a password or one-time-code field, never
     /// while dictating, and as often as `KeyboardParakeetNotice` allows.
     func offerModelNotice(now: Date = Date(), awaitsDownload: Bool = KeyboardParakeetPlan.current().awaitsV2Download) {
-        let notice = KeyboardParakeetNotice()
+        // A language picked by hand is the only one meant to be heard.
+        let missesLanguage = model.dictationLanguage == nil && model.automatic?.hasBetterModel == true
+        let kind: KeyboardParakeetNotice.Kind = awaitsDownload ? .download : .language
+        let notice = KeyboardParakeetNotice(kind: kind)
         guard !showsModelNotice, model.hasFullAccess, !isDictating,
               engine.target.isSecureTextEntry != true, engine.target.textContentType != .oneTimeCode,
-              awaitsDownload, notice.mayShow(now: now) else { return }
+              awaitsDownload || missesLanguage, notice.mayShow(now: now) else { return }
         notice.recordShown(now: now)
+        modelNoticeKind = kind
         showsModelNotice = true
         typingLog?.ui("model_notice")
         refreshStrip()
@@ -148,14 +161,14 @@ extension FullKeyboardView {
     }
 
     func openHexForModel() {
-        KeyboardParakeetNotice().recordOpened()
+        KeyboardParakeetNotice(kind: modelNoticeKind).recordOpened()
         hideModelNotice()
-        model.onOpenURL?(KeyboardParakeetNotice.opensHex)
+        model.onOpenURL?(modelNoticeKind == .language ? KeyboardLaunchRequest.speechModel.url : KeyboardParakeetNotice.opensHex)
     }
 
     /// The notice's ✕: gone at once and never shown again on this iPhone.
     func dismissModelNotice() {
-        KeyboardParakeetNotice().recordDismissed()
+        KeyboardParakeetNotice(kind: modelNoticeKind).recordDismissed()
         hideModelNotice()
     }
 

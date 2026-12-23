@@ -79,14 +79,15 @@ final class SettingsOverridesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Words can change until you stop"].exists)
 
         let speech = toggle("Speech model in keyboard", in: app)
-        let reason = "Not used while Two-language dictation is on"
+        // On with Two-language dictation and Multilingual: the model hears both languages.
         reveal(speech, in: app, margin: 115)
-        XCTAssertTrue(speech.isEnabled)
         XCTAssertEqual(speech.value as? String, "1")
-        XCTAssertTrue(speech.label.contains(reason) || app.staticTexts[reason].firstMatch.exists)
-        speech.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let speechSwitch = speech.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        speechSwitch.tap()
         XCTAssertEqual(speech.value as? String, "0")
-        assertOverridden(speech, reason: reason, in: app)
+        XCTAssertTrue(speech.isEnabled)
+        speechSwitch.tap()
+        XCTAssertEqual(speech.value as? String, "1")
         capture("dictation-speech-model", in: app)
     }
 
@@ -103,12 +104,45 @@ final class SettingsOverridesUITests: XCTestCase {
     }
 
     @MainActor
-    func testTwoLanguageDictationOverridesSpeechModelLiveWords() {
+    func testOnlyHexsModelsOverridesSpeechModelLiveWords() {
         let app = launch("settings-experiments-on")
         let liveWords = toggle("Live words from the speech model", in: app)
         reveal(liveWords, in: app)
-        assertOverridden(liveWords, reason: "Not used while Two-language dictation is on", in: app)
+        assertOverridden(liveWords, reason: "Always on with Only Hex's speech models", in: app)
         capture("labs-speech-model", in: app)
+    }
+
+    @MainActor
+    func testSettingsSearchOpensTheRowItFinds() {
+        let app = launch("settings-home")
+        let field = app.textFields["settings-search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        capture("search-home", in: app)
+        field.tap()
+        field.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["No settings found"].waitForExistence(timeout: 5))
+        capture("search-none", in: app)
+        app.buttons["Clear search"].tap()
+
+        field.typeText("quick acc")
+        let result = app.buttons["settings-search-result"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.hasPrefix("Quick accents"), result.label)
+        capture("search-results", in: app)
+        result.tap()
+
+        // Far down Labs, on screen without scrolling.
+        let row = toggle("Quick accents", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.isHittable)
+        capture("search-opened", in: app)
+
+        app.navigationBars.buttons.firstMatch.tap()
+        let cancel = app.buttons["settings-search-cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(app.staticTexts["Keyboard"].waitForExistence(timeout: 5))
+        XCTAssertFalse(cancel.exists)
     }
 
     @MainActor
@@ -128,7 +162,7 @@ final class SettingsOverridesUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = true, margin: CGFloat = 0) {
         let viewport = app.frame.insetBy(dx: 0, dy: margin)
-        for _ in 0..<30 {
+        for _ in 0..<40 {
             if element.isHittable && viewport.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) { return }
             // A slow drag no longer than the distance left, so a row that comes into view
             // isn't flung past a narrow viewport (a fixed swipe skipped over some rows).

@@ -42,7 +42,7 @@ struct AcknowledgementsView: View {
 
     /// Spatial autocorrect's word lists (`scripts/build-typing-model.py`), the keyboard's
     /// never-suggest list (`OffensiveWords`), the speech models Hex downloads (Parakeet V2,
-    /// and Parakeet Ultra for Settings › Dictation › Model: Multilingual), and what Labs › Smart
+    /// V3 and Ultra for Settings › Dictation › Speech model), and what Labs › Smart
     /// context autocorrect's typing model was trained on; keep in step with ios/README.md.
     static let entries: [Entry] = [
         Entry(
@@ -207,9 +207,38 @@ struct AcknowledgementsView: View {
             """
         ),
         Entry(
+            title: "Parakeet 110M",
+            body: """
+            Settings › Dictation › Speech model: Parakeet 110M is NVIDIA's Parakeet TDT-CTC 110M \
+            (huggingface.co/nvidia/parakeet-tdt_ctc-110m), licensed under Creative Commons \
+            Attribution 4.0 International (creativecommons.org/licenses/by/4.0), downloaded as \
+            FluidInference's Core ML conversion (huggingface.co/FluidInference/\
+            parakeet-tdt-ctc-110m-coreml, CC BY 4.0); Hex uses its files unchanged.
+            """
+        ),
+        Entry(
+            title: "Speech model benchmarks",
+            body: """
+            The errors and speed under Settings › Dictation › Speech model are from Handy's model \
+            catalog (github.com/handy-computer/models, published as MIT). They were measured on \
+            Google's FLEURS (huggingface.co/datasets/google/fleurs, CC BY 4.0).
+            """
+        ),
+        Entry(
+            title: "Parakeet V3",
+            body: """
+            Settings › Dictation › Speech model: Parakeet V3 is NVIDIA's Parakeet TDT 0.6B v3 \
+            (huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under Creative Commons \
+            Attribution 4.0 International (creativecommons.org/licenses/by/4.0), downloaded as \
+            FluidInference's Core ML conversion (huggingface.co/FluidInference/\
+            parakeet-tdt-0.6b-v3-coreml, CC BY 4.0), which stores the encoder's weights at \
+            reduced precision; Hex uses its files unchanged.
+            """
+        ),
+        Entry(
             title: "Parakeet Ultra",
             body: """
-            Settings › Dictation › Model: Multilingual downloads Parakeet Ultra by Moondream \
+            Settings › Dictation › Speech model: Parakeet Ultra is by Moondream \
             (huggingface.co/moondream/parakeet-ultra), a post-training of NVIDIA's Parakeet \
             TDT 0.6B v3 (huggingface.co/nvidia/parakeet-tdt-0.6b-v3), both licensed under \
             Creative Commons Attribution 4.0 International \
@@ -217,6 +246,38 @@ struct AcknowledgementsView: View {
             (huggingface.co/FluidInference/parakeet-ultra-coreml, CC BY 4.0), which \
             stores the encoder's weights as 8-bit integers and re-exports the decoder and \
             joint; Hex uses its files unchanged.
+            """
+        ),
+        Entry(
+            title: "GigaAM Multilingual v2",
+            body: """
+            Settings › Dictation › Speech model: GigaAM v2 is ai-sage's GigaAM Multilingual v2 \
+            (huggingface.co/ai-sage/GigaAM-Multilingual-v2), downloaded as ilsvls's Core ML \
+            conversion (huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml), which stores \
+            the encoder's weights as 8-bit integers; Hex uses its files unchanged. Both are \
+            published under the MIT License:
+
+            MIT License
+
+            Copyright (c) 2026 Giga
+
+            Permission is hereby granted, free of charge, to any person obtaining a copy \
+            of this software and associated documentation files (the "Software"), to deal \
+            in the Software without restriction, including without limitation the rights \
+            to use, copy, modify, merge, publish, distribute, sublicense, and/or sell \
+            copies of the Software, and to permit persons to whom the Software is \
+            furnished to do so, subject to the following conditions:
+
+            The above copyright notice and this permission notice shall be included in all \
+            copies or substantial portions of the Software.
+
+            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR \
+            IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, \
+            FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE \
+            AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER \
+            LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, \
+            OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE \
+            SOFTWARE.
             """
         ),
         Entry(
