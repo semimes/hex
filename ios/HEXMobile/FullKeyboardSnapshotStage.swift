@@ -273,7 +273,7 @@ struct FullKeyboardSnapshotStage: View {
                 .padding(.bottom, 10)
             FullKeyboardFixture(state: state, draft: draft, darkKeyboard: darkApp || darkField)
                 .frame(height: KeyboardLayout.height(
-                    for: .portrait, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().keySize
+                    for: .portrait, numberRow: FullKeyboardSettings().numberRow, keySize: FullKeyboardSettings().activeKeySize
                 )
                     + (state == "emoji-search" ? KeyboardMetrics.for(.portrait).stripHeight : 0)
                     // `--short-by 20`: a view shorter than the keyboard asks for, as iOS gives in Spotlight.

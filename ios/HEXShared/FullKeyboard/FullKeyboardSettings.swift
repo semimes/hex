@@ -153,6 +153,7 @@ struct FullKeyboardSettings {
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
         static let compactKeyboardMenu = "experiments.compactKeyboard"
         static let numberRowHeight = "settings.keyboardNumberRowHeight"
+        static let keySizeLab = "experiments.keySize"
         static let keyHeight = "settings.keyboardKeyHeight"
         static let keySpacing = "settings.keyboardKeySpacing"
         static let keyRoundness = "settings.keyboardKeyRoundness"
@@ -505,6 +506,16 @@ struct FullKeyboardSettings {
         }
         nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
     }
+
+    /// Settings › Labs › Key size (off by default): shows Settings › Keyboard › Key size, and
+    /// the keyboard uses its size (`activeKeySize`). Off, the chosen size is kept for later.
+    var keySizeLab: Bool {
+        get { defaults?.object(forKey: Key.keySizeLab) as? Bool ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.keySizeLab) }
+    }
+
+    /// The keys' size as the keyboard draws them: Key size's while its lab is on, Apple's otherwise.
+    var activeKeySize: KeyboardKeySize { keySizeLab ? keySize : .standard }
 
     /// Settings › Keyboard › Key size: the keys' height upright and turned, their spacing and
     /// their roundness, each a share of Apple's (`KeyboardKeySize`); Apple's keys until changed.

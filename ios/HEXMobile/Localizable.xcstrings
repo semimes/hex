@@ -8677,12 +8677,12 @@
         }
       }
     },
-    "How tall the keys are with the iPhone turned" : {
+    "How tall the keys are with the screen turned" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone 横放时按键的高度"
+            "value" : "屏幕横放时按键的高度"
           }
         }
       }
@@ -8723,6 +8723,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高 %lld 点"
+          }
+        }
+      }
+    },
+    "Presets and sliders for the keys’ height, spacing and roundness, in Settings › Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键高度、间距和圆角的预设与滑块，位于“设置 › 键盘”"
           }
         }
       }

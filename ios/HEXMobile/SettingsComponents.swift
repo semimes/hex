@@ -466,6 +466,7 @@ enum SettingsSnapshotFixture {
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
         keyboard.isEnabled = on || opensKeyboardLanguages || opensKeySize
+        keyboard.keySizeLab = on || opensKeySize
         keyboard.keySize = !opensKeySize ? .standard
             : scene.contains("-roomy") ? KeyboardKeySize.Preset.roomy.size
             : scene.contains("-compact") ? KeyboardKeySize.Preset.compact.size : .standard

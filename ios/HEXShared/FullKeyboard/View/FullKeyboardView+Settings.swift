@@ -30,7 +30,7 @@ extension FullKeyboardView {
             plane.setNeedsDisplay()
         }
         let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboardActive
-        let rowRatio = settings.numberRowRatio, keySize = settings.keySize
+        let rowRatio = settings.numberRowRatio, keySize = settings.activeKeySize
         guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact
             || engine.numberRowRatio != rowRatio || engine.keySize != keySize else { return }
         plane.cancelAllTouches()

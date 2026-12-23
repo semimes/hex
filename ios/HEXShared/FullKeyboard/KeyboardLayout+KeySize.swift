@@ -1,9 +1,9 @@
 import CoreGraphics
 
-/// Settings › Keyboard › Key size: how tall an iPhone's keys are, upright and turned, how far
-/// apart, and how round, each as a share of Apple's measured keys (`KeyboardMetrics.phonePortrait`,
-/// `.landscape`). 1 everywhere is Apple's keyboard, as Hex drew it before the setting. The iPad
-/// and the Duo keep Apple's rows, as with Gboard layout.
+/// Settings › Keyboard › Key size: how tall the keys are, upright and turned, how far apart, and
+/// how round, each as a share of the keys Hex measured beside Apple's on that screen (the iPhone's
+/// `KeyboardMetrics.phonePortrait` and `.landscape`, the iPad's `.pad`, the Duo's postures). 1
+/// everywhere is Apple's keyboard, as Hex drew it before the setting, on every device.
 ///
 /// The keys' widths follow from the gaps (`KeyboardLayout.letterWidth`), so a key's width needs no
 /// control of its own; touch targets still tile the whole key area, gaps included.
