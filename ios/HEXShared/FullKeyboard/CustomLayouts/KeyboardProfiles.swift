@@ -86,8 +86,8 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
 
     /// The Settings › Labs switches this profile's setup needs, which applying it turns on (never
     /// off): Custom layouts for a layout you made, Key colors for a theme other than Automatic,
-    /// the compact keyboard's menu for the compact keyboard, and Key size for keys not Apple's
-    /// size. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
+    /// the compact keyboard's menu for the compact keyboard, Key size for keys not Apple's
+    /// size, and Sidekick for a placement other than Automatic. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
     var labs: [String] {
         var keys: [String] = []
         if !customLayoutIDs.isEmpty { keys.append(CustomLayoutStore.labKey) }
@@ -99,6 +99,9 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
             if case .number(let value) = settings[$0] { value != 1 } else { false }
         }) {
             keys.append("experiments.keySize")
+        }
+        if case .string(let placement) = settings["keyboard.sidekick.placement"], placement != SidekickPlacement.automatic.rawValue {
+            keys.append("experiments.sidekick")
         }
         return keys
     }
@@ -147,6 +150,9 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardSuggestSwearWords",
         "settings.keyboardEmojiSuggestions",
         "experiments.hideWordSuggestions",
+        // Settings › Labs › Sidekick's placement (`SidekickSettings.placement`). Its side and
+        // hidden state only remember where you left it; panels, rules and macros are yours.
+        "keyboard.sidekick.placement",
     ] + keySizeKeys
 
     /// Settings › Keyboard › Key size (`FullKeyboardSettings.keySize`), each a share of Apple's.

@@ -505,6 +505,19 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         XCTAssertFalse(keyboard.macros)
         profiles.apply(mine)
         XCTAssertTrue(keyboard.macros)
+
+        // A Sidekick placement other than Automatic turns on Sidekick; Automatic doesn't.
+        let sidekick = SidekickSettings(defaults: defaults)
+        sidekick.placement = .automatic
+        let automatic = profiles.capture(name: "Automatic")
+        sidekick.placement = .sideBySide
+        let beside = profiles.capture(name: "Beside")
+        sidekick.isEnabled = false
+        profiles.apply(automatic)
+        XCTAssertFalse(sidekick.isEnabled)
+        profiles.apply(beside)
+        XCTAssertTrue(sidekick.isEnabled)
+        XCTAssertEqual(defaults.string(forKey: "keyboard.sidekick.placement"), SidekickPlacement.sideBySide.rawValue)
     }
 
     /// One file carries a profile and the layouts it types on; reading it back gives the same,
