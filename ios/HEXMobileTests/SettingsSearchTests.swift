@@ -53,7 +53,7 @@ final class SettingsSearchTests: XCTestCase {
         // Rows of this iPhone's kind only, and those of a page inside a page.
         let elsewhere: Set = [
             "Key flicks", "Join the keyboard when unfolded", "Undo last import",
-            "Include fixes Hex learned", "Open a words file…",
+            "Include fixes Hex learned", "Open a words file…", "Preset",
         ]
         let indexed = Set(SettingsSearch.items.map(\.title))
         let rows = source.matches(of: row).map { String($0.output.1) }

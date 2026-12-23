@@ -145,6 +145,16 @@ extension FullKeyboardView {
             self.closeClipboardPanel()
             self.model.onOpenURL?(KeyboardLaunchRequest.pasteSettings.url)
         }
+        panel.onSearch = { [weak self] in
+            self?.keyFeedback()
+            self?.beginClipboardSearch()
+        }
+        panel.onSetGroup = { [weak self] id, group in
+            guard let self else { return }
+            self.selectionFeedback()
+            self.clipboardStore.setGroup(group, id: id)
+            self.refreshClipboardPanelIfOpen()
+        }
         panel.onOpenSetup = { [weak self] in
             guard let self else { return }
             self.keyFeedback()
@@ -171,6 +181,7 @@ extension FullKeyboardView {
 
     func closeClipboardPanel() {
         guard let panel = clipboardPanel else { return }
+        endClipboardSearch(closingPanel: true)
         panel.tearDown()
         panel.removeFromSuperview()
         clipboardPanel = nil
@@ -191,14 +202,16 @@ extension FullKeyboardView {
             store: clipboardStore,
             hasFullAccess: model.hasFullAccess,
             pasteAccessNeedsAllow: clipboardStore.settings.pasteAccessNeedsAllow,
-            isReading: clipboardReader.isReading
+            isReading: clipboardReader.isReading,
+            groups: clipboardGroups
         )
     }
 
     func layoutClipboard() {
         guard let panel = clipboardPanel else { return }
         let layout = engine.layout
-        panel.frame = bounds
+        // While you search clips the panel hides under the keys; it keeps the keys' room.
+        panel.frame = isSearchingClips ? bounds.inset(by: UIEdgeInsets(top: appliedLift, left: 0, bottom: 0, right: 0)) : bounds
         panel.metrics = layout.metrics
         panel.horizontalInset = layout.horizontalInset
     }

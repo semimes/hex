@@ -121,6 +121,10 @@ extension SettingsSearch {
                 ),
             ]
         }
+        items.append(Item(
+            page: .keyboard, title: String(localized: "Key size"), keywords: "height spacing roundness compact roomy bigger smaller",
+            under: mode, isShown: { fullKeyboard && FullKeyboardSettings().keySizeLab }
+        ))
         return items + [
             Item(
                 page: .keyboard, title: String(localized: "Auto-capitalization"), keywords: "uppercase capitals shift",
@@ -241,6 +245,21 @@ extension SettingsSearch {
                 under: clipboard, isShown: clipboardOn
             ),
             lab(String(localized: "Tools in the bar"), String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"), "toolbar arrow redo"),
+            lab(
+                String(localized: "Typing statistics"),
+                String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
+                "stats words per minute wpm streak count"
+            ),
+            lab(
+                String(localized: "Macros"),
+                String(localized: "A Macros tool in the bar types saved text, with the date, time, selection or clipboard filled in, or runs your own script"),
+                "snippets text expansion shortcuts"
+            ),
+            Item(
+                page: .experiments, title: String(localized: "Search and groups"),
+                detail: String(localized: "Search your clips from the panel, and keep clips in named groups. Hold a clip, then tap Group."),
+                keywords: "clipboard find folders", under: clipboard, isShown: clipboardOn
+            ),
             lab(String(localized: "Comma and period keys"), String(localized: "Comma and period beside the space bar"), "punctuation"),
             lab(String(localized: "No comma key"), String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period")),
             lab(String(localized: "Emoji favourites"), String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"), "favorites"),
@@ -250,6 +269,7 @@ extension SettingsSearch {
             lab(String(localized: "Quick accents"), String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."), "diacritics"),
             lab(String(localized: "Punctuation on the period key"), String(localized: "Holding the period offers ? and ! as well as …")),
             lab(String(localized: "ABC under the emoji key"), String(localized: "In the emoji panel, ABC takes the emoji key's place")),
+            lab(String(localized: "Key size"), String(localized: "Presets and sliders for the keys’ height, spacing and roundness, in Settings › Keyboard"), "bigger smaller"),
             lab(String(localized: "Key colors"), nil, "theme colours keyboard appearance"),
             Item(
                 page: .experiments, title: String(localized: "Color"), keywords: "theme colour keys",
