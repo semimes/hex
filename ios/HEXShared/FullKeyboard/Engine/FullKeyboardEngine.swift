@@ -112,6 +112,15 @@ final class FullKeyboardEngine {
         guard let journal, TypingJournal.allows(field: field, target: target) else { return nil }
         return journal
     }
+    /// Settings › Labs › Typing statistics; nil while it is off.
+    var typingStats: TypingStats?
+    /// The day's counts, skipping password, code and card fields.
+    var stats: TypingStats? {
+        guard let typingStats,
+              !ClipboardPrivacy.isSensitiveField(isSecureTextEntry: target.isSecureTextEntry, textContentType: target.textContentType)
+        else { return nil }
+        return typingStats
+    }
     /// Record typing logs (Privacy › Advanced); nil while it is off, in fields it skips, and in the
     /// app's fixtures. Every call through it is skipped (arguments too) while nil.
     var typingLog: TypingLogger? { didSet { autocorrect.recordsNeuralDiagnostic = typingLog != nil } }
@@ -551,6 +560,8 @@ final class FullKeyboardEngine {
                 TypingLogField("candidates", TypingLogger.candidates(suggestions)),
             ])
         }
+        // A predicted next word is a word typed; a completion finishes one already counted.
+        if replacing?.isEmpty ?? true { stats?.typedWord() }
         if let journal = learning {
             let token = replacing
             if let token, !token.isEmpty, token != suggestion.replacement {
@@ -1100,6 +1111,10 @@ final class FullKeyboardEngine {
         // auto-capitalization; the docked iPad's two-symbol keys have always followed both.
         let shifted = layout.metrics.pad?.isDocked == true || shift.isUserShift ? key.shifted : nil
         spaceBeforeNextWord(layerState.layer == .letters && shift.isUppercase ? shifted ?? character : character)
+        if let stats {
+            func inWord(_ c: Character?) -> Bool { c.map { $0.isLetter || $0.isNumber || $0 == "'" || $0 == "’" } ?? false }
+            stats.typedKey(startsWord: inWord(character.first) && !inWord(typingContext?.last))
+        }
         var text = layerState.layer == .letters && shift.isUppercase ? shifted ?? character.uppercased() : character
         if layerState.layer == .letters {
             shift.didType()
@@ -1272,6 +1287,7 @@ final class FullKeyboardEngine {
     /// `point` is where the space bar was tapped, as on the unsplit keyboard.
     private func typeSpace(at point: CGPoint? = nil) {
         spaceDecodeUs = 0
+        stats?.typedKey(startsWord: false)
         commitHangulComposition()
         // Space never autocorrects a swiped word: it is a reading, not a typo.
         let previousSwiped = swipedWord

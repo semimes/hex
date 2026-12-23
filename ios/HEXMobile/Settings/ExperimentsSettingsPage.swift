@@ -94,12 +94,14 @@ struct ExperimentsSettingsPage: View {
     }
 
     var body: some View {
-        SettingsPageScaffold(title: "Labs") {
+        SettingsPageScaffold(title: "Labs", startsAt: SettingsSnapshotFixture.opensAtTypingStats ? "typingStats" : nil) {
             yourTweaksSection
             dictationSection
             outputSection
             languagesSection
             ClipboardHistorySettingsSection(revision: $revision)
+            TypingStatsSettingsSection(revision: $revision)
+                .id("typingStats")
             layoutSection
             typingSection
 

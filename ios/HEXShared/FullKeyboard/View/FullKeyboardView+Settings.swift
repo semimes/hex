@@ -168,6 +168,10 @@ extension FullKeyboardView {
             if engine.journal !== journal {
                 engine.journal = journal
             }
+            let stats = TypingStats.sharedIfEnabled()
+            if engine.typingStats !== stats {
+                engine.typingStats = stats
+            }
             let adaptive = AdaptiveTouch.sharedIfEnabled(persistent: hostController?.hasFullAccess == true)
             if engine.adaptiveTouch !== adaptive {
                 engine.adaptiveTouch = adaptive

@@ -1473,6 +1473,25 @@ Scenes: `full-keyboard-strip-tools`, `-strip-tools-closed`, `-strip-tools-style`
 `--motion-trace`), each with `--experiment-bar-tools`; `full-keyboard-morph` starts dictating from
 the open tools with it on.
 
+## Typing statistics (Settings › Labs › Typing statistics)
+
+Off until turned on (`experiments.typingStats`). Off, nothing is counted (`FullKeyboardEngine.stats`
+is nil).
+
+The keys count each day's words, keys and typing time (`TypingStats.swift`), never the text, and
+nothing in password, one-time code, username or card fields (`ClipboardPrivacy.isSensitiveField`).
+A word counts as it starts: a letter or digit typed where the text before the cursor isn't one, a
+swipe, or a predicted next word picked from the bar (a completion finishes a word already
+counted). A key that types (a character or space) is one key. Typing time adds the gaps between
+keys up to 3 s, so a pause doesn't slow the day's speed. The counts are kept in memory and saved
+to the App Group (`keyboard.typingStats.days`, one entry per local date, the last 90 days) every
+5 words or 40 keys, at midnight and as the keyboard goes.
+
+The Labs card shows today's words, WPM (words per minute, from 30 s of typing), the day streak (days in
+a row with a word, a day with none yet today keeping yesterday's), the last seven days' words as
+bars, today's keys and the best day's speed, and Reset statistics. Scene:
+`settings-experiments-stats`, with example counts.
+
 ## Background (full keyboard and dictation bar)
 
 Hex draws nothing behind its keys, so

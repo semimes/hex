@@ -274,6 +274,7 @@ final class KeyboardViewController: UIInputViewController {
         isRetired = false
         if dictationEdits.isTracking { dictationEdits.finish(editContext) }
         TypingJournal.sharedIfEnabled()?.flush()
+        TypingStats.sharedIfEnabled()?.flush()
         AdaptiveTouch.current?.save()
         isShown = false
         Self.onScreen.disappeared(keyboardID)
@@ -319,6 +320,7 @@ final class KeyboardViewController: UIInputViewController {
         localDictation.handleMemoryWarning()
         typingLog?.flush()
         TypingJournal.sharedIfEnabled()?.flush()
+        TypingStats.sharedIfEnabled()?.flush()
         if !isShown { tearDownSurface() }
     }
 
@@ -523,6 +525,7 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("swipeTyping", .bool(kbSettings.swipeTyping)),
                 TypingLogField("emoji", .bool(kbSettings.emojiKey)),
                 TypingLogField("emojiSuggestions", .bool(kbSettings.emojiSuggestions)),
+                TypingLogField("typingStats", .bool(TypingStatsSettings().isEnabled)),
                 TypingLogField("key_popups", .bool(kbSettings.keyPopups)),
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),
@@ -666,6 +669,7 @@ final class KeyboardViewController: UIInputViewController {
         autoStartPending = false
         if dictationEdits.isTracking { dictationEdits.finish(nil) }
         TypingJournal.sharedIfEnabled()?.flush()
+        TypingStats.sharedIfEnabled()?.flush()
         AdaptiveTouch.current?.save()
         fullKeyboard?.engine.commitHangulComposition()
         fullKeyboard?.tearDownKeyHaptics()

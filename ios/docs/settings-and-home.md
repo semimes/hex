@@ -78,7 +78,9 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   it on a line of its own, and one it already ends with is not added twice);
   **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
   Korean keyboard (두벌식), Swipe typing in more languages (on until turned off) and German spatial autocorrect
-  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Keyboard
+  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); after Clipboard
+  history, **Typing statistics** (off; while it's on, today's words, speed and streak, the week's
+  words and Reset statistics; see keyboard.md › Typing statistics); **Keyboard
   layout**: Tools in the bar, Comma and period keys, Punctuation on the period key, Dvorak
   punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Color menu below the switch while it's on) and Join the
