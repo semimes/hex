@@ -127,7 +127,8 @@ Edit or Duplicate it, and New theme copies the theme in use. The builder sets a 
 key and return-key colours, White, Black or Automatic labels (with a warning under 4.5:1),
 and the material: Solid, Gloss (a highlight over each key's top half) or Glass (the key
 colour thinned over iOS's glass, under a bright rim). Each change is saved and in use at
-once. Key size and roundness stay in Keyboard › Key size, for every theme.
+once. Key size and roundness are set with Labs › Key size (its page is Keyboard › Key size
+while it's on), for every theme; the previews draw the size the keyboard uses.
 
 A made theme is one small JSON file (`KeyboardThemeDocument`): `{"format":
 "hex.keyboard-theme", "version": 1, "id", "name", "keys": "#RRGGBB", "returnKey":

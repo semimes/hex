@@ -131,7 +131,7 @@ struct KeySizeSettingsPage: View {
                 SettingsDivider()
                 KeySizeSlider(
                     title: String(localized: "Landscape height"),
-                    detail: String(localized: "How tall the keys are with the iPhone turned"),
+                    detail: String(localized: "How tall the keys are with the screen turned"),
                     value: size.landscapeHeight, range: KeyboardKeySize.landscapeHeightRange
                 ) { value, done in
                     turned = true
@@ -215,8 +215,8 @@ private struct KeySizeSlider: View {
     }
 }
 
-/// The keyboard as Key size makes it: the keys `KeyboardLayout` lays out for this iPhone's
-/// screen, with Settings › Keyboard's number row, Gboard layout and Hex key side, scaled to the
+/// The keyboard as Key size makes it: the keys `KeyboardLayout` lays out for this iPhone's or
+/// iPad's screen, with Settings › Keyboard's number row, Gboard layout and Hex key side, scaled to the
 /// page's column and drawn in the keyboard's dark colors, or in a theme's (Key colors' pages).
 /// Its height is the keyboard's, to scale.
 struct KeyboardSizePreview: View {
@@ -226,7 +226,13 @@ struct KeyboardSizePreview: View {
 
     private var layout: KeyboardLayout {
         let settings = FullKeyboardSettings()
-        let screen = UIScreen.main.bounds.size
+        // On an iPad Hex runs as an iPhone app in a phone-sized window, while its keyboard is the
+        // iPad's, docked across the whole screen: the screen's pixels give its real size.
+        let iPad = KeyboardSettingsPage.runsOnIPad
+        let main = UIScreen.main
+        let screen = iPad
+            ? CGSize(width: main.nativeBounds.width / main.nativeScale, height: main.nativeBounds.height / main.nativeScale)
+            : main.bounds.size
         let width = orientation == .landscape ? max(screen.width, screen.height) : min(screen.width, screen.height)
         return KeyboardLayout(
             width: width,
@@ -234,6 +240,7 @@ struct KeyboardSizePreview: View {
             showsEmoji: settings.emojiKey,
             hexPlacement: settings.hexKeyPlacement,
             phoneSize: .current(screenSize: screen),
+            pad: iPad ? .docked(.current(screenSize: screen)) : nil,
             numberRow: settings.numberRow,
             gboard: settings.gboardLayout,
             compact: settings.compactKeyboardActive,
@@ -306,6 +313,7 @@ struct KeyboardSizePreview: View {
         case .globe: "globe"
         case .emoji: "face.smiling"
         case .hex: "waveform"
+        case .dismiss: "keyboard.chevron.compact.down"
         default: nil
         }
     }

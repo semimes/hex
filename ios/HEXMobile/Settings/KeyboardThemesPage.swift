@@ -62,7 +62,7 @@ private struct ThemePreviewHeader: View {
     var body: some View {
         VStack(spacing: 8) {
             KeyboardSizePreview(
-                size: FullKeyboardSettings().keySize,
+                size: FullKeyboardSettings().activeKeySize,
                 orientation: .portrait,
                 palette: FullKeyboardPalette(isDark: glass == .dark, style: style)
             )
@@ -201,7 +201,7 @@ private struct ThemeTile: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 KeyboardSizePreview(
-                    size: FullKeyboardSettings().keySize,
+                    size: FullKeyboardSettings().activeKeySize,
                     orientation: .portrait,
                     palette: FullKeyboardPalette(isDark: isDark, style: style)
                 )
@@ -369,7 +369,7 @@ struct KeyboardThemeEditorPage: View {
                 .padding(.vertical, 12)
             }
 
-            Text("Key size and roundness are in Settings › Keyboard › Key size, and apply to every theme.")
+            Text("Key size and roundness are set with Labs › Key size, for every theme.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textFaint)
                 .padding(.horizontal, 16)

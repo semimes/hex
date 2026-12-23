@@ -406,7 +406,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// `windowInset` is how far iOS set the keyboard in from each side of the screen (the Duo).
     /// `pad` is the iPad keyboard to draw, nil on an iPhone. `numberRow` adds Settings ›
     /// Keyboard › Number row's band above row 1, on an iPhone only (the iPad keeps Apple's rows).
-    /// `keySize` is Settings › Keyboard › Key size, on an iPhone only too.
+    /// `keySize` is Settings › Keyboard › Key size, on every device.
     /// `joinsUnfoldedKeyboard` is Settings › Labs › Join the keyboard when unfolded: the
     /// Duo unfolded upright draws its joined rows rather than the split keyboard's.
     static func `for`(
@@ -428,7 +428,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
             phoneSize: phoneSize, pad: pad, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard
         )
         if gboard, pad == nil, posture == .phone { rows = rows.gboarded(orientation, phoneSize: phoneSize) }
-        if pad == nil, posture == .phone { rows = rows.sized(keySize, orientation) }
+        rows = rows.sized(keySize, orientation)
         if compact, pad == nil, posture == .phone { return rows.compacted() }
         return numberRow && pad == nil ? rows.withNumberRow(ratio: numberRowRatio) : rows
     }

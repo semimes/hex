@@ -267,8 +267,8 @@ final class KeyboardLayoutGboardTests: XCTestCase {
     }
 
     /// Roundness scales Apple's corners, square at 0, and a corner never passes half a key; the
-    /// iPad keeps Apple's keys whatever the size.
-    func testKeyRoundnessStaysOnTheKeyAndTheIPadIgnoresKeySize() {
+    /// iPad's and the Duo's keys take the size as the iPhone's do.
+    func testKeyRoundnessStaysOnTheKeyAndKeySizeWorksOnEveryDevice() throws {
         let apple = KeyboardLayout(width: 402).metrics.cornerRadius
         XCTAssertEqual(KeyboardLayout(width: 402, keySize: KeyboardKeySize(roundness: 0)).metrics.cornerRadius, 0)
         XCTAssertEqual(
@@ -277,10 +277,21 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         let low = KeyboardLayout(width: 874, orientation: .landscape, keySize: KeyboardKeySize(roundness: 2, landscapeHeight: 0.8))
         XCTAssertEqual(low.metrics.cornerRadius, low.metrics.keyHeight / 2, accuracy: 0.001, "a pill, no rounder")
         let roomy = KeyboardKeySize.Preset.roomy.size
-        XCTAssertEqual(
-            KeyboardLayout(width: 744, pad: .docked(.mini), keySize: roomy).metrics,
-            KeyboardLayout(width: 744, pad: .docked(.mini)).metrics
-        )
+        let devices: [(String, (KeyboardKeySize) -> KeyboardLayout)] = [
+            ("iPad docked", { KeyboardLayout(width: 744, pad: .docked(.mini), keySize: $0) }),
+            ("iPad floating", { KeyboardLayout(width: 320, pad: .floating, keySize: $0) }),
+            ("Duo folded", { KeyboardLayout(width: 452, posture: .cover, windowInset: 7, keySize: $0) }),
+            ("Duo unfolded", { KeyboardLayout(width: 951, posture: .unfoldedWide, keySize: $0) }),
+        ]
+        for (name, layout) in devices {
+            let apple = layout(.standard), sized = layout(roomy)
+            XCTAssertEqual(sized.metrics.keyHeight, apple.metrics.keyHeight * 1.1, accuracy: 0.001, name)
+            XCTAssertEqual(sized.metrics.rowGap, apple.metrics.rowGap * 1.2, accuracy: 0.001, name)
+            XCTAssertGreaterThan(sized.totalHeight, apple.totalHeight, name)
+            let q = try XCTUnwrap(sized.key(.character("q")), name)
+            XCTAssertEqual(q.frame.height, sized.metrics.keyHeight, accuracy: 0.001, "\(name): the keys drawn are the sized ones")
+            XCTAssertLessThanOrEqual(sized.keys.map(\.frame.maxY).max() ?? 0, sized.totalHeight + 0.001, "\(name): every key inside")
+        }
     }
 
     /// Saved as four shares of Apple's keys, clamped to their ranges and to whole percents, so a
@@ -293,6 +304,11 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertEqual(settings.keySize, .standard)
         XCTAssertEqual(settings.keySize.preset, .balanced)
+        XCTAssertFalse(settings.keySizeLab, "Labs, off until turned on")
+        settings.keySize = KeyboardKeySize.Preset.roomy.size
+        XCTAssertEqual(settings.activeKeySize, .standard, "the keyboard keeps Apple's keys while the lab is off")
+        settings.keySizeLab = true
+        XCTAssertEqual(settings.activeKeySize, KeyboardKeySize.Preset.roomy.size)
         settings.keySize = KeyboardKeySize(height: 0.85 + 0.05, spacing: 0.1 * 7, roundness: 0.9, landscapeHeight: 0.9)
         XCTAssertEqual(FullKeyboardSettings(defaults: defaults).keySize.preset, .compact)
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardKeySpacing") as? Double ?? 0, 0.7, accuracy: 1e-9)
