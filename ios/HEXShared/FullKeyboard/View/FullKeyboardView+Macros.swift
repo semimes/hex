@@ -78,6 +78,11 @@ extension FullKeyboardView {
         )
         if KeyboardMacroExpander.usesClipboard(macro), model.hasFullAccess {
             context.clipboard = KeyboardClipboardTracker.read() ?? ""
+            // Typed now, as a paste is: the bar's dot stops pointing at this copy.
+            if !context.clipboard.isEmpty {
+                clipboard.markPasted()
+                hasUnpastedCopy = false
+            }
         }
         let expanded = KeyboardMacroExpander.expand(macro.text, context)
         guard macro.runsScript, let script = macro.script else { return typeMacro(expanded) }
