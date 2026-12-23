@@ -404,6 +404,8 @@ struct SettingsSegments<Item: Hashable>: View {
 /// - `settings-<page>` opens a page (`dictation`, `keyboard`, `privacy`, `experiments`) with
 ///   every switch at its default; `-on` turns the switches on, `-end` starts scrolled to the end.
 ///   `settings-keyboard-languages[-on]` opens Keyboard › Languages.
+///   `settings-keyboard-keys[-compact|-roomy][-turned]` opens Keyboard › Key size at that preset
+///   (Balanced without one), its preview turned with `-turned`.
 ///   `settings-privacy-confirm` opens Record typing logs' consent dialog.
 ///
 /// `KeyboardSetupMonitor.refresh` and `DictationController` supply the matching state.
@@ -434,6 +436,16 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
+    /// `settings-experiments-on-stats`: Labs scrolled to Typing statistics, on, with two weeks of counts.
+    static var opensAtTypingStats: Bool {
+        scene == "settings-experiments-on-stats"
+    }
+
+    /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
+    static var opensAtClipboardHistory: Bool {
+        scene == "settings-experiments-on-clipboard"
+    }
+
     static var scrollsToEnd: Bool {
         scene?.hasSuffix("-end") == true
     }
@@ -451,6 +463,25 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-keyboard-languages") == true
     }
 
+    /// Example counts for the stats scene: two weeks with a day off two days ago, so a 2-day streak.
+    static func sampleTypingStats(now: Date = Date()) -> [String: TypingStatsDay] {
+        let calendar = Calendar.current
+        let words = [412, 268, 0, 530, 377, 145, 689, 298, 455, 230, 602, 341, 518, 487, 214]
+        var days: [String: TypingStatsDay] = [:]
+        for (offset, count) in words.enumerated() where count > 0 {
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { continue }
+            days[TypingStats.key(for: date, calendar: calendar)] = TypingStatsDay(
+                words: count, keys: count * 6, seconds: Double(count) / Double(34 + offset % 9) * 60
+            )
+        }
+        return days
+    }
+
+    /// `settings-keyboard-keys…`: Keyboard › Key size, open.
+    static var opensKeySize: Bool {
+        scene?.hasPrefix("settings-keyboard-keys") == true
+    }
+
     /// Writes the page's switches to the App Group so every run renders the same.
     @MainActor
     static func applyDefaults() {
@@ -458,14 +489,19 @@ enum SettingsSnapshotFixture {
         guard let scene, scene.hasPrefix("settings-") else { return }
         let on = scene.contains("-on")
         let keyboard = FullKeyboardSettings()
-        keyboard.isEnabled = on || opensKeyboardLanguages
+        keyboard.isEnabled = on || opensKeyboardLanguages || opensKeySize
+        keyboard.keySizeLab = on || opensKeySize
+        keyboard.keySize = !opensKeySize ? .standard
+            : scene.contains("-roomy") ? KeyboardKeySize.Preset.roomy.size
+            : scene.contains("-compact") ? KeyboardKeySize.Preset.compact.size : .standard
         keyboard.autoCapitalization = true
         // `--hex-key left` renders the page with the Hex key on the left.
         let args = ProcessInfo.processInfo.arguments
         keyboard.hexKeyOnLeft = args.firstIndex(of: FullKeyboardSettings.hexKeyLaunchArgument)
             .flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } == "left"
-        keyboard.numberRow = on
-        keyboard.gboardLayout = on
+        // Key size's preview shows the keyboard as it comes: number row and Gboard layout on.
+        keyboard.numberRow = on || opensKeySize
+        keyboard.gboardLayout = on || opensKeySize
         keyboard.compactKeyboard = scene == "settings-keyboard-compact-on"
         // `settings-keyboard-placement-on`: both labs on and the split keyboard chosen;
         // `settings-keyboard-placement-onehanded`: both labs on and one-handed chosen.
@@ -484,6 +520,7 @@ enum SettingsSnapshotFixture {
         keyboard.noCommaKey = on
         keyboard.liveWords = on
         keyboard.barTools = on
+        keyboard.macros = on
         keyboard.holdSpaceDictates = on
         keyboard.quickAccents = on
         keyboard.periodPunctuation = on
@@ -531,6 +568,19 @@ enum SettingsSnapshotFixture {
         keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
+        // `settings-experiments-on-clipboard`: Labs opened at Clipboard history, with Search and
+        // groups on and two groups.
+        let clipboard = ClipboardHistorySettings()
+        let clipboardScene = opensAtClipboardHistory
+        clipboard.isEnabled = clipboardScene
+        clipboard.searchAndGroups = clipboardScene
+        clipboard.groups = clipboardScene ? ["Work", "Addresses"] : []
+        let stats = TypingStatsSettings()
+        stats.isEnabled = opensAtTypingStats
+        // `--keep-typing-stats` leaves what the keyboard counted, for a test typing in another app.
+        if !ProcessInfo.processInfo.arguments.contains("--keep-typing-stats") {
+            stats.days = opensAtTypingStats ? Self.sampleTypingStats() : [:]
+        }
         // Settings scenes skip preparing a model, so this only draws the switch.
         MultilingualParakeetSettings().isEnabled = on || scene.contains("-multilingual-")
         if scene == "settings-review-prompt" {

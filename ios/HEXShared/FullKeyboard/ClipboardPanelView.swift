@@ -37,6 +37,9 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
     var onOpenPasteSettings: (() -> Void)?
     var onOpenSetup: (() -> Void)?
     var onSelectionFeedback: (() -> Void)?
+    /// Settings › Labs › Clipboard search and groups: the search button, and a card's Group.
+    var onSearch: (() -> Void)?
+    var onSetGroup: ((UUID, String?) -> Void)?
 
     private(set) var activeFilter: ClipboardHistoryFilter = .all
     private(set) var sections: [ClipboardSection] = []
@@ -47,10 +50,18 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
     private var hasFullAccess = true
     private var pasteAccessNeedsAllow = false
     private var isReadingClipboard = false
+    /// The groups' names while Clipboard search and groups is on; nil while it's off.
+    private(set) var groups: [String]?
+    /// The group whose pill is selected, in place of `activeFilter`.
+    private(set) var activeGroup: String?
+    private var groupButtons: [(String, UIButton)] = []
+    private let searchButton = UIButton(type: .custom)
     private weak var store: ClipboardHistoryStore?
 
     private let backButton = UIButton(type: .custom)
-    private let filterScroll = UIScrollView()
+    private let filterScroll = EdgeFadingScrollView()
+    /// Scroll the selected pill into view at the next layout (a group's pill can be past the edge).
+    private var revealsSelectedPill = false
     private let filterContainer = UIView()
     private var filterButtons: [ClipboardHistoryFilter: UIButton] = [:]
     private let refreshButton = UIButton(type: .custom)
@@ -125,6 +136,15 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         refreshButton.layer.cornerCurve = .continuous
         refreshButton.addTarget(self, action: #selector(handleRefresh), for: .touchUpInside)
         addSubview(refreshButton)
+
+        searchButton.setImage(
+            UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)),
+            for: .normal
+        )
+        searchButton.accessibilityLabel = String(localized: "Search clips")
+        searchButton.isHidden = true
+        searchButton.addAction(UIAction { [weak self] _ in self?.onSearch?() }, for: .touchUpInside)
+        addSubview(searchButton)
 
         refreshSpinner.transform = CGAffineTransform(scaleX: 0.68, y: 0.68)
         refreshSpinner.hidesWhenStopped = true
@@ -201,16 +221,23 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         store: ClipboardHistoryStore,
         hasFullAccess: Bool,
         pasteAccessNeedsAllow: Bool,
-        isReading: Bool = false
+        isReading: Bool = false,
+        groups: [String]? = nil
     ) {
         self.store = store
         self.hasFullAccess = hasFullAccess
         self.pasteAccessNeedsAllow = pasteAccessNeedsAllow
         isReadingClipboard = isReading
+        setGroups(groups)
 
         let now = nowProvider()
-        sections = store.sections(for: activeFilter, now: now)
-        canClearUnpinned = store.hasClearableUnpinned(for: activeFilter)
+        if let activeGroup {
+            sections = store.sections(inGroup: activeGroup, now: now)
+            canClearUnpinned = false
+        } else {
+            sections = store.sections(for: activeFilter, now: now)
+            canClearUnpinned = store.hasClearableUnpinned(for: activeFilter)
+        }
         if let expandedID, !sections.contains(where: { $0.entries.contains(where: { $0.id == expandedID }) }) {
             self.expandedID = nil
         }
@@ -228,9 +255,50 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
     }
 
     func selectFilter(_ filter: ClipboardHistoryFilter, notifyFeedback: Bool = true) {
-        guard activeFilter != filter else { return }
+        guard activeFilter != filter || activeGroup != nil else { return }
         if notifyFeedback { onSelectionFeedback?() }
         activeFilter = filter
+        activeGroup = nil
+        revealsSelectedPill = true
+        reloadSelection()
+    }
+
+    /// A group's pill: its clips, in place of a filter's.
+    func selectGroup(_ group: String, notifyFeedback: Bool = true) {
+        guard activeGroup != group, groups?.contains(group) == true else { return }
+        if notifyFeedback { onSelectionFeedback?() }
+        activeGroup = group
+        revealsSelectedPill = true
+        reloadSelection()
+    }
+
+    /// The pills for `groups` after Pinned's (none while the lab is off), and the search
+    /// button. A selected group that's gone goes back to All.
+    private func setGroups(_ groups: [String]?) {
+        searchButton.isHidden = groups == nil
+        guard groups != self.groups else { return }
+        self.groups = groups
+        if let activeGroup, groups?.contains(activeGroup) != true { self.activeGroup = nil }
+        for (_, button) in groupButtons { button.removeFromSuperview() }
+        groupButtons = (groups ?? []).map { group in
+            let button = UIButton(type: .custom)
+            button.layer.cornerCurve = .continuous
+            button.accessibilityLabel = group
+            button.addAction(UIAction { [weak self] _ in self?.selectGroup(group) }, for: .touchUpInside)
+            filterContainer.addSubview(button)
+            return (group, button)
+        }
+        setNeedsLayout()
+    }
+
+    /// The group after `current` for a card's Group action, then none.
+    func nextGroup(after current: String?) -> String? {
+        let all = groups ?? []
+        guard let current, let index = all.firstIndex(of: current) else { return all.first }
+        return index + 1 < all.count ? all[index + 1] : nil
+    }
+
+    private func reloadSelection() {
         expandedID = nil
         resetClearConfirmation()
         if let store {
@@ -238,7 +306,8 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
                 store: store,
                 hasFullAccess: hasFullAccess,
                 pasteAccessNeedsAllow: pasteAccessNeedsAllow,
-                isReading: isReadingClipboard
+                isReading: isReadingClipboard,
+                groups: groups
             )
             tableView.setContentOffset(.zero, animated: false)
         }
@@ -279,6 +348,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
     private func applyPalette() {
         backButton.tintColor = palette.textBase
         refreshButton.tintColor = palette.textMuted
+        searchButton.tintColor = palette.textMuted
         refreshSpinner.color = palette.textMuted
         topSeparator.backgroundColor = palette.separator
         tipView.backgroundColor = palette.functionFill
@@ -292,11 +362,12 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
     }
 
     private func updateFilterButtonsAppearance() {
-        for filter in ClipboardHistoryFilter.allCases {
-            guard let button = filterButtons[filter] else { continue }
-            let selected = filter == activeFilter
+        let pills = ClipboardHistoryFilter.allCases.compactMap { filter in
+            filterButtons[filter].map { ($0, filter.label, activeGroup == nil && filter == activeFilter) }
+        } + groupButtons.map { group, button in (button, group, group == activeGroup) }
+        for (button, title, selected) in pills {
             var config = UIButton.Configuration.plain()
-            config.title = filter.label
+            config.title = title
             config.baseForegroundColor = selected ? palette.textBase : palette.textMuted
             config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
             config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
@@ -388,8 +459,8 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         let isEmpty = sections.isEmpty
         emptyContainer.isHidden = !isEmpty
         tableView.isHidden = isEmpty
-        emptyTitleLabel.text = activeFilter.emptyTitle
-        let subtitle = activeFilter.emptySubtitle
+        emptyTitleLabel.text = activeGroup == nil ? activeFilter.emptyTitle : String(localized: "No clips in this group")
+        let subtitle = activeGroup == nil ? activeFilter.emptySubtitle : String(localized: "Hold a clip, then tap Group")
         emptySubtitleLabel.text = subtitle
         emptySubtitleLabel.isHidden = subtitle == nil
     }
@@ -446,13 +517,24 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         refreshSpinner.center = CGPoint(x: refreshButton.frame.midX, y: lineMidY)
 
         let filterLeading = backButton.frame.maxX + 2
-        let filterTrailing = (hasFullAccess ? refreshButton.frame.minX : clearButton.frame.minX) - 4
+        let searchWidth: CGFloat = searchButton.isHidden ? 0 : 30
+        searchButton.frame = CGRect(
+            x: (hasFullAccess ? refreshButton.frame.minX : clearButton.frame.minX) - searchWidth,
+            y: lineMidY - barHeight / 2,
+            width: searchWidth,
+            height: barHeight
+        )
+        let filterTrailing = searchButton.frame.minX - 4
         let filterWidth = max(0, filterTrailing - filterLeading)
         filterScroll.frame = CGRect(x: filterLeading, y: lineMidY - pillH / 2, width: filterWidth, height: pillH)
 
         var xCursor: CGFloat = 0
-        for filter in ClipboardHistoryFilter.allCases {
-            guard let button = filterButtons[filter] else { continue }
+        // Groups hold pinned clips, so their pills follow Pinned, where a phone's row still shows them.
+        let filters = ClipboardHistoryFilter.allCases
+        let pinnedEnd = (filters.firstIndex(of: .pinned) ?? filters.count - 1) + 1
+        let pills = filters[..<pinnedEnd].compactMap { filterButtons[$0] } + groupButtons.map(\.1)
+            + filters[pinnedEnd...].compactMap { filterButtons[$0] }
+        for button in pills {
             let fitted = ceil(button.sizeThatFits(CGSize(width: 160, height: pillH)).width)
             let w = max(38, fitted)
             button.frame = CGRect(x: xCursor, y: 0, width: w, height: pillH)
@@ -462,6 +544,12 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         let contentW = max(0, xCursor - 4)
         filterContainer.frame = CGRect(x: 0, y: 0, width: contentW, height: pillH)
         filterScroll.contentSize = CGSize(width: contentW, height: pillH)
+        if revealsSelectedPill {
+            revealsSelectedPill = false
+            let selected = activeGroup.flatMap { group in groupButtons.first { $0.0 == group }?.1 }
+                ?? filterButtons[activeFilter]
+            if let selected { filterScroll.scrollRectToVisible(selected.frame.insetBy(dx: -16, dy: 0), animated: false) }
+        }
 
         let hairline = 1 / max(1, traitCollection.displayScale)
         topSeparator.frame = CGRect(x: col.minX + side, y: barRect.maxY - hairline, width: col.width - 2 * side, height: hairline)
@@ -585,6 +673,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         cell.configure(
             entry: entry,
             filter: activeFilter,
+            groups: groups ?? [],
             expanded: expandedID == entry.id,
             palette: palette,
             sideInset: cardSideInset,
@@ -607,6 +696,10 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
             self?.expandedID = nil
             self?.onInsertClean?(entry)
         }
+        cell.onGroup = { [weak self] in
+            guard let self else { return }
+            self.onSetGroup?(entry.id, self.nextGroup(after: entry.group))
+        }
         cell.onDelete = { [weak self] in
             self?.expandedID = nil
             self?.onDelete?(entry.id)
@@ -624,7 +717,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         let label = UILabel()
         label.font = .systemFont(ofSize: 11.5, weight: .semibold)
         label.textColor = palette.textMuted
-        label.text = sections[section].bucket.title
+        label.text = sections[section].header
         label.translatesAutoresizingMaskIntoConstraints = false
         header.addSubview(label)
         NSLayoutConstraint.activate([
@@ -645,5 +738,44 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         resetClearConfirmation()
+    }
+}
+
+/// The filter row's scroll: its edges fade where more pills sit past them, so a group's pill
+/// beyond the edge shows there's more to scroll to.
+@MainActor
+private final class EdgeFadingScrollView: UIScrollView {
+    private let fade = CAGradientLayer()
+    private static let fadeWidth: CGFloat = 18
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let width = bounds.width
+        let before = contentOffset.x > 1
+        let after = contentOffset.x + width < contentSize.width - 1
+        guard width > 0, before || after else {
+            layer.mask = nil
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let edge = Self.fadeWidth / width
+        let clear = UIColor.clear.cgColor
+        let solid = UIColor.black.cgColor
+        fade.colors = [before ? clear : solid, solid, solid, after ? clear : solid]
+        fade.locations = [0, NSNumber(value: Double(edge)), NSNumber(value: Double(1 - edge)), 1]
+        // The mask sits in the scroll's bounds, which move with the offset.
+        fade.frame = bounds
+        layer.mask = fade
+        CATransaction.commit()
     }
 }

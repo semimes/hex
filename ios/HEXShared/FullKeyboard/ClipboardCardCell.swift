@@ -13,6 +13,8 @@ final class ClipboardCardCell: UITableViewCell {
     var onPin: (() -> Void)?
     var onPasteClean: (() -> Void)?
     var onDelete: (() -> Void)?
+    /// Settings › Labs › Clipboard search and groups: moves the clip to the next group.
+    var onGroup: (() -> Void)?
 
     private let cardView = UIView()
     private let previewLabel = UILabel()
@@ -32,6 +34,7 @@ final class ClipboardCardCell: UITableViewCell {
     private let pinActionButton = UIButton(type: .custom)
     private let cleanActionButton = UIButton(type: .custom)
     private let deleteActionButton = UIButton(type: .custom)
+    private let groupActionButton = UIButton(type: .custom)
 
     private var leadingConstraint: NSLayoutConstraint!
     private var trailingConstraint: NSLayoutConstraint!
@@ -169,8 +172,9 @@ final class ClipboardCardCell: UITableViewCell {
         pinActionButton.addTarget(self, action: #selector(handlePin), for: .touchUpInside)
         cleanActionButton.addTarget(self, action: #selector(handleClean), for: .touchUpInside)
         deleteActionButton.addTarget(self, action: #selector(handleDelete), for: .touchUpInside)
+        groupActionButton.addAction(UIAction { [weak self] _ in self?.onGroup?() }, for: .touchUpInside)
 
-        for button in [pinActionButton, cleanActionButton, deleteActionButton] {
+        for button in [pinActionButton, groupActionButton, cleanActionButton, deleteActionButton] {
             button.layer.cornerRadius = 7.5
             button.layer.cornerCurve = .continuous
             actionRow.addArrangedSubview(button)
@@ -227,6 +231,7 @@ final class ClipboardCardCell: UITableViewCell {
     func configure(
         entry: ClipboardEntry,
         filter: ClipboardHistoryFilter,
+        groups: [String] = [],
         expanded: Bool,
         palette: FullKeyboardPalette,
         sideInset: CGFloat,
@@ -305,6 +310,18 @@ final class ClipboardCardCell: UITableViewCell {
         cleanActionButton.accessibilityHint = entry.isURL
             ? String(localized: "Inserts link without tracking parameters")
             : String(localized: "Inserts trimmed plain text")
+        // Each tap moves the clip to the next group, then out of them; it shows the group it's in.
+        groupActionButton.isHidden = groups.isEmpty
+        let groupTitle = entry.group ?? String(localized: "Group")
+        styleAction(
+            groupActionButton,
+            title: narrowWidth ? nil : groupTitle,
+            symbol: entry.group == nil ? "folder" : "folder.fill",
+            foreground: palette.keyText,
+            background: palette.functionFill,
+            accessibilityLabel: String(localized: "Group")
+        )
+        groupActionButton.accessibilityValue = entry.group ?? String(localized: "None")
         let deleteTitle = String(localized: "Delete")
         styleAction(
             deleteActionButton,
@@ -316,12 +333,13 @@ final class ClipboardCardCell: UITableViewCell {
         )
 
         accessibilityElements = expanded
-            ? [previewLabel, moreButton, pinActionButton, cleanActionButton, deleteActionButton]
+            ? [previewLabel, moreButton, pinActionButton] + (groups.isEmpty ? [] : [groupActionButton]) + [cleanActionButton, deleteActionButton]
             : [cardView, moreButton]
         cardView.isAccessibilityElement = !expanded
         cardView.accessibilityTraits = .button
         var labelParts = [previewLabel.text ?? entry.text]
         if entry.pinned { labelParts.append(String(localized: "Pinned")) }
+        if let group = entry.group { labelParts.append(group) }
         if isDictation { labelParts.append(String(localized: "Dictation")) }
         if entry.fromUniversalClipboard { labelParts.append(String(localized: "Universal Clipboard")) }
         cardView.accessibilityLabel = labelParts.joined(separator: ", ")

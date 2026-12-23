@@ -101,6 +101,12 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(frequent.count, panel.frequentCapacity)
         XCTAssertEqual(Set(frequent).count, frequent.count, "no emoji twice")
         XCTAssertEqual(frequent.prefix(2).map { panel.library.entries[$0].emoji }, ["🦦", "🍕"])
+        // Key size's Compact and Roomy keys move the grid between three and four rows after
+        // the panel filled: Frequently used refills to fill it.
+        for size in [KeyboardKeySize.Preset.compact, .roomy, .compact] {
+            panel.metrics = KeyboardLayout(width: 402, keySize: size.size).metrics
+            XCTAssertEqual(panel.sections.first?.entries.count, panel.frequentCapacity, "\(size)")
+        }
         view.closeEmojiPanel()
         defaults?.removePersistentDomain(forName: suite)
     }
