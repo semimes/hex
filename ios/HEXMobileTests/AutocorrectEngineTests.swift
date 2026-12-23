@@ -2098,7 +2098,8 @@ final class AutocorrectEngineTests: XCTestCase {
 
     /// Romanian typed without diacritics takes the spelling its words around favour: "ca" stays
     /// before "tine" and becomes "că" after "cred"; "sa" is "să" on its own share; a spelling the
-    /// list never saw is replaced, a word it lacks is left.
+    /// list never saw is replaced, a word it lacks is left, and the plain word typed comes back
+    /// when no marked spelling beats it clearly.
     func testRomanianDiacriticsChooseFromTheWordsAround() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ro-\(UUID().uuidString).diacritics")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -2106,6 +2107,8 @@ final class AutocorrectEngineTests: XCTestCase {
         ca\tcă 800 ca 200
         ca<cred\tcă 90 ca 1
         ca>tine\tca 40 că 1
+        fata\tfață 600 fața 250 fata 150
+        fata>mea\tfața 50 fata 45
         sa\tsă 980 sa 20
         stiu\tștiu 100
 
@@ -2120,6 +2123,8 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(choice("sa", "sa", nil, nil), "să")
         XCTAssertEqual(choice("stiu", "stiu", "nu", nil), "știu")
         XCTAssertNil(choice("ziri", "ziri", nil, nil))
+        // Space's "față", then "mea": "fața" beats "față" but not the "fata" typed, so it comes back.
+        XCTAssertEqual(choice("fata", "față", nil, "mea"), "fata")
         XCTAssertEqual(RomanianDiacritics.fold("șțăâîşţ"), "staaist")
     }
 

@@ -51,10 +51,14 @@ nonisolated enum RomanianDiacritics {
             }
             return score
         }
-        guard let best = family.map({ ($0.0, score($0.0)) }).max(by: { $0.1 < $1.1 }), best.0 != current else { return nil }
-        // A spelling the list never saw for this word (a typo's fix, a name) is replaced outright.
-        guard family.contains(where: { $0.0 == current }) else { return best.0 }
-        return best.1 - score(current) >= margin ? best.0 : nil
+        guard let best = family.map({ ($0.0, score($0.0)) }).max(by: { $0.1 < $1.1 }) else { return nil }
+        // A marked spelling must beat the plain one, as typed, by `margin`; short of that the
+        // plain one stays, or comes back once the next word is in ("fata mea", when the words
+        // around can't tell "fata" from "fața"). A plain spelling the list never saw is
+        // replaced outright.
+        let plainSeen = family.contains { $0.0 == plain }
+        let spelled = !plainSeen || best.1 - score(plain) >= margin ? best.0 : plain
+        return spelled == current ? nil : spelled
     }
 
     /// The share of `plain`'s sightings written with a mark: 0 for a word the list lacks.

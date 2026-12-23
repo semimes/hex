@@ -874,8 +874,9 @@ each spelling, and which word before and after it chooses one. The typing model 
 can't choose, as it counts text typed without diacritics as words ("sa" commoner than "să",
 "vreau că tu" likelier than "vreau ca tu"). Space spells the word as the word before favours
 ("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change
-again (`RetroactiveWordRepair`: "bun ca tine" keeps "ca"); a new spelling must beat the one in
-place by `RomanianDiacritics.margin`. A word typed with a mark, a capital typed mid-sentence (a
+again (`RetroactiveWordRepair`: "bun ca tine" keeps "ca"); a marked spelling must beat the plain
+one typed by `RomanianDiacritics.margin`, or the plain one stays, or comes back once the next word
+is in, as you may mean either (fata, fața). A word typed with a mark, a capital typed mid-sentence (a
 name's), a word you put back, your text replacements and swiped words are left. With English
 keys and Romanian beside them, a word English lacks takes Romanian's marks, as does one the
 words around lean Romanian on (a word with ă â î ș ț, or one only Romanian knows; even, the
@@ -888,10 +889,10 @@ word no dictionary knows, typed squarely on its letters, is kept as a name in ev
 only English (beside English, Romanian read the typing gate's "Ziri" as "zori"); a name it
 capitalises keeps the marks the decoder gave it ("la bucuresti" → "la București"). On the
 Romanian set (`ios/scripts/typing-gate.py … ro`, iOS 27.3 simulator), noisy word errors fell
-from 15.00% to 5.72%, plain-typed words whose reference has marks got the right ones in 93.6%
-of the ambiguous cases (24.8% before) and 97.0% of the rest (95.3%), and all five critical
-cases pass (four before); correct words changed rose from 0.60% to 0.89% and swaps between two
-valid spellings from 1.52% to 3.49%. Romanian on English keys, Romanian beside: 21.46% to 8.70%.
+from 15.00% to 5.77%, plain-typed words whose reference has marks got the right ones in 93.4%
+of the ambiguous cases (24.8% before) and 96.5% of the rest (95.3%), and all five critical
+cases pass (four before); correct words changed rose from 0.60% to 0.82% and swaps between two
+valid spellings from 1.52% to 3.18%. Romanian on English keys, Romanian beside: 21.46% to 8.76%.
 English beside Romanian: correct words changed 0.58% before, 0.12% now.
 Romanian autocorrect also restores common clitic hyphens as you finish the second word
 (`l am` → `l-am`, `ti am` → `ți-am`). In bilingual typing it leaves English `I am` alone.
