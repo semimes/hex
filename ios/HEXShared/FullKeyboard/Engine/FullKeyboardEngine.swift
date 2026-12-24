@@ -767,13 +767,12 @@ final class FullKeyboardEngine {
         onChange?()
     }
 
-    /// Settings › Labs › Quick accents: opens the callout on the held letter's main
-    /// accent. Letters on the letters page only, so the 123 and #+= pages' held symbols and the
-    /// mark keys ˇ and ʼ keep the key's own. `accentOpenCell` still holds the cell under the
-    /// finger at opening, so only a slide into another cell changes the selection; a lift in
-    /// place types the accent.
+    /// Settings › Labs › Quick accents, or your languages' accents (`enabledLanguages`): opens
+    /// the callout on the held letter's main accent. Letters on the letters page only, so the
+    /// 123 and #+= pages' symbols and the mark keys ˇ and ʼ keep the key's own. `accentOpenCell`
+    /// holds the cell under the finger at opening: only a slide changes it, a lift types the accent.
     private func preselectQuickAccent(for base: String) {
-        guard quickAccentsEnabled, layerState.layer == .letters,
+        guard quickAccentsEnabled || enabledLanguages != nil, layerState.layer == .letters,
               base.first?.isLetter == true, base.uppercased() != base,
               var menu = activeAccentMenu,
               let primary = AccentCatalog.primaryVariant(

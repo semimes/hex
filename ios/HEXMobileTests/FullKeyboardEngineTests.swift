@@ -425,6 +425,17 @@ final class FullKeyboardEngineTests: XCTestCase {
         XCTAssertFalse(engine.openAccentMenuIfEligible(forTouch: 4))
         up(4, .character("q"))
         XCTAssertEqual(target.text, "ă@$q")
+        // Without the hint, and on a docked iPad's two-row menu, the accent still comes first.
+        engine.showsNumberRow = false
+        engine.shape.gboard = false
+        for pad in [nil, KeyboardPadPlacement.docked(.mini)] {
+            engine.pad = pad
+            down(5, letter)
+            XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 5))
+            XCTAssertEqual(engine.activeAccentMenu?.options.contains("@"), false)
+            up(5, letter)
+        }
+        XCTAssertEqual(target.text, "ă@$qăă")
     }
 
     func testCommaAndPeriodKeysTypeByTheSpaceBar() throws {
