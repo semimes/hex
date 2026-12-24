@@ -521,16 +521,14 @@ final class KeyboardViewController: UIInputViewController {
                 TypingLogField("autocorrect", .bool(kbSettings.autocorrect)),
                 TypingLogField("spatialAutocorrect", .bool(kbSettings.spatialAutocorrect)),
                 TypingLogField("liveWords", .bool(kbSettings.liveWords)),
-                TypingLogField("barTools", .bool(kbSettings.barTools)),
                 TypingLogField("macros", .bool(kbSettings.macros)),
                 TypingLogField("swipeTyping", .bool(kbSettings.swipeTyping)),
                 TypingLogField("emoji", .bool(kbSettings.emojiKey)),
                 TypingLogField("emojiSuggestions", .bool(kbSettings.emojiSuggestions)),
                 TypingLogField("clipboardSearchGroups", .bool(ClipboardHistorySettings().searchAndGroups)),
                 TypingLogField("typingStats", .bool(TypingStatsSettings().isEnabled)),
-                TypingLogField("sidekick", .bool(SidekickSettings().isActive)),
+                TypingLogField("sidekick", .bool(SidekickSettings().isEnabled)),
                 TypingLogField("adaptiveRules", .bool(AdaptiveRuleStore().isEnabled)),
-                TypingLogField("panels", .bool(KeyboardPanelStore().isActive)),
                 TypingLogField("key_popups", .bool(kbSettings.keyPopups)),
                 TypingLogField("haptics", .bool(kbSettings.haptics)),
                 TypingLogField("learnHowIType", .bool(TypingJournalSettings().isEnabled)),
@@ -932,7 +930,7 @@ final class KeyboardViewController: UIInputViewController {
             }
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
             fullKeyboard = keyboard
-            // Settings › Labs › Sidekick puts its column beside the keys; off, it only holds them.
+            // Sidekick can be pinned in a column beside the keys; otherwise this only holds them.
             // One-handed mode narrows the keyboard inside its own host, which Sidekick holds.
             mounted = SidekickHost(content: OneHandedKeyboardHost(keyboard: keyboard), keyboard: keyboard)
             applyHeight(keyboard.preferredHeight)

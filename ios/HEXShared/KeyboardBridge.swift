@@ -86,9 +86,9 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     /// Jumps through Hex to iOS Settings › Apps › Hex so Paste from Other Apps can be set to
     /// Allow without hunting through Settings.
     case pasteSettings
-    /// Opens Settings › Keyboard: the bar's Settings tool.
+    /// Opens Settings › Keyboard: Sidekick's Settings.
     case keyboardSettings
-    /// Opens Settings › Labs at Macros: the keyboard's Macros panel's edit button.
+    /// Opens Sidekick's page in Settings › Labs at Macros: Edit in its Macros panel.
     case macroSettings
     /// Opens Hex at Home: the Hex key menu's Open Hex.
     case home

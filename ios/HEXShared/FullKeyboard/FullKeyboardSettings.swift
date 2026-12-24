@@ -99,8 +99,6 @@ struct FullKeyboardSettings {
     static let commaPeriodKeysLaunchArgument = "--experiment-comma-period-keys"
     /// Simulator scenes pass `--experiment-no-comma-key` for Settings › Labs › No comma key.
     static let noCommaKeyLaunchArgument = "--experiment-no-comma-key"
-    /// Simulator scenes pass `--experiment-bar-tools` for Settings › Labs › Tools in the bar.
-    static let barToolsLaunchArgument = "--experiment-bar-tools"
     /// Simulator scenes pass `--experiment-macros` for Settings › Labs › Macros.
     static let macrosLaunchArgument = "--experiment-macros"
     /// Simulator scenes pass `--experiment-live-words` for Settings › Labs › Words fix
@@ -179,7 +177,6 @@ struct FullKeyboardSettings {
         static let dvorakPunctuation = "experiments.dvorakPunctuation"
         static let commaPeriodKeys = "experiments.commaPeriodKeys"
         static let noCommaKey = "experiments.noCommaKey"
-        static let barTools = "experiments.barTools"
         static let macros = "experiments.macros"
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
@@ -676,19 +673,11 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.noCommaKey) }
     }
 
-    /// Settings › Labs › Tools in the bar (off by default): an arrow at the bar's end away from the
-    /// Hex key opens clipboard, style, translation, undo, hide keyboard and settings over the
-    /// suggestions (`StripToolsView`). Stored as `experiments.barTools`.
-    var barTools: Bool {
-        get { defaults?.bool(forKey: Key.barTools) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Key.barTools) }
-    }
-
-    /// Settings › Labs › Macros (off by default): a Macros tool among Tools in the bar types saved
-    /// text, its tokens filled and its script run (`KeyboardMacro`). Stored as
+    /// Whether macros run (`KeyboardMacro`): with Settings › Labs › Sidekick, or on their own for a
+    /// custom layout's macro keys, which an applied profile turns on. Stored as
     /// `experiments.macros`; the macros themselves are `KeyboardMacroStore`'s.
     var macros: Bool {
-        get { defaults?.bool(forKey: Key.macros) ?? false }
+        get { defaults?.bool(forKey: Key.macros) == true || SidekickSettings(defaults: defaults).isEnabled }
         nonmutating set { defaults?.set(newValue, forKey: Key.macros) }
     }
 
@@ -797,7 +786,6 @@ struct FullKeyboardSettings {
     /// `--join-unfolded-keyboard on|off` for the joined keyboard on the Duo unfolded,
     /// `--experiment-dvorak-punctuation` for the Dvorak punctuation keys,
     /// `--experiment-comma-period-keys` for the comma and period keys,
-    /// `--experiment-bar-tools` for the tools in the bar,
     /// `--experiment-quick-accents` for the quick accents,
     /// `--experiment-row-one-numbers` for the numbers on the iPhone's row 1, and
     /// `--experiment-smart-context` for Smart context autocorrect.
@@ -827,9 +815,6 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.noCommaKeyLaunchArgument) {
             noCommaKey = true
-        }
-        if arguments.contains(Self.barToolsLaunchArgument) {
-            barTools = true
         }
         if arguments.contains(Self.macrosLaunchArgument) {
             macros = true

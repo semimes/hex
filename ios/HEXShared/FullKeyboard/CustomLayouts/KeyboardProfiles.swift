@@ -87,7 +87,7 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
     /// The Settings › Labs switches this profile's setup needs, which applying it turns on (never
     /// off): Custom layouts for a layout you made, Key colors for a theme other than Automatic,
     /// the compact keyboard's menu for the compact keyboard, Key size for keys not Apple's
-    /// size, Sidekick for a placement other than Automatic, and One-handed or Split keyboard for
+    /// size, Sidekick for one pinned beside the keys, and One-handed or Split keyboard for
     /// the mode it has on. Macros, for a layout whose keys run them, is the store's (`KeyboardProfileStore.apply`).
     var labs: [String] {
         var keys: [String] = []
@@ -101,9 +101,7 @@ nonisolated struct KeyboardProfile: Codable, Equatable, Hashable, Identifiable, 
         }) {
             keys.append("experiments.keySize")
         }
-        if case .string(let placement) = settings["keyboard.sidekick.placement"], placement != SidekickPlacement.automatic.rawValue {
-            keys.append("experiments.sidekick")
-        }
+        if settings[SidekickSettings.placementKey] == .string(SidekickPlacement.beside.rawValue) { keys.append(SidekickSettings.enabledKey) }
         // One-handed or Split (Settings › Labs) for the mode the profile has on.
         if settings[KeyboardPlacementSettings.oneHandedKey] == .bool(true) { keys.append(KeyboardPlacementSettings.oneHandedLabKey) }
         if settings[KeyboardPlacementSettings.splitKey] == .bool(true) { keys.append(KeyboardPlacementSettings.splitLabKey) }
@@ -160,9 +158,9 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardSuggestSwearWords",
         "settings.keyboardEmojiSuggestions",
         "experiments.hideWordSuggestions",
-        // Settings › Labs › Sidekick's placement (`SidekickSettings.placement`). Its side and
-        // hidden state only remember where you left it; panels, rules and macros are yours.
-        "keyboard.sidekick.placement",
+        // Whether Sidekick is pinned beside the keys (`SidekickSettings.placement`). Its panels,
+        // their order, rules and macros are yours.
+        SidekickSettings.placementKey,
     ] + keySizeKeys
 
     /// Settings › Keyboard › Key size (`FullKeyboardSettings.keySize`), each a share of Apple's.

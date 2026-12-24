@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the bar's Undo can take back (Settings › Labs › Tools in the bar): what these keys typed,
+/// What Sidekick's Undo can take back (Settings › Labs › Sidekick): what these keys typed,
 /// a word at a time, what they deleted, a whole hold at a time, and what they pasted or dictated.
 /// A keyboard can't reach the app's own undo. Kept in memory for the field being typed in, and
 /// only while the tools are on.

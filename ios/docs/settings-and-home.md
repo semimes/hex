@@ -78,27 +78,22 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   learned below the switch), and under **Advanced**, Record typing logs (off
   by default) with its Typing logs viewer while it's on; last, under **Feedback**, what
   Send feedback sends and when (only in a build with a report key).
-- **Labs**, in five groups: **Dictation**: While dictating, Two-language dictation, Show what goes in,
+- **Labs**, in groups: **Sidekick**, first
+  (off; its switch, and Panels, clipboard and macros, a page of its own, `SettingsPage.sidekick`:
+  the panels to order, hide, edit and add, Clipboard history with how long to keep clips and Search
+  and groups, which work with Sidekick off too, and the macros; see keyboard.md › Sidekick);
+  **Dictation**: While dictating, Two-language dictation, Show what goes in,
   Live words from the speech model, Voice isolation and Clean up with Apple Intelligence;
   **Output**: Signature (below the switch while it's on, its one line, at most 200 characters,
   empty appending nothing; on, every normal dictation in the app and in the keyboard ends with
   it on a line of its own, and one it already ends with is not added twice);
   **Languages**: Hinglish (Hindi in Latin letters), Greeklish (Greek in Latin letters),
   Korean keyboard (두벌식), Swipe typing in more languages (on until turned off) and German spatial autocorrect
-  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Clipboard
-  history**, whose card ends with Search and groups (off) and, while that's on, the groups, each
-  with a remove button, and a New group field (see keyboard.md › Clipboard search and groups);
-  **Typing statistics** (off; while it's on, today's words, speed and streak, the week's
-  words and Reset statistics; see keyboard.md › Typing statistics); **Macros**:
-  the switch (greyed with "Requires Tools in the bar" while that's off, unless it's on), and while
-  it's on the macros, each opening its editor, and Add macro (see keyboard.md › Macros); **Sidekick** (off; greyed with "Requires Tools in the
-  bar" while that's off, unless it's on; while it's on, Placement: Automatic, Slide aside or Side by
-  side; see keyboard.md › Sidekick); **Adaptive rules** (off; while it's on the rules, each
+  (greyed, its value kept, unless Autocorrect and Spatial autocorrect are on); **Typing statistics** (off; while it's on, today's words, speed and streak, the week's
+  words and Reset statistics; see keyboard.md › Typing statistics); **Adaptive rules** (off; while it's on the rules, each
   opening its editor with When and Then menus, and Add rule; see keyboard.md › Adaptive rules);
-  **Panels** (off; greyed with "Requires Tools in the bar" while that's off, unless it's on; while
-  it's on the panels, each opening its editor with a live preview, and Add panel; see keyboard.md ›
-  Panels); **Keyboard
-  layout**: Tools in the bar, Comma and period keys, Punctuation on the period key, Dvorak
+  **Keyboard
+  layout**: Comma and period keys, Punctuation on the period key, Dvorak
   punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Theme row below the switch while it's on) and Join the
   keyboard when unfolded (only on a foldable iPhone, `FullKeyboardView.isFoldable`);
@@ -137,8 +132,7 @@ A theme colours the keys only (every keycap, special keys included, their
 pressed and held states, the key pop-ups and the labels), the same in light and dark; the
 background stays iOS's glass, matching the band iOS draws above a third-party keyboard and
 the globe row below it, and the strip, emoji panel, menus and dictation bar keep the system
-look. With Tools in the bar on, the arrow and each tool sit on small keys in the theme's
-colour, and their dots take its return-key colour.
+look.
 
 The Theme page shows the presets and the themes you made as small keyboards over a pinned
 preview (Light or Dark glass); touch and hold a preset to Customize it, or a made theme to

@@ -92,14 +92,14 @@ final class AdaptiveRulesTests: XCTestCase {
         let settings = FullKeyboardSettings(defaults: defaults)
         settings.numberRow = false
         settings.autocorrect = true
-        AdaptiveRules.active = AdaptiveOverrides(autocorrect: false, numberRow: true, sidekickPlacement: .slide)
+        AdaptiveRules.active = AdaptiveOverrides(autocorrect: false, numberRow: true, sidekickPlacement: .beside)
         XCTAssertTrue(settings.numberRow)
         XCTAssertFalse(settings.autocorrect)
         XCTAssertTrue(settings.swipeTyping, "a setting no rule changes reads as saved")
-        XCTAssertEqual(SidekickSettings(defaults: defaults).placement, .slide)
+        XCTAssertEqual(SidekickSettings(defaults: defaults).placement, .beside)
         AdaptiveRules.active = AdaptiveOverrides()
         XCTAssertFalse(settings.numberRow, "the saved choice comes back")
         XCTAssertTrue(settings.autocorrect)
-        XCTAssertEqual(SidekickSettings(defaults: defaults).placement, .automatic)
+        XCTAssertEqual(SidekickSettings(defaults: defaults).placement, .floating)
     }
 }

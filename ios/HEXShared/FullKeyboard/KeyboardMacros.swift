@@ -1,7 +1,7 @@
 import Foundation
 import JavaScriptCore
 
-/// Settings › Labs › Macros: text the bar's Macros tool types in one tap. `text` may hold
+/// A macro: text Sidekick's Macros panel, or a custom layout's key, types in one tap. `text` may hold
 /// tokens (`KeyboardMacroExpander`); `script`, when present, is JavaScript defining
 /// `transform(text, context)`, the contract of desktop Hex's `hex.config.ts` transforms, and
 /// gets the expanded text (`KeyboardMacroScript`).

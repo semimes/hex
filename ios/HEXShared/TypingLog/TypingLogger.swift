@@ -378,6 +378,8 @@ final class TypingLogger {
                 fields.append(TypingLogField("kind", .string("swiped")))
             case .revert:
                 fields.append(TypingLogField("kind", .string("revert")))
+            case .clip:
+                fields.append(TypingLogField("kind", .string("clip")))
             }
             return .object(fields)
         })

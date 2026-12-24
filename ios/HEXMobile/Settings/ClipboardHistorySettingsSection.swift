@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Settings › Labs › Keyboard › Clipboard history card (OFF by default).
+/// Settings › Labs › Sidekick › Clipboard history card (OFF by default).
 /// Single master switch; turning it ON reveals retention, Paste access note, and Clear controls
 /// inline in the same card. Turning it OFF stops reading and deletes all stored clipboard clips.
 struct ClipboardHistorySettingsSection: View {
@@ -32,7 +32,7 @@ struct ClipboardHistorySettingsSection: View {
     }
 
     var body: some View {
-        SettingsSectionHeader(title: "Keyboard")
+        SettingsSectionHeader(title: "Clipboard")
 
         SettingsCard {
             SettingsToggleRow(

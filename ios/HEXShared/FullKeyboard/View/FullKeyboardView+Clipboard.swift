@@ -44,7 +44,8 @@ extension FullKeyboardView {
         }
         clipboardReader.onStateChange = { [weak self] in
             self?.refreshClipboardPanelIfOpen()
-            self?.sidekickHost?.refresh()
+            self?.noteFreshCopy()
+            self?.scheduleSidekickReload()
         }
     }
 
@@ -90,7 +91,6 @@ extension FullKeyboardView {
             return
         }
         if emojiPanel != nil { closeEmojiPanel() }
-        closePanels()
         engine.commitHangulComposition()
         typingLog?.ui("clipboard_history_open")
         dismissStyleMenu()
@@ -224,6 +224,10 @@ extension FullKeyboardView {
         keyFeedback()
         typingLog?.ui(clean ? "clipboard_history_paste_clean" : "clipboard_history_paste")
         closeClipboardPanel()
+        if text == freshClip?.text {
+            clipboard.markPasted()
+            freshClip = nil
+        }
         engine.commitHangulComposition()
         noteInsertForUndo(text, after: engine.typingContext)
         engine.forgetTextAroundKeys()

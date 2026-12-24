@@ -423,7 +423,7 @@ struct ContentView: View {
     private var homeLinks: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsCard {
-                ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in
+                ForEach(Array(SettingsPage.home.enumerated()), id: \.element) { index, page in
                     if index > 0 {
                         SettingsDivider(leading: 50)
                     }
@@ -538,6 +538,8 @@ struct ContentView: View {
             PrivacySettingsPage()
         case .experiments:
             ExperimentsSettingsPage()
+        case .sidekick:
+            SidekickSettingsPage()
         }
     }
 

@@ -217,7 +217,11 @@ private struct AdaptiveRuleEditSheet: View {
                         if SidekickSettings().isEnabled || rule.sidekickPlacement != nil {
                             SettingsDivider()
                             choice(String(localized: "Sidekick placement"), [(nil, String(localized: "Keep"))]
-                                + SidekickPlacement.allCases.map { ($0.rawValue, $0.label) }, $rule.sidekickPlacement)
+                                + SidekickPlacement.allCases.map { ($0.rawValue, $0.label) }, Binding(
+                                    // An older rule's "slide" shows as what it does now.
+                                    get: { rule.sidekickPlacement.flatMap(SidekickPlacement.init(saved:))?.rawValue },
+                                    set: { rule.sidekickPlacement = $0 }
+                                ))
                         }
                     }
                     footer(String(localized: "Keep leaves a setting as it is in Settings. Nothing is saved over: the setting comes back once the rule stops matching."))
@@ -360,7 +364,7 @@ extension AdaptiveRule {
             onOff(String(localized: "Auto-capitalization"), autoCapitalization),
             onOff(String(localized: "Swipe typing"), swipeTyping),
             onOff(String(localized: "Number row"), numberRow),
-            sidekickPlacement.flatMap(SidekickPlacement.init(rawValue:)).map { String(localized: "Sidekick: \($0.label)") },
+            sidekickPlacement.flatMap(SidekickPlacement.init(saved:)).map { String(localized: "Sidekick: \($0.label)") },
         ].compactMap { $0 }
         let condition = when.isEmpty ? String(localized: "Always") : when.joined(separator: " · ")
         return "\(condition): \(then.joined(separator: ", "))"

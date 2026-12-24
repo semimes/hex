@@ -222,6 +222,9 @@ extension SettingsSearch {
         func lab(_ title: String, _ detail: String? = nil, _ keywords: String = "") -> Item {
             Item(page: .experiments, title: title, detail: detail, keywords: keywords)
         }
+        func sidekick(_ title: String, _ detail: String? = nil, keywords: String) -> Item {
+            Item(page: .sidekick, title: title, detail: detail, keywords: keywords)
+        }
         var items = [
             lab(
                 String(localized: "Only Hex's speech models"),
@@ -262,28 +265,20 @@ extension SettingsSearch {
             lab(String(localized: "Korean keyboard (두벌식)"), String(localized: "Adds 한국어, composing syllables as you type"), "hangul"),
             lab(String(localized: "Swipe typing in more languages"), String(localized: "French and Polish, and German with German spatial autocorrect"), "glide"),
             lab(String(localized: "German spatial autocorrect"), String(localized: "Needs Spatial autocorrect")),
-            lab(clipboard, String(localized: "Keeps recent copies and dictations on this device. Hold Paste or tap the clipboard icon to open."), "copy paste"),
+            sidekick(clipboard, String(localized: "Keeps recent copies and dictations on this device. Hold Paste or tap the clipboard icon to open."), keywords: "copy paste"),
         ]
         items += [
             Item(
-                page: .experiments, title: String(localized: "Keep clips for"), keywords: "clipboard retention days",
+                page: .sidekick, title: String(localized: "Keep clips for"), keywords: "clipboard retention days",
                 under: clipboard, isShown: clipboardOn
             ),
-            lab(String(localized: "Tools in the bar"), String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"), "toolbar arrow redo"),
             lab(
                 String(localized: "Sidekick"),
-                String(localized: "A column beside the keys with the bar's tools, your recent clips and macros. The Sidekick tool in the bar shows it"),
-                "side column panel ipad landscape"
+                String(localized: "Slide off the Hex key for dictation, your clipboard, macros, a calculator, symbols and keyboard settings. Let go on what you want."),
+                "tools in the bar toolbar menu side column panel undo ipad"
             ),
-            Item(
-                page: .experiments, title: String(localized: "Placement"), keywords: "sidekick side column",
-                under: String(localized: "Sidekick"), isShown: { SidekickSettings().isEnabled }
-            ),
-            lab(
-                String(localized: "Panels"),
-                String(localized: "A Panels tool in the bar shows small tools in place of the keys, such as a calculator, each a short script you can change or write"),
-                "calculator symbols javascript custom tools"
-            ),
+            sidekick(String(localized: "Panels"), keywords: "calculator symbols javascript custom tools order hide"),
+            sidekick(String(localized: "Macros"), keywords: "snippets text expansion shortcuts script"),
             lab(
                 String(localized: "Adaptive rules"),
                 String(localized: "Change a few keyboard settings by field, orientation, width or language, only while a rule matches"),
@@ -312,13 +307,8 @@ extension SettingsSearch {
                 String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
                 "stats words per minute wpm streak count"
             ),
-            lab(
-                String(localized: "Macros"),
-                String(localized: "A Macros tool in the bar types saved text, with the date, time, selection or clipboard filled in, or runs your own script"),
-                "snippets text expansion shortcuts"
-            ),
             Item(
-                page: .experiments, title: String(localized: "Search and groups"),
+                page: .sidekick, title: String(localized: "Search and groups"),
                 detail: String(localized: "Search your clips from the panel, and keep clips in named groups. Hold a clip, then tap Group."),
                 keywords: "clipboard find folders", under: clipboard, isShown: clipboardOn
             ),

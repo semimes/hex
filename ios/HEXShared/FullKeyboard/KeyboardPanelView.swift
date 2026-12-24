@@ -1,33 +1,24 @@
 import UIKit
 
-/// Settings › Labs › Panels in the keyboard: a bar with the way back and a pill per panel, then
-/// the panel's nodes (`KeyboardPanelNode`), at the keyboard's own height like the macros'.
-/// Buttons share the room left after text, between `buttonHeights`; past that it scrolls, from
-/// a drag on a button too, and flashes its scroll bar to say so.
+/// A script panel in Sidekick, and in its editor's preview: the panel's nodes
+/// (`KeyboardPanelNode`) in the room it's given. Buttons share the room left after text, between
+/// `buttonHeights`; past that it scrolls, from a drag on a button too, and flashes its scroll bar
+/// to say so.
 @MainActor
 final class KeyboardPanelView: UIView {
-    /// From 22 pt, so the Calculator's six rows fit a turned iPhone's keyboard.
-    static let buttonHeights: ClosedRange<CGFloat> = 22...54
+    /// From 20 pt, so the Calculator's six rows fit Sidekick's card over a turned iPhone's keyboard.
+    static let buttonHeights: ClosedRange<CGFloat> = 20...54
     private static let gap: CGFloat = 6
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { applyPalette() } } }
-    var metrics = KeyboardMetrics.portrait { didSet { if metrics != oldValue { setNeedsLayout() } } }
-    var horizontalInset: CGFloat = 0 { didSet { if horizontalInset != oldValue { setNeedsLayout() } } }
-
-    var onClose: (() -> Void)? { didSet { backButton.isHidden = onClose == nil } }
-    var onPick: ((KeyboardPanel.ID) -> Void)?
     /// A button: its action (sent to the script) and what it types.
     var onButton: ((_ action: String?, _ insert: String?) -> Void)?
 
-    private let backButton = UIButton(type: .custom)
-    private let pills = UIScrollView()
-    private var pillButtons: [UIButton] = []
-    private let topSeparator = UIView()
     private let messageLabel = UILabel()
     private let body = PanelScrollView()
     private var root: KeyboardPanelNode = .column([])
     private var nodeViews: [UIView] = []
-    private struct BuildKey: Equatable { var body: CGRect, inset: CGFloat, buttonHeight: CGFloat }
+    private struct BuildKey: Equatable { var body: CGRect, buttonHeight: CGFloat }
     private var built: BuildKey?
 
     override init(frame: CGRect) {
@@ -35,55 +26,20 @@ final class KeyboardPanelView: UIView {
         // Clear to the eye, but every point captures touches in a keyboard extension.
         backgroundColor = .keyboardTouchFill
         isOpaque = false
-        backButton.setImage(
-            UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)),
-            for: .normal
-        )
-        backButton.accessibilityLabel = String(localized: "Back to keyboard")
-        backButton.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
-        backButton.isHidden = true
-        pills.showsHorizontalScrollIndicator = false
         messageLabel.font = .systemFont(ofSize: 12)
         messageLabel.numberOfLines = 2
         messageLabel.isHidden = true
-        // iOS 26's edge blur would cover the whole 30 pt row of pills, and the body's first row.
-        pills.hideEdgeEffects()
+        // iOS 26's edge blur would cover the first row.
         body.hideEdgeEffects()
         body.showsHorizontalScrollIndicator = false
         body.delaysContentTouches = false
         body.backgroundColor = .clear
-        topSeparator.isUserInteractionEnabled = false
-        for view in [backButton, pills, topSeparator, messageLabel, body] as [UIView] { addSubview(view) }
+        for view in [messageLabel, body] as [UIView] { addSubview(view) }
         applyPalette()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
-
-    /// The pills, the current one lit.
-    func setPanels(_ panels: [KeyboardPanel], current: KeyboardPanel.ID?) {
-        for button in pillButtons { button.removeFromSuperview() }
-        pillButtons = panels.map { panel in
-            var config = UIButton.Configuration.plain()
-            config.title = panel.name
-            config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
-            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = UIFont.systemFont(ofSize: 14, weight: panel.id == current ? .semibold : .regular)
-                return attributes
-            }
-            let button = UIButton(configuration: config)
-            button.layer.cornerRadius = 14
-            button.layer.cornerCurve = .continuous
-            button.tag = panel.id == current ? 1 : 0
-            if panel.id == current { button.accessibilityTraits.insert(.selected) }
-            button.addAction(UIAction { [weak self] _ in self?.onPick?(panel.id) }, for: .touchUpInside)
-            pills.addSubview(button)
-            return button
-        }
-        applyPalette()
-        setNeedsLayout()
-    }
 
     func show(_ node: KeyboardPanelNode) {
         root = node
@@ -92,7 +48,7 @@ final class KeyboardPanelView: UIView {
         setNeedsLayout()
     }
 
-    /// A line under the bar: why the panel couldn't run. Nil hides it.
+    /// A line over the panel: why the panel couldn't run. Nil hides it.
     func show(message: String?) {
         messageLabel.text = message
         messageLabel.isHidden = message == nil
@@ -103,20 +59,7 @@ final class KeyboardPanelView: UIView {
     var message: String? { messageLabel.isHidden ? nil : messageLabel.text }
 
     private func applyPalette() {
-        backButton.tintColor = palette.textBase
-        topSeparator.backgroundColor = palette.separator
         messageLabel.textColor = palette.textMuted
-        for button in pillButtons {
-            let lit = button.tag == 1
-            // The open panel's tab: a chip on the glass, or under a theme a key of its colour.
-            if palette.hasSystemKeys {
-                button.backgroundColor = lit ? palette.chipFill : .clear
-                button.tintColor = lit ? palette.textBase : palette.textMuted
-            } else {
-                button.backgroundColor = lit ? palette.keyFill : .clear
-                button.tintColor = lit ? palette.keyText : palette.textMuted
-            }
-        }
         for view in nodeViews { view.removeFromSuperview() }
         nodeViews = []
         setNeedsLayout()
@@ -126,39 +69,14 @@ final class KeyboardPanelView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let room = max(0, bounds.width - 2 * horizontalInset)
-        let width = min(room, 720)
-        let col = CGRect(x: horizontalInset + (room - width) / 2, y: 0, width: width, height: bounds.height)
-        let side = max(4, metrics.side)
-        let barHeight = max(38, metrics.stripHeight)
-        let band = metrics.stripLineBand
-        let midY = metrics.stripTop + band.top + band.height / 2
-
-        backButton.frame = CGRect(x: col.minX + side - 2, y: midY - barHeight / 2, width: 38, height: barHeight)
-        let pillsX = backButton.isHidden ? col.minX + side : backButton.frame.maxX + 2
-        pills.frame = CGRect(x: pillsX, y: midY - 15, width: max(0, col.maxX - side - pillsX), height: 30)
-        var x: CGFloat = 0
-        for button in pillButtons {
-            let size = button.sizeThatFits(CGSize(width: 200, height: 28))
-            button.frame = CGRect(x: x, y: 1, width: min(200, size.width), height: 28)
-            x = button.frame.maxX + 4
-        }
-        pills.contentSize = CGSize(width: max(0, x - 4), height: 30)
-        let hairline = 1 / max(1, traitCollection.displayScale)
-        let barBottom = metrics.stripTop + barHeight
-        topSeparator.frame = CGRect(x: col.minX + side, y: barBottom - hairline, width: col.width - 2 * side, height: hairline)
-
-        let inset = max(6, side + 3)
-        var top = barBottom + 4
+        var top: CGFloat = 0
         if !messageLabel.isHidden {
-            let labelWidth = col.width - 2 * inset
-            let height = ceil(messageLabel.sizeThatFits(CGSize(width: labelWidth, height: 40)).height)
-            messageLabel.frame = CGRect(x: col.minX + inset, y: top, width: labelWidth, height: height)
-            top = messageLabel.frame.maxY + Self.gap
+            let height = ceil(messageLabel.sizeThatFits(CGSize(width: bounds.width, height: 40)).height)
+            messageLabel.frame = CGRect(x: 0, y: 0, width: bounds.width, height: height)
+            top = height + Self.gap
         }
-        let bottom = max(6, metrics.keysBottom)
-        body.frame = CGRect(x: col.minX, y: top, width: col.width, height: max(0, bounds.height - top))
-        let available = max(0, body.frame.height - bottom)
+        body.frame = CGRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
+        let available = body.frame.height
 
         // Buttons share what text leaves, within `buttonHeights`.
         let (fixed, rows) = Self.measure(root)
@@ -166,20 +84,24 @@ final class KeyboardPanelView: UIView {
         let buttonHeight = min(max(fill, Self.buttonHeights.lowerBound), Self.buttonHeights.upperBound)
 
         // Built again only when something changed, never under a finger mid-tap.
-        let key = BuildKey(body: body.frame, inset: inset, buttonHeight: buttonHeight)
+        let key = BuildKey(body: body.frame, buttonHeight: buttonHeight)
         guard nodeViews.isEmpty || key != built else { return }
         built = key
         for view in nodeViews { view.removeFromSuperview() }
         nodeViews = []
-        let height = place(root, in: CGRect(x: inset, y: 0, width: max(0, col.width - 2 * inset), height: 0), buttonHeight: buttonHeight)
-        body.contentSize = CGSize(width: col.width, height: height)
-        body.contentInset.bottom = bottom
-        body.verticalScrollIndicatorInsets.bottom = bottom
+        let height = place(root, in: CGRect(x: 0, y: 0, width: bounds.width, height: 0), buttonHeight: buttonHeight)
+        body.contentSize = CGSize(width: bounds.width, height: height)
         if overflows { body.flashScrollIndicators() }
     }
 
     /// Taller than the keyboard: the rest is a scroll away.
-    var overflows: Bool { body.contentSize.height + body.contentInset.bottom > body.bounds.height + 0.5 }
+    var overflows: Bool { body.contentSize.height > body.bounds.height + 0.5 }
+
+    /// The button at a point here, for a slide off the Hex key.
+    func button(at point: CGPoint) -> UIControl? {
+        guard body.frame.contains(point) else { return nil }
+        return nodeViews.lazy.compactMap { $0 as? PanelButton }.first { $0.bounds.contains(self.convert(point, to: $0)) }
+    }
 
     /// Lets a drag that starts on a button scroll the panel, as a table does.
     private final class PanelScrollView: UIScrollView {
@@ -340,9 +262,8 @@ final class KeyboardPanelView: UIView {
     }
 }
 
-/// One showing of the panels: runs the current panel's script, draws what it returns, keeps its
-/// state, and switches panels. The keyboard and the app's editor preview both use it. Its
-/// JavaScript context lives until the session ends or another panel is picked.
+/// One showing of a panel: runs its script, draws what it returns and keeps its state. Sidekick
+/// and the app's editor preview both use it. Its JavaScript context lives until the session ends.
 @MainActor
 final class KeyboardPanelSession {
     let view = KeyboardPanelView()
@@ -354,35 +275,21 @@ final class KeyboardPanelSession {
     /// Persisted state; the preview leaves it off so trying a panel doesn't change it.
     var keepsState = true
     private let store: KeyboardPanelStore
-    private var panels: [KeyboardPanel]
     private(set) var current: KeyboardPanel?
     private var runtime: KeyboardPanelRuntime?
     private var running = false
 
-    init(panels: [KeyboardPanel], store: KeyboardPanelStore = KeyboardPanelStore()) {
-        self.panels = []
+    init(store: KeyboardPanelStore = KeyboardPanelStore()) {
         self.store = store
-        view.onPick = { [weak self] in self?.pick($0) }
         view.onButton = { [weak self] action, insert in self?.tap(action: action, insert: insert) }
-        show(panels)
     }
 
-    /// Shows the last panel shown, or the first.
-    func show(_ panels: [KeyboardPanel]) {
-        self.panels = panels
-        let last = keepsState ? store.lastPanel : nil
-        if let first = panels.first(where: { $0.id == last }) ?? panels.first { pick(first.id) }
-    }
-
-    func pick(_ id: KeyboardPanel.ID) {
-        guard let panel = panels.first(where: { $0.id == id }), panel.id != current?.id || runtime == nil else { return }
+    func show(_ panel: KeyboardPanel) {
         current = panel
-        if keepsState { store.lastPanel = id }
-        view.setPanels(panels, current: id)
         view.show(message: nil)
-        // Never the last panel's buttons under this one's name, even if this one never draws.
+        // Never an older script's buttons, even if this one never draws.
         view.show(.column([]))
-        runtime = KeyboardPanelRuntime(source: panel.script, savedState: keepsState ? store.state(of: id) : nil)
+        runtime = KeyboardPanelRuntime(source: panel.script, savedState: keepsState ? store.state(of: panel.id) : nil)
         running = false
         run(action: nil)
     }

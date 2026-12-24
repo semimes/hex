@@ -48,16 +48,17 @@ final class FullKeyboardView: UIView {
     var recordingPanel: HexKeyRecordingPanel?
     /// The words so far over the keys while recording (Show words as you speak).
     let livePreview = LiveDictationPreviewHost()
-    private var styleMenu: HexStyleMenuView?
-    /// The tool in the bar the menu opened from; nil from the Hex key.
-    private var styleMenuTool: StripTool?
-    /// What the bar's Undo can take back, and whether it is doing so (`FullKeyboardView+Tools`).
+    var styleMenu: HexStyleMenuView?
+    /// Settings › Labs › Sidekick: on, and floating over the keys now (`FullKeyboardView+Sidekick`).
+    var sidekickOn = false
+    var sidekick: SidekickView?
+    var sidekickPage = SidekickPage.main
+    var sidekickReload: DispatchWorkItem?
+    /// What Sidekick's Undo can take back, and whether it is doing so (`FullKeyboardView+Undo`).
     var undoStack = KeyboardUndoStack()
     var takingBack = false
-    /// A copy waits to be pasted: the tools' dot.
-    var hasUnpastedCopy = false
-    /// The copy last shown in Clipboard history, which the dot doesn't point at again.
-    var seenCopy: Int?
+    /// The last copy, not pasted yet: the strip offers it beside the words while Sidekick is on.
+    var freshClip: FreshClip?
     private(set) var palette = FullKeyboardPalette(isDark: false)
     private var didApplyPalette = false
     private var subscriptions: Set<AnyCancellable> = []
@@ -89,7 +90,7 @@ final class FullKeyboardView: UIView {
     var fullAccessHintHideWork: DispatchWorkItem?
     /// How long the Full Access hint stays unless a key or the strip is used first.
     static let fullAccessHintDuration: TimeInterval = 8
-    private let haptics = UIImpactFeedbackGenerator(style: .light)
+    let haptics = UIImpactFeedbackGenerator(style: .light)
     /// Every key's touch-down tick (letters, space, delete and its repeats, shift, 123,
     /// return, suggestions), as hard and as crisp as Settings › Keyboard › Haptics' feel pad
     /// asks. The Hex key's hold and its menu keep `haptics`' fuller thud.
@@ -140,10 +141,8 @@ final class FullKeyboardView: UIView {
     var clipboardPanel: ClipboardPanelView? { didSet { syncCompactStrip() } }
     /// Settings › Labs › Clipboard search and groups: the matches while you search clips.
     var clipboardResults: ClipboardSearchResultsView?
-    /// Settings › Labs › Macros (`FullKeyboardView+Macros.swift`) and the script it waits on.
-    var macroPanel: MacroPanelView? { didSet { syncCompactStrip() } }
+    /// The macro's script the keys wait on (`FullKeyboardView+Macros.swift`).
     var runningMacro: UUID?
-    var panelSession: KeyboardPanelSession? { didSet { syncCompactStrip() } }
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -228,6 +227,7 @@ final class FullKeyboardView: UIView {
         stripView.onSelectSuggestion = { [weak self] suggestion in
             guard let self else { return }
             self.keyFeedback()
+            if suggestion.kind == .clip { return self.pasteFreshClip() }
             if suggestion.kind == .emoji {
                 if self.acceptEmojiShortcode(suggestion) { return }
                 self.recordEmojiUse(suggestion.replacement)
@@ -285,17 +285,7 @@ final class FullKeyboardView: UIView {
         hexKey.onPressAbandoned = { [weak self] in self?.model.onHexKeyAbandon?() }
         hexKey.onHold = { [weak self] in self?.hexKeyHeld() }
         hexKey.onHoldRelease = { [weak self] in self?.hexKeyReleased() }
-        hexKey.onMenuOpen = { [weak self] point in
-            guard let self else { return }
-            // Styles and languages are for dictation, which needs Full Access.
-            guard self.model.hasFullAccess else {
-                self.showFullAccessHint()
-                return
-            }
-            self.typingLog?.ui("hex_menu")
-            self.showStyleMenu()
-            self.forwardMenuPoint(point, release: false)
-        }
+        hexKey.onMenuOpen = { [weak self] point in self?.openHexMenu(at: point) }
         hexKey.onMenuDrag = { [weak self] point in self?.forwardMenuPoint(point, release: false) }
         hexKey.onMenuRelease = { [weak self] point in self?.forwardMenuPoint(point, release: true) }
         hexKey.yieldsTouch = { [weak self] point in
@@ -317,7 +307,6 @@ final class FullKeyboardView: UIView {
             }
             self.hideUndo()
             self.noteEditForUndo()
-            if !self.takingBack { self.closeTools() }
             self.vocabularyOffer = nil
             self.hideFullAccessHint()
             self.hideAllowPasteHint()
@@ -373,7 +362,7 @@ final class FullKeyboardView: UIView {
             syncDvorakPunctuation()
             syncCommaPeriodKeys()
             syncNoCommaKey()
-            syncBarTools()
+            syncSidekick()
             refreshEmojiKey()
             refreshLanguageSignals()
             syncLanguage()
@@ -449,7 +438,7 @@ final class FullKeyboardView: UIView {
 
     /// Asks the host to apply `preferredHeight` now (the keyboard extension resizes itself).
     var onPreferredHeightChange: (() -> Void)?
-    /// A profile was switched from the Hex menu (`switchProfile(to:)`), so the host reads its settings.
+    /// A profile was switched from the Hex menu or Sidekick (`switchProfile(to:)`), so the host reads its settings.
     var onProfileApplied: (() -> Void)?
 
     /// How much of the lift the view actually has yet, so nothing jumps before the host grows it.
@@ -684,7 +673,7 @@ final class FullKeyboardView: UIView {
             applyAdaptiveRules()
             refreshEmojiKey()
             startUndo()
-            closeTools()
+            closeSidekick()
         } else {
             engine.textDidChange()
         }
@@ -703,10 +692,7 @@ final class FullKeyboardView: UIView {
         stripView.appearing = true
         closeEmojiPanel()
         closeClipboardPanel()
-        closeMacroPanel()
-        closePanels()
         startUndo()
-        closeTools(animated: false)
         refreshLanguageSignals()
         syncSettings()
         engine.journal?.refreshNow()
@@ -733,7 +719,7 @@ final class FullKeyboardView: UIView {
         stripView.appearing = false
         syncClipboardHistory()
         noteFreshCopy()
-        refreshTools()
+        sidekickHost?.pinned?.openFirst()
         sidekickHost?.refresh()
     }
 
@@ -742,10 +728,9 @@ final class FullKeyboardView: UIView {
     func keyboardDidDisappear() {
         closeEmojiPanel()
         closeClipboardPanel()
-        closeMacroPanel()
-        closePanels()
         clipboardReader.stopObserving()
         dismissStyleMenu()
+        sidekickHost?.pinned?.endSession()
         undoStack = KeyboardUndoStack()
         plane.cancelAllTouches()
         endCalloutLinger()
@@ -760,8 +745,8 @@ final class FullKeyboardView: UIView {
     func handleMemoryWarning() {
         KeyboardKeyPlaneView.purgeCaches()
         // A panel's JavaScript context is the largest thing that can go.
-        closePanels()
         dismissStyleMenu()
+        sidekickHost?.pinned?.openFirst()
         if !engine.isTrackpadActive {
             trackpadHaptics.tearDown()
         }
@@ -864,8 +849,7 @@ final class FullKeyboardView: UIView {
         layoutEmoji(content: content, lift: lift)
         layoutClipboard()
         layoutClipboardSearch(lift: lift)
-        layoutMacros()
-        layoutPanels()
+        layoutSidekick(lift: lift)
 
         if let panel = recordingPanel {
             panel.frame = recordingPanelFrame
@@ -877,7 +861,7 @@ final class FullKeyboardView: UIView {
         }
         if let menu = styleMenu, let hex = layout.key(.hex) {
             menu.frame = bounds
-            menu.anchor = styleMenuTool.flatMap(toolFrame) ?? hex.frame
+            menu.anchor = hex.frame
         }
         livePreview.layout()
         plane.setNeedsDisplay()
@@ -911,8 +895,7 @@ final class FullKeyboardView: UIView {
         emojiResults?.palette = next
         clipboardPanel?.palette = next
         clipboardResults?.palette = next
-        macroPanel?.palette = next
-        panelSession?.view.palette = next
+        sidekick?.palette = next
         // Sidekick's column takes the palette as its host lays out.
         sidekickHost?.setNeedsLayout()
     }
@@ -953,11 +936,12 @@ final class FullKeyboardView: UIView {
             menu.style = model.style
             applyLanguages(to: menu)
         }
+        scheduleSidekickReload()
         trackSelectionDictation()
         refreshStrip()
     }
 
-    private func applyLanguages(to menu: HexStyleMenuView) {
+    func applyLanguages(to menu: HexStyleMenuView) {
         menu.dictationLanguage = model.dictationLanguage
         menu.automaticLanguage = model.automaticLanguage
         menu.automatic = model.automatic
@@ -1029,6 +1013,7 @@ final class FullKeyboardView: UIView {
         if hidesWordSuggestions {
             suggestions = suggestions.filter { $0.kind == .revert }
         }
+        if !quiet { suggestions = withFreshClip(suggestions) }
         stripView.update(
             suggestions: suggestions,
             showsUndo: lastDictation != nil,
@@ -1036,9 +1021,8 @@ final class FullKeyboardView: UIView {
             clipboard: clipboardOffer,
             fullAccessHint: showsFullAccessHint && !model.hasFullAccess,
             notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? modelNotice,
-            showsClipboardHistory: showsClipboardHistoryInStrip
+            showsClipboardHistory: showsClipboardHistoryInStrip && !sidekickOn
         )
-        refreshTools()
     }
 
     private struct StripEmojiCacheKey: Equatable {
@@ -1341,116 +1325,6 @@ final class FullKeyboardView: UIView {
         barHoldWork = nil
         barHold.cancel()
         barHoldTouch = nil
-    }
-
-    /// Hold and slide: light the row under the finger, and pick it on release.
-    private func forwardMenuPoint(_ point: CGPoint, release: Bool) {
-        guard let menu = styleMenu else { return }
-        let local = hexKey.convert(point, to: menu)
-        if release {
-            menu.finishDrag(at: local)
-        } else {
-            menu.updateDrag(at: local)
-        }
-    }
-
-    func showStyleMenu(under tool: StripTool? = nil, scope: HexStyleMenuView.Scope = .all) {
-        guard styleMenu == nil, !showsRecording else { return }
-        if allowsHaptics() {
-            haptics.impactOccurred()
-            haptics.prepare()
-        }
-        plane.cancelAllTouches()
-        let menu = HexStyleMenuView()
-        styleMenuTool = tool
-        menu.scope = scope
-        menu.palette = palette
-        menu.style = model.style
-        applyLanguages(to: menu)
-        menu.onHoverChanged = { [weak self] in self?.selectionFeedback() }
-        menu.onLanguage = { [weak self] language in
-            self?.typingLog?.ui("dictation_language", [TypingLogField("language", .string(language ?? "automatic"))])
-            self?.model.onLanguageSelected?(language)
-            self?.dismissStyleMenu()
-        }
-        menu.onSpeechModel = { [weak self] in
-            self?.typingLog?.ui("speech_model")
-            self?.dismissStyleMenu()
-            self?.model.onOpenURL?(KeyboardLaunchRequest.speechModel.url)
-        }
-        // The menu stays open, so the language is seen to go.
-        menu.onRemoveLanguage = { [weak self] language in
-            self?.typingLog?.ui("dictation_language_removed", [TypingLogField("language", .string(language))])
-            self?.model.onLanguageRemoved?(language)
-        }
-        menu.onTranslationToggle = { [weak self] on in
-            self?.typingLog?.ui("translate", [TypingLogField("on", .bool(on))])
-            self?.model.onTranslationToggled?(on)
-            self?.dismissStyleMenu()
-        }
-        menu.onTranslationTarget = { [weak self] target in
-            self?.typingLog?.ui("translate", [TypingLogField("target", .string(target))])
-            self?.model.onTranslationTargetSelected?(target)
-            self?.dismissStyleMenu()
-        }
-        menu.onOpenHex = { [weak self] in
-            self?.typingLog?.ui("open_hex", [TypingLogField("from", .string("hex_menu"))])
-            self?.dismissStyleMenu()
-            self?.model.onOpenURL?(KeyboardLaunchRequest.home.url)
-        }
-        menu.onStyle = { [weak self] style in
-            self?.typingLog?.ui("style", [
-                TypingLogField("style", .string(style.rawValue)),
-                TypingLogField("from", .string(tool == nil ? "hex_menu" : "tools")),
-            ])
-            self?.model.onStyleSelected?(style)
-            self?.dismissStyleMenu()
-        }
-        if languages.switches, languageOverride == nil {
-            menu.keyboardLanguage = engine.language.shortName
-            menu.onNextKeyboardLanguage = { [weak self] in
-                self?.switchLanguage(by: 1)
-                self?.dismissStyleMenu()
-            }
-        }
-        let profileStore = KeyboardProfileStore(defaults: languageSettings.storage)
-        let profiles = profileStore.profiles
-        if !profiles.isEmpty, offersProfiles, FullKeyboardSettings(defaults: languageSettings.storage).keyboardProfiles {
-            menu.profiles = profiles.map { ($0.id, $0.name) }
-            menu.activeProfile = profileStore.activeID
-            menu.onProfile = { [weak self] id in self?.switchProfile(to: id) }
-        }
-        if engine.pad == nil, engine.posture == .phone, FullKeyboardSettings().compactKeyboardMenu {
-            menu.compactKeyboard = engine.compact
-            menu.onCompactToggle = { [weak self] on in self?.setCompactKeyboard(on) }
-        }
-        configurePlacementRows(of: menu)
-        menu.onDismiss = { [weak self] in self?.dismissStyleMenu() }
-        addSubview(menu)
-        styleMenu = menu
-        setNeedsLayout()
-        layoutIfNeeded()
-    }
-
-    func dismissStyleMenu() {
-        styleMenu?.removeFromSuperview()
-        styleMenu = nil
-        guard styleMenuTool != nil else { return }
-        styleMenuTool = nil
-        stripView.tools?.litTool = nil
-        closeTools()
-    }
-
-    /// Fixtures: open the menu without a long press, optionally on another page.
-    func debugShowStyleMenu(page: HexStyleMenuView.Page = .styles) {
-        showStyleMenu()
-        styleMenu?.show(page: page)
-    }
-
-    /// Fixtures: the language page with Remove on a language's row.
-    func debugOfferRemove(_ language: String) {
-        showStyleMenu()
-        styleMenu?.debugOfferRemove(language)
     }
 
     /// Where the dictation is from the cursor, or nil when it can't be told apart from other

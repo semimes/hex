@@ -495,47 +495,43 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 view.refreshStrip()
             case "translation":
                 view.debugShowStyleMenu(page: .translation)
-            case "strip-tools", "strip-tools-closed", "strip-tools-style", "strip-tools-translation":
-                // Tools in the bar (with `--experiment-bar-tools`): its arrow, the rail, and the
-                // menus of two of its tools.
-                view.keyboardDidAppear()
-                if state != "strip-tools-closed" { view.debugToggleTools() }
-                if state == "strip-tools-style" { view.debugUse(.style) }
-                if state == "strip-tools-translation" { view.debugUse(.translate) }
-            case "macros":
-                // Settings › Labs › Macros (with `--experiment-bar-tools --experiment-macros`):
-                // the rail's Macros tool opens its panel.
-                view.keyboardDidAppear()
-                view.debugToggleTools()
-                view.debugUse(.macros)
-            case "panels", "panels-symbols":
-                // Settings › Labs › Panels (with `--experiment-bar-tools --experiment-panels`):
-                // the rail's Panels tool opens the starter Calculator, or Symbols.
-                KeyboardPanelStore().lastPanel = KeyboardPanel.starters[state == "panels" ? 0 : 1].id
-                view.keyboardDidAppear()
-                view.debugToggleTools()
-                view.debugUse(.panels)
-            case "sidekick", "sidekick-closed", "sidekick-beside":
-                // Settings › Labs › Sidekick (with `--experiment-bar-tools --experiment-macros
-                // --experiment-sidekick`): the column with the tools, a few clips and the macros.
+            case _ where state.hasPrefix("sidekick"):
+                // Settings › Labs › Sidekick (with `--experiment-sidekick`), open on the panel the
+                // scene names: `sidekick`, `-clipboard`, `-macros`, `-calculator`, `-symbols`,
+                // `-settings`. `-beside` pins it, `-closed` leaves it to a slide, `-clip` offers
+                // the last copy in the bar, and `-no-access` and `-no-history` are what they say.
                 let suite = "snapshot.sidekick"
                 UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
                 let settings = ClipboardHistorySettings(defaults: UserDefaults(suiteName: suite))
-                settings.isEnabled = true
+                settings.isEnabled = state != "sidekick-no-history"
                 let store = ClipboardHistoryStore(fileURL: nil, settings: settings)
-                let now = Date()
+                let clips = Date()
                 store.loadPreviewEntries([
-                    ClipboardEntry(text: "Standup moved to 10:30, same room", kind: .clip, createdAt: now.addingTimeInterval(-7_200), pinned: true),
-                    ClipboardEntry(text: "https://github.com/semimes/hex/pull/40", kind: .clip, createdAt: now.addingTimeInterval(-60)),
-                    ClipboardEntry(text: "Invoice 2026-114 is attached, due in 14 days", kind: .clip, createdAt: now.addingTimeInterval(-3_600 * 5)),
+                    ClipboardEntry(text: "Standup moved to 10:30, same room", kind: .clip, createdAt: clips.addingTimeInterval(-7_200), pinned: true),
+                    ClipboardEntry(text: "https://github.com/semimes/hex/pull/40", kind: .clip, createdAt: clips.addingTimeInterval(-60)),
+                    ClipboardEntry(text: "Invoice 2026-114 is attached, due in 14 days", kind: .clip, createdAt: clips.addingTimeInterval(-3_600 * 5)),
                 ])
-                model.hasFullAccess = true
+                model.hasFullAccess = state != "sidekick-no-access"
                 view.clipboardStore = store
-                view.clipboardHistoryOverride = true
-                SidekickSettings().hiddenBesideKeys = state == "sidekick-closed"
-                // `-beside`: Side by side on any width, as on an iPad, an unfolded Duo or a turned iPhone.
-                SidekickSettings().placement = state == "sidekick-beside" ? .sideBySide : .automatic
+                view.clipboardHistoryOverride = settings.isEnabled
+                SidekickSettings().placement = state == "sidekick-beside" ? .beside : .floating
                 view.keyboardDidAppear()
+                view.sidekickHost?.layoutIfNeeded()
+                if state == "sidekick-clip" {
+                    view.freshClip = FreshClip(text: "https://github.com/semimes/hex/pull/40", until: .distantFuture)
+                    view.refreshStrip()
+                }
+                guard !["sidekick-beside", "sidekick-closed", "sidekick-clip"].contains(state) else { break }
+                view.openSidekick()
+                let panel: SidekickPanelID = switch state.dropFirst("sidekick-".count) {
+                case "clipboard", "no-history": .clipboard
+                case "macros": .macros
+                case "calculator": .script(KeyboardPanel.starters[0].id)
+                case "symbols": .script(KeyboardPanel.starters[1].id)
+                case "settings": .settings
+                default: .dictation
+                }
+                view.activeSidekick?.open(panel)
             case "clipboard", "clipboard-groups", "clipboard-group", "clipboard-search":
                 // Clipboard history with Settings › Labs › Clipboard search and groups on: the
                 // panel, a clip's actions with Group, a group's pill, and a search. In memory,
@@ -568,34 +564,12 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                     for letter in "inv" { view.routedTarget.insertText(String(letter)) }
                     view.refreshClipboardSearch()
                 }
-            case "tools-sequence":
-                // The rail opening and closing, then turned back midway each way.
-                let slow = MotionDebug.slow
-                if slow > 1 { view.window?.layer.speed = Float(1 / slow) }
-                view.keyboardDidAppear()
-                if MotionDebug.tracing { MotionTrace.shared.start(view) }
-                let start = CACurrentMediaTime() + 3.5
-                for (seconds, mark) in [(0.3, "open"), (1.1, "close"), (1.9, "open"), (1.97, "turn back"), (2.8, "open"), (3.6, "close"), (3.67, "turn back")] {
-                    // A timer: two `asyncAfter`s this close together may fire as one.
-                    let timer = Timer(timeInterval: start + seconds * slow - CACurrentMediaTime(), repeats: false) { _ in
-                        MainActor.assumeIsolated {
-                            MotionTrace.shared.mark(mark)
-                            view.debugToggleTools()
-                        }
-                    }
-                    timer.tolerance = 0
-                    RunLoop.main.add(timer, forMode: .common)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.5 + 4.6 * slow) { MotionTrace.shared.finish() }
             case "profiles":
                 view.debugShowStyleMenu(page: .profiles)
             case "morph":
                 // Loops idle → starting → recording → idle so the strip morph can be
-                // screen-recorded; with the tools in the bar, from their open rail.
+                // screen-recorded.
                 @MainActor func cycle(_ start: TimeInterval) {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                        if view.stripView.tools != nil { view.debugToggleTools() }
-                    }
                     @MainActor func show(_ state: KeyboardDictationState) {
                         model.configureFixture(
                             snapshot: KeyboardSnapshot(
@@ -706,14 +680,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
             }
         }
         guard state.hasPrefix("sidekick") else { return OneHandedKeyboardHost(keyboard: view) }
-        let host = SidekickHost(content: OneHandedKeyboardHost(keyboard: view), keyboard: view)
-        if state == "sidekick" {
-            // A narrow keyboard slides its keys aside only when asked, as the Sidekick tool does.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                if host.current?.mode == .slide, !host.isOpen { host.toggle() }
-            }
-        }
-        return host
+        return SidekickHost(content: OneHandedKeyboardHost(keyboard: view), keyboard: view)
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {}

@@ -13,22 +13,9 @@ struct ExperimentsSettingsPage: View {
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
     @State private var signatureDraft = SignatureSettings().signedText
-    /// The card the page opens at, taken once (`opensAt`).
-    @State private var startsAt = Self.takeOpensAt()
-
-    /// Where the next Labs page opens: Macros when the keyboard's Macros panel sent Hex here
-    /// (`KeyboardLaunchRequest.macroSettings`), or the `settings-experiments-on-macros[-edit]` scenes.
-    static var opensAt: String?
-
-    private static func takeOpensAt() -> String? {
-        defer { opensAt = nil }
-        if let opensAt { return opensAt }
-        if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
-        if SettingsSnapshotFixture.opensAtTypingStats { return "typingStats" }
-        if SettingsSnapshotFixture.opensAtAdaptiveRules { return "adaptiveRules" }
-        if SettingsSnapshotFixture.opensAtPanels { return "panels" }
-        return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
-    }
+    /// The card a scene opens the page at.
+    private let startsAt: String? = SettingsSnapshotFixture.opensAtTypingStats
+        ? "typingStats" : SettingsSnapshotFixture.opensAtAdaptiveRules ? "adaptiveRules" : nil
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
         Binding(
@@ -63,11 +50,6 @@ struct ExperimentsSettingsPage: View {
     private var keyboardThemesOn: Bool {
         _ = revision
         return FullKeyboardSettings().keyboardThemesEnabled
-    }
-
-    private var clipboardHistoryOn: Bool {
-        _ = revision
-        return ClipboardHistorySettings().isEnabled
     }
 
     /// Smart context autocorrect as the keyboard runs it: its switch, on an iPhone that runs it.
@@ -122,20 +104,15 @@ struct ExperimentsSettingsPage: View {
 
     var body: some View {
         SettingsPageScaffold(title: "Labs", startsAt: startsAt) {
+            SidekickSettingsSection(revision: $revision)
             yourTweaksSection
             dictationSection
             outputSection
             languagesSection
-            ClipboardHistorySettingsSection(revision: $revision)
-                .id("clipboardHistory")
             TypingStatsSettingsSection(revision: $revision)
                 .id("typingStats")
-            MacrosSettingsSection(revision: $revision)
-            SidekickSettingsSection(revision: $revision)
             AdaptiveRulesSettingsSection(revision: $revision)
                 .id("adaptiveRules")
-            PanelsSettingsSection(revision: $revision)
-                .id("panels")
             layoutSection
             typingSection
 
@@ -149,7 +126,6 @@ struct ExperimentsSettingsPage: View {
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: clipboardHistoryOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: smartContextOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
@@ -553,14 +529,6 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Keyboard layout")
 
         SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Tools in the bar"),
-                detail: String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"),
-                isOn: keyboardBinding(\.barTools)
-            )
-
-            SettingsDivider()
-
             SettingsToggleRow(
                 title: String(localized: "Comma and period keys"),
                 detail: String(localized: "Comma and period beside the space bar"),

@@ -15,7 +15,7 @@ nonisolated struct AdaptiveRule: Codable, Equatable, Identifiable, Sendable {
         case portrait, landscape
     }
 
-    /// Wide from `SidekickLayout.sideBySideWidth`: an iPad, an unfolded Duo, a turned iPhone.
+    /// Wide from `SidekickLayout.wideWidth`: an iPad, an unfolded Duo, a turned iPhone.
     enum Width: String, Codable, CaseIterable, Sendable {
         case narrow, wide
     }
@@ -45,7 +45,7 @@ nonisolated struct AdaptiveRule: Codable, Equatable, Identifiable, Sendable {
             autoCapitalization: autoCapitalization,
             swipeTyping: swipeTyping,
             numberRow: numberRow,
-            sidekickPlacement: sidekickPlacement.flatMap(SidekickPlacement.init(rawValue:))
+            sidekickPlacement: sidekickPlacement.flatMap(SidekickPlacement.init(saved:))
         )
     }
 
@@ -87,7 +87,7 @@ nonisolated struct AdaptiveContext: Equatable, Sendable {
         case .numberPad, .decimalPad: .number
         }
         self.orientation = orientation == .landscape ? .landscape : .portrait
-        width = safeWidth >= SidekickLayout.sideBySideWidth ? .wide : .narrow
+        width = safeWidth >= SidekickLayout.wideWidth ? .wide : .narrow
         self.language = language.rawValue
     }
 }

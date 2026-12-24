@@ -44,6 +44,29 @@ extension FullKeyboardView {
         syncPlacement()
     }
 
+    /// Sidekick's Left and Right. Picking one there is asking for it, so its lab comes on too.
+    func holdKeys(to side: OneHandedSide) {
+        let settings = KeyboardPlacementSettings()
+        settings.oneHandedLab = true
+        settings.oneHandedSide = side
+        setOneHanded(true)
+    }
+
+    /// Sidekick's Split, its lab coming on too.
+    func splitKeys() {
+        KeyboardPlacementSettings().splitLab = true
+        setSplitKeyboard(true)
+    }
+
+    /// Sidekick's Normal: full width, one keyboard. The Duo unfolded splits by itself until the
+    /// split keyboard's lab decides instead (`syncJoinsUnfoldedKeyboard`).
+    func restoreKeys() {
+        let settings = KeyboardPlacementSettings()
+        if settings.oneHandedOn { return setOneHanded(false) }
+        if engine.layout.isSplit { settings.splitLab = true }
+        setSplitKeyboard(false)
+    }
+
     /// The Hex menu's rows for the two, each while its lab is on: One-handed where the keyboard
     /// sits in a host that can narrow it, Split keyboard where the keys can split.
     func configurePlacementRows(of menu: HexStyleMenuView) {

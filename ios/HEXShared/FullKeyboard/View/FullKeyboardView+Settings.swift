@@ -85,7 +85,7 @@ extension FullKeyboardView {
     /// shows (they live in it), at the same height: the keys make room
     /// (`KeyboardMetrics.fitted(toHeight:)`).
     func syncCompactStrip() {
-        let shows = showsRecording || emojiPanel != nil || showsToolPanel
+        let shows = showsRecording || emojiPanel != nil || clipboardPanel != nil
         guard engine.compactShowsStrip != shows else { return }
         engine.compactShowsStrip = shows
         setNeedsLayout()
@@ -94,10 +94,12 @@ extension FullKeyboardView {
     /// Settings › Labs › Join the keyboard when unfolded: the Duo unfolded upright draws
     /// one keyboard rather than the split one. With Settings › Labs › Split keyboard on, Settings ›
     /// Keyboard › Split keyboard decides instead (`KeyboardPlacementSettings`). The rows keep their
-    /// heights, so the host is asked for nothing.
+    /// heights, so the host is asked for nothing. Beside a pinned Sidekick, Apple's split halves
+    /// no longer fit, so the keys join there too; your own split scales to the room.
     func syncJoinsUnfoldedKeyboard() {
         let placement = KeyboardPlacementSettings()
-        let joins = placement.splitLab ? placement.split == nil : FullKeyboardSettings().joinsKeyboardWhenUnfolded
+        let joins = placement.splitLab ? placement.split == nil
+            : FullKeyboardSettings().joinsKeyboardWhenUnfolded || sidekickHost?.pinned != nil
         guard engine.joinsUnfoldedKeyboard != joins else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
@@ -254,8 +256,7 @@ extension FullKeyboardView {
             syncCommaPeriodKeys()
             syncNoCommaKey()
             syncRowOneNumbers()
-            syncBarTools()
-            sidekickHost?.refresh()
+            syncSidekick()
             refreshEmojiKey()
             let wantsAutocorrect = kbSettings.autocorrect
             if engine.autocorrect.isEnabled != wantsAutocorrect {

@@ -1,7 +1,7 @@
 import Foundation
 import JavaScriptCore
 
-/// Settings › Labs › Panels, after Clink's panels: a small JavaScript program draws a panel in
+/// Sidekick's script panels (Settings › Labs › Sidekick), after Clink's panels: a small JavaScript program draws a panel in
 /// place of the keys from a few kinds of node (`KeyboardPanelNode`) and answers its buttons.
 ///
 /// ```js
@@ -306,31 +306,19 @@ nonisolated final class KeyboardPanelRuntime: @unchecked Sendable {
     }
 }
 
-/// The lab's switch, the panels and each panel's saved state, in the App Group so the app edits
+/// The script panels and each panel's saved state, in the App Group so the app edits
 /// what the keyboard reads.
 @MainActor
 struct KeyboardPanelStore {
-    static let enabledKey = "experiments.panels"
     static let panelsKey = "settings.panels"
     static let stateKey = "keyboard.panelState"
-    static let lastKey = "keyboard.panels.last"
     static let limit = 20
-    /// Simulator scenes pass `--experiment-panels`.
-    static let launchArgument = "--experiment-panels"
 
     private let defaults: UserDefaults?
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
         self.defaults = defaults
     }
-
-    /// Off until turned on. Needs Tools in the bar, whose rail gets the Panels tool.
-    var isEnabled: Bool {
-        get { defaults?.bool(forKey: Self.enabledKey) ?? false }
-        nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
-    }
-
-    var isActive: Bool { isEnabled && FullKeyboardSettings(defaults: defaults).barTools }
 
     /// Never saved is not empty: it reads as the starters until the first save.
     var panels: [KeyboardPanel] {
@@ -358,15 +346,5 @@ struct KeyboardPanelStore {
     private var states: [String: String] {
         get { defaults?.dictionary(forKey: Self.stateKey) as? [String: String] ?? [:] }
         nonmutating set { defaults?.set(newValue, forKey: Self.stateKey) }
-    }
-
-    /// The panel the Panels tool opens: the last one shown.
-    var lastPanel: KeyboardPanel.ID? {
-        get { defaults?.string(forKey: Self.lastKey).flatMap(UUID.init(uuidString:)) }
-        nonmutating set { defaults?.set(newValue?.uuidString, forKey: Self.lastKey) }
-    }
-
-    func applyLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
-        if arguments.contains(Self.launchArgument) { isEnabled = true }
     }
 }
