@@ -2353,6 +2353,26 @@ final class KeyboardLayoutTests: XCTestCase {
             XCTAssertNil(AccentCatalog.options(for: letter, uppercase: false, language: .romanian), letter)
         }
         XCTAssertEqual(AccentCatalog.options(for: "€", uppercase: false, language: .romanian), ["€", "$", "£", "¥", "₩", "₽"])
+        // Only the chosen languages' accented letters, the keys' language's first in its order,
+        // and none with a key of its own; marks and symbols keep their lists.
+        func enabled(_ key: String, _ language: KeyboardLanguage, _ chosen: [KeyboardLanguage], letters: KeyboardLetterLayout? = nil, upper: Bool = false) -> [String]? {
+            AccentCatalog.options(for: key, uppercase: upper, language: language, letters: letters, enabled: chosen)
+        }
+        XCTAssertEqual(enabled("a", .english, [.english, .romanian]), ["a", "ă", "â"])
+        XCTAssertEqual(enabled("a", .english, [.english, .romanian], upper: true), ["A", "Ă", "Â"])
+        XCTAssertNil(enabled("e", .english, [.english, .romanian]))
+        XCTAssertNil(enabled("a", .english, [.english]))
+        XCTAssertEqual(enabled("a", .english, [.english, .romanian, .french]), ["a", "ă", "â", "à", "æ"])
+        XCTAssertEqual(enabled("d", .english, [.english, .serbianLatin]), ["d", "đ"], "đ, which English's d lacks")
+        XCTAssertEqual(enabled("o", .english, [.english, .norwegian]), ["o", "ø", "ó", "ò", "ô"])
+        XCTAssertNil(enabled("a", .german, [.german]), "ä has its own key")
+        XCTAssertEqual(enabled("a", .german, [.german], letters: .qwerty), ["a", "ä"])
+        XCTAssertEqual(enabled("s", .german, [.german]), ["s", "ß"])
+        XCTAssertEqual(enabled("е", .russian, [.russian, .english]), ["е", "ё"])
+        XCTAssertEqual(enabled("ʼ", .ukrainian, [.ukrainian]), ["ʼ", "'", "’", "‘", "`"])
+        XCTAssertEqual(enabled("\u{02C7}", .czech, [.czech]), ["\u{02C7}", "\u{02DA}"])
+        XCTAssertEqual(enabled("$", .english, [.english]), AccentCatalog.options(for: "$", uppercase: false))
+        XCTAssertEqual(enabled("ι", .greek, [.greek]), AccentCatalog.options(for: "ι", uppercase: false, language: .greek))
         // Greek: each vowel's tonos form, ι and υ also with diaeresis and both, ς on σ and ϗ
         // on κ; in capitals Σ holds nothing and Ι, Υ only Ί Ϊ, Ύ Ϋ, as on the system keyboard.
         // The tonos key holds nothing; a held " is French's order.

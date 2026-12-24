@@ -129,6 +129,36 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(view.engine.autocorrect.partner?.decoder?.model.language, "en")
     }
 
+    /// A held letter offers only the accents of the languages chosen in Settings › Keyboard ›
+    /// Languages, in either language and as they change; a fixture's pinned language keeps the
+    /// system keyboard's whole list.
+    func testHeldLettersOfferOnlyTheChosenLanguagesAccents() {
+        let settings = LanguageSettings(defaults: defaults)
+        settings.keyboardLanguages = [.english, .romanian]
+        let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
+        view.languageSettings = settings
+        view.frame = CGRect(x: 0, y: 0, width: 393, height: 262)
+        view.layoutIfNeeded()
+        func held(_ letter: String) -> [String] {
+            view.debugHoldAccent(letter)
+            defer { view.engine.touchCancelled(id: -2) }
+            // Letters only: a Gboard hint (@ on a) stays in the callout as before.
+            return view.engine.activeAccentMenu.map { Set($0.options.filter { $0.first?.isLetter == true }).sorted() } ?? []
+        }
+        XCTAssertEqual(held("a"), ["a", "â", "ă"])
+        XCTAssertEqual(held("s"), ["s", "ș"])
+        XCTAssertEqual(held("e"), [], "neither English nor Romanian accents an e")
+        view.switchLanguage(by: 1)
+        XCTAssertEqual(held("a"), ["a", "â", "ă"])
+        XCTAssertEqual(held("t"), ["t", "ț"])
+        settings.keyboardLanguages = [.english, .french]
+        view.languageSettings = settings
+        XCTAssertEqual(held("a"), ["a", "à", "â", "æ"])
+        XCTAssertEqual(held("t"), [])
+        view.languageOverride = .english
+        XCTAssertEqual(held("e").count, 10, "a pinned language: the system's whole list")
+    }
+
     func testSpaceBarNamesTheDictationLanguage() {
         let model = KeyboardViewModel()
         let view = FullKeyboardView(model: model, target: target)
