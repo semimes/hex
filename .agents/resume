@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs whenever an Amp orb starts or wakes: turns on the swap file .agents/setup made.
+set -euo pipefail
+
+if [[ -f /swapfile ]] && ! grep -q '^/swapfile ' /proc/swaps; then
+    sudo /sbin/swapon /swapfile
+fi
