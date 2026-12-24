@@ -222,6 +222,9 @@ final class FullKeyboardEngine {
             refreshSuggestions()
         }
     }
+    /// Settings › Keyboard › Languages: a held letter offers only their accents
+    /// (`AccentCatalog.enabledLetters`); nil, a fixture's pinned language, the system's whole list.
+    var enabledLanguages: [KeyboardLanguage]?
     /// The letters and long presses on the keys when not `language`'s (`KeyboardLanguageList.layout`).
     var layoutLanguage: KeyboardLanguage? {
         didSet { if layoutLanguage != oldValue { cancelAllTouches(); rebuildLayout(cause: "language") } }
@@ -702,15 +705,19 @@ final class FullKeyboardEngine {
         let punctuationOnPeriod = periodPunctuation && layerState.layer == .letters
         let ownOptions = AccentCatalog.options(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
-            periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
+            enabled: enabledLanguages, periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
         )
-        let customOptions = customHeldOptions(for: base, own: ownOptions), options = customOptions ?? ownOptions ?? []
+        let customOptions = customHeldOptions(for: base, punctuationOnPeriod: punctuationOnPeriod)
+        let options = customOptions ?? ownOptions ?? []
         let hint = touch.key.hint
         guard options.count > 1 || hint != nil else { return false }
         if let hint {
-            let variants = options.isEmpty ? [isUppercase ? base.uppercased() : base] : options
+            // The accents first, a lift in place typing the first, then the key's own and the hint
+            // at the far end; a key without accents opens on its hint, as Gboard's hold types it.
+            let variants = (options.isEmpty ? [isUppercase ? base.uppercased() : base] : options).filter { $0 != hint }
+            let accents = Array(variants.dropFirst())
             activeAccentMenu = AccentMenu.build(
-                for: touch.key.frame, rawOptions: [hint] + variants.filter { $0 != hint },
+                for: touch.key.frame, rawOptions: accents.isEmpty ? [hint] + variants : accents + [variants[0], hint],
                 in: layout.width, horizontalInset: layout.horizontalInset
             )
         } else if let cell = layout.metrics.accentCellWidth {
@@ -721,7 +728,7 @@ final class FullKeyboardEngine {
                 cellWidth: cell, cellHeight: AccentMenu.padCellHeight
             )
         } else if customOptions == nil, let arrangement = AccentCatalog.arrangement(
-            for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
+            for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters, enabled: enabledLanguages,
             periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
         ) {
             activeAccentMenu = AccentMenu.build(
@@ -770,7 +777,7 @@ final class FullKeyboardEngine {
               base.first?.isLetter == true, base.uppercased() != base,
               var menu = activeAccentMenu,
               let primary = AccentCatalog.primaryVariant(
-                  for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters
+                  for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters, enabled: enabledLanguages
               ),
               let index = menu.options.firstIndex(of: primary) else { return }
         menu.selectedIndex = index

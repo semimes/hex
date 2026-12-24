@@ -375,7 +375,14 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         if let p = args.firstIndex(of: "--hex-placement"), p + 1 < args.count {
             view.hexPlacementOverride = HexKeyPlacement(rawValue: args[p + 1])
         }
-        view.languageOverride = FullKeyboardSnapshotStage.layout
+        // `--keyboard-languages en,ro` chooses Settings › Keyboard › Languages instead of pinning one.
+        if let chosen = FullKeyboardSnapshotStage.argument(after: "--keyboard-languages") {
+            let settings = LanguageSettings(defaults: UserDefaults(suiteName: "snapshot.keyboard-languages"))
+            settings.keyboardLanguages = chosen.split(separator: ",").compactMap { KeyboardLanguage(rawValue: String($0)) }
+            view.languageSettings = settings
+        } else {
+            view.languageOverride = FullKeyboardSnapshotStage.layout
+        }
         view.letterLayoutOverride = FullKeyboardSnapshotStage.argument(after: "--keyboard-letters")
             .flatMap(KeyboardLetterLayout.init(rawValue:)) ?? FullKeyboardSnapshotStage.layout.defaultLetterLayout
         if FullKeyboardSnapshotStage.argument(after: "--keyboard-custom") != nil || state == "profiles" {

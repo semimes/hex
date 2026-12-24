@@ -24,17 +24,25 @@ nonisolated enum AccentCatalog {
 
     /// The options for a held key, base first; nil when it holds nothing. `periodPunctuation`
     /// adds the lab's `?` and `!` after the period's own options, where the key doesn't
-    /// already hold them (Spanish's `!` and `?` keys hold ¡ and ¿).
+    /// already hold them (Spanish's `!` and `?` keys hold ¡ and ¿). `enabled`, the languages
+    /// you type in (Settings › Keyboard › Languages), narrows a held letter to the accented
+    /// letters they write (`enabledLetters`); nil keeps the system keyboard's whole list.
     static func options(
         for base: String,
         uppercase: Bool,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
+        enabled: [KeyboardLanguage]? = nil,
         periodPunctuation: Bool = false,
         periodComma: Bool = false
     ) -> [String]? {
         let key = base.lowercased()
-        guard var list = language.letterHolds(on: language.offered(letters))[key] ?? language.symbolHolds[key] ?? symbols[key] else {
+        let held = if let enabled {
+            enabledLetters(for: key, language: language, letters: letters, enabled: enabled)
+        } else {
+            language.letterHolds(on: language.offered(letters))[key]
+        }
+        guard var list = held ?? language.symbolHolds[key] ?? symbols[key] else {
             return nil
         }
         if periodPunctuation, key == ".", !list.contains("?") {
@@ -50,6 +58,42 @@ nonisolated enum AccentCatalog {
         return uppercase ? list.map(upper) : list
     }
 
+    /// A held letter's options while you type in `enabled`: the key's own, then each enabled
+    /// language's accented letters on it (`KeyboardLanguage.accentedLetters`, in that list's
+    /// order), the keys' language's first, leaving out letters with a key of their own here.
+    /// So with English and Romanian a held a offers ă and â, and e nothing. A language with no
+    /// such list keeps its whole list for the key, and a key that isn't a letter (Czech ˇ,
+    /// Ukrainian ʼ, French ´) keeps the keys' language's options. Nil when it holds nothing.
+    static func enabledLetters(
+        for key: String,
+        language: KeyboardLanguage,
+        letters: KeyboardLetterLayout?,
+        enabled: [KeyboardLanguage]
+    ) -> [String]? {
+        let shown = language.offered(letters)
+        let holds = language.letterHolds(on: shown)
+        guard key.uppercased() != key else { return holds[key] }
+        let keyed = Set(language.letterRows(shown).joined())
+        var list = [key]
+        for other in [language] + enabled.filter({ $0 != language }) {
+            let theirs = (other == language ? holds : other.letterHolds(on: .qwerty))[key] ?? []
+            let wanted = other.accentedLetters?.filter { baseLetter(of: $0) == key || theirs.contains($0) }
+                ?? Array(theirs.dropFirst())
+            for letter in wanted where !list.contains(letter) && !keyed.contains(letter) {
+                list.append(letter)
+            }
+        }
+        return list.count > 1 ? list : nil
+    }
+
+    /// The key `letter` is held on: a for ă, i for î, o for ø. Letters on another letter's key
+    /// that isn't theirs (ς on σ, ъ on ь) come from their language's own held lists.
+    private static func baseLetter(of letter: String) -> String {
+        let unaccented: [String: String] = ["æ": "a", "ø": "o", "œ": "o", "ß": "s", "ł": "l", "đ": "d"]
+        return unaccented[letter]
+            ?? String(letter.decomposedStringWithCanonicalMapping.unicodeScalars.prefix(1).map(Character.init))
+    }
+
     /// Settings › Labs › Quick accents: the accent a held letter picks first, the
     /// language's most-used one where it has a table for it (`quickAccentPrimaries`, Spanish
     /// "o" → "ó"), else the first variant after the key's own in its list (German "a" → "à").
@@ -59,9 +103,10 @@ nonisolated enum AccentCatalog {
         for base: String,
         uppercase: Bool,
         language: KeyboardLanguage = .english,
-        letters: KeyboardLetterLayout? = nil
+        letters: KeyboardLetterLayout? = nil,
+        enabled: [KeyboardLanguage]? = nil
     ) -> String? {
-        guard let options = options(for: base, uppercase: uppercase, language: language, letters: letters) else {
+        guard let options = options(for: base, uppercase: uppercase, language: language, letters: letters, enabled: enabled) else {
             return nil
         }
         if let preferred = language.quickAccentPrimaries[base.lowercased()] {
@@ -179,13 +224,14 @@ nonisolated enum AccentCatalog {
         uppercase: Bool,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
+        enabled: [KeyboardLanguage]? = nil,
         periodPunctuation: Bool = false,
         periodComma: Bool = false
     ) -> AccentArrangement? {
         let key = base.lowercased()
         guard let order = displayOrder(for: language)[key],
               let options = options(
-                  for: key, uppercase: false, language: language, letters: letters,
+                  for: key, uppercase: false, language: language, letters: letters, enabled: enabled,
                   periodPunctuation: periodPunctuation, periodComma: periodComma
               ) else { return nil }
         var rows = order.split(separator: "|").map { $0.split(separator: " ").map(String.init) }
@@ -202,6 +248,36 @@ nonisolated enum AccentCatalog {
     }
 }
 
+nonisolated extension KeyboardLanguage {
+    /// The letters beyond a to z (or its own script's plain letters) this language writes, which
+    /// its held keys offer while it is enabled (`AccentCatalog.enabledLetters`); the system
+    /// keyboard's other languages' accents are left out. English writes none. Nil, a language
+    /// without a list, keeps its system keyboard's whole held lists.
+    var accentedLetters: [String]? {
+        switch self {
+        case .english: []
+        case .norwegian: ["æ", "ø", "å", "é", "è", "ê", "ó", "ò", "ô"]
+        case .swedish: ["å", "ä", "ö", "é"]
+        case .spanish: ["á", "é", "í", "ó", "ú", "ü", "ñ", "ª", "º"]
+        case .german: ["ä", "ö", "ü", "ß"]
+        case .italian: ["à", "è", "é", "ì", "ò", "ó", "ù", "ª", "º"]
+        case .french, .frenchCanadian, .frenchSwiss:
+            ["à", "â", "æ", "ç", "é", "è", "ê", "ë", "î", "ï", "ô", "œ", "ù", "û", "ü", "ÿ"]
+        case .portuguese: ["á", "â", "ã", "à", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú", "ª", "º"]
+        case .polish: ["ą", "ć", "ę", "ł", "ń", "ó", "ś", "ź", "ż"]
+        case .czech: ["á", "č", "ď", "é", "ě", "í", "ň", "ó", "ř", "š", "ť", "ú", "ů", "ý", "ž"]
+        case .slovak: ["á", "ä", "č", "ď", "é", "í", "ĺ", "ľ", "ň", "ó", "ô", "ŕ", "š", "ť", "ú", "ý", "ž"]
+        case .hungarian: ["á", "é", "í", "ó", "ö", "ő", "ú", "ü", "ű"]
+        case .dutch: ["á", "ä", "é", "ë", "è", "í", "ï", "ó", "ö", "ú", "ü", "j\u{0301}"]
+        case .romanian: ["ă", "â", "î", "ș", "ț"]
+        case .russian: ["ё", "ъ"]
+        case .ukrainian: ["ї", "є", "і", "ґ"]
+        case .greek: ["έ", "ύ", "ϋ", "ΰ", "ΐ", "ϊ", "ί", "ό", "ά", "ς", "ή", "ϗ", "ώ"]
+        case .serbianLatin: ["č", "ć", "đ", "š", "ž"]
+        case .korean: nil
+        }
+    }
+}
 
 /// A callout's options in rows (top first), and which one is the key's own.
 nonisolated struct AccentArrangement: Equatable, Sendable {

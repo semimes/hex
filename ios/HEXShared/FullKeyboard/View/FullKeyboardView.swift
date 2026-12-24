@@ -608,6 +608,8 @@ final class FullKeyboardView: UIView {
             reportedInputModeLanguage = identifier
             hostController?.primaryLanguage = identifier
         }
+        // A held letter offers the accents of the languages you chose; a pinned one, all of its own.
+        engine.enabledLanguages = languageOverride == nil ? list.languages : nil
         guard list != languages || engine.language != list.current || engine.letterLayout != letters
             || engine.customLayout != custom else { return }
         languages = list

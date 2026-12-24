@@ -817,7 +817,12 @@ English's long presses; English added to its Spanish keyboard keeps the ñ key a
 Spanish's). English and Deutsch together are its "English & German" keyboard the same way
 (iOS 27.2 and 26.5 simulators): German added to the English keyboard is QWERTY with
 English's long presses, English added to the German keyboard keeps its layout, QWERTZ –
-Deutsch's ü ö ä keys or, on QWERTZ, ten keys a row with ä ö ü and ß held. Apple and
+Deutsch's ü ö ä keys or, on QWERTZ, ten keys a row with ä ö ü and ß held. Unlike Apple's,
+a held letter offers only the accented letters the chosen languages write
+(`KeyboardLanguage.accentedLetters`, `AccentCatalog.enabledLetters`): with English and
+Română, a held a offers ă and â, s ș, t ț, i î, and e nothing, whichever is current; English
+writes none. Marks and symbols keep their lists, and fixtures that pin one language keep the
+system keyboard's whole list. Apple and
 Gboard switch with a long press on the globe, but a Face ID
 iPhone shows no globe in a third-party keyboard and Hex's space-bar slide is its cursor
 trackpad, so this follows SwiftKey: with two or more languages the cursor slides once the
@@ -1327,8 +1332,9 @@ keep Apple's rows. Its first version took Gboard's sizes too (45 pt keys, 5 pt g
 corners); iOS's look with Gboard's rows read better beside the rest of iOS.
 
 On Gboard's 123 and #+= pages, comma and period flank the space bar. The letter pages
-show long-press hints on QWERTY: holding a hinted key offers its symbol first and still
-offers the letter's accents. Digit hints are hidden when the number row is visible.
+show long-press hints on QWERTY: holding a hinted key with accents opens on its first accent
+(ă on a with Română), the letter and its symbol at the far end; one without accents opens on
+its symbol, so a hold types it. Digit hints are hidden when the number row is visible.
 
 The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
 default, iPhone only) drops the suggestion strip and the number row. The Hex key moves beside
