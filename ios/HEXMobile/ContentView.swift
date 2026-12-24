@@ -52,7 +52,6 @@ struct ContentView: View {
     @State private var onboardingPage = OnboardingProgress.launchPage
     @State private var settingsPath = SettingsSnapshotFixture.initialPath
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
-    @State private var dictationOpensAtSpeechModel = false
     /// Home's settings search, and the row its last result opens its page at.
     @State private var searchQuery = ""
     @State private var searchTarget: String?
@@ -193,8 +192,6 @@ struct ContentView: View {
         .onChange(of: openPage.wrappedValue, initial: true) { _, page in
             guard let page else { return }
             searchTarget = nil
-            dictationOpensAtSpeechModel = DictationSettingsPage.opensAtSpeechModelNext
-            DictationSettingsPage.opensAtSpeechModelNext = false
             settingsPath = [page]
             openPage.wrappedValue = nil
         }
@@ -248,7 +245,6 @@ struct ContentView: View {
         }
         .onChange(of: settingsPath) { _, path in
             if path.isEmpty {
-                dictationOpensAtSpeechModel = false
                 searchTarget = nil
             }
         }
@@ -292,8 +288,8 @@ struct ContentView: View {
         scenePhase == .active && (settingsPath.isEmpty || showSetup)
     }
 
-    /// Fits one screen: the header (with its status), Dictate, and the four pages. A wide
-    /// window puts dictation on the left and the pages on the right.
+    /// The header (with its status), Dictate, then the keyboard's preview and the settings groups.
+    /// A wide window puts dictation on the left and the groups on the right.
     private var homeView: some View {
         ScrollView {
             Group {
@@ -365,8 +361,7 @@ struct ContentView: View {
             )
 
             SpeechModelHomeCard(download: KeyboardParakeetDownload.shared, open: {
-                dictationOpensAtSpeechModel = true
-                settingsPath = [.dictation]
+                settingsPath = [.speechModel]
             })
 
             if setupMonitor.needsAllowPasteSetting {
@@ -398,8 +393,8 @@ struct ContentView: View {
         settingsPath = [item.page]
     }
 
-    /// A wide window's other column: the settings search, then its results or the four pages and
-    /// the links below them.
+    /// A wide window's other column: the settings search, then its results or the settings groups
+    /// and the links below them.
     private var homeLinksColumn: some View {
         VStack(alignment: .leading, spacing: 16) {
             if SettingsSearch.isEnabled {
@@ -422,15 +417,27 @@ struct ContentView: View {
 
     private var homeLinks: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCard {
-                ForEach(Array(SettingsPage.home.enumerated()), id: \.element) { index, page in
-                    if index > 0 {
-                        SettingsDivider(leading: 50)
+            // The keyboard as it looks, as Clink's Home starts: a tap opens Look.
+            if FullKeyboardSettings().isEnabled {
+                NavigationLink(value: SettingsPage.look) {
+                    KeyboardLookPreview()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(String(localized: "Opens Look"))
+            }
+
+            ForEach(Array(SettingsPage.homeCards.enumerated()), id: \.offset) { _, pages in
+                SettingsCard {
+                    ForEach(Array(pages.enumerated()), id: \.element) { index, page in
+                        if index > 0 {
+                            SettingsDivider(leading: 50)
+                        }
+                        NavigationLink(value: page) {
+                            SettingsLinkLabel(title: page.title, icon: page.icon, detail: page.summary)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    NavigationLink(value: page) {
-                        SettingsLinkLabel(title: page.title, icon: page.icon)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -527,7 +534,19 @@ struct ContentView: View {
     private func settingsPage(_ page: SettingsPage) -> some View {
         switch page {
         case .dictation:
-            DictationSettingsPage(dictation: dictation, opensAtSpeechModel: dictationOpensAtSpeechModel)
+            DictationSettingsPage(dictation: dictation)
+        case .speechModel:
+            SpeechModelSettingsPage(dictation: dictation)
+        case .look:
+            LookSettingsPage()
+        case .languages:
+            KeyboardLanguagesSettingsPage()
+        case .typing:
+            TypingSettingsPage()
+        case .haptics:
+            HapticsSettingsPage(fullAccessOn: setupMonitor.fullAccessOn)
+        case .profiles, .statistics:
+            LabsOnlySettingsPage(page: page)
         case .keyboard:
             KeyboardSettingsPage(
                 fullAccessOn: setupMonitor.fullAccessOn,

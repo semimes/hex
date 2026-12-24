@@ -1,39 +1,8 @@
 import SwiftUI
 
-/// Settings › Labs › Sidekick, first on the page: the one switch, and the way to its panels.
-struct SidekickSettingsSection: View {
-    @Binding var revision: Int
-
-    var body: some View {
-        SettingsSectionHeader(title: "Sidekick")
-
-        SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Sidekick"),
-                detail: String(localized: "Slide off the Hex key for dictation, your clipboard, macros, a calculator, symbols and keyboard settings. Let go on what you want."),
-                isOn: Binding(
-                    get: {
-                        _ = revision
-                        return SidekickSettings().isEnabled
-                    },
-                    set: {
-                        SidekickSettings().isEnabled = $0
-                        revision += 1
-                    }
-                )
-            )
-            SettingsDivider()
-            NavigationLink(value: SettingsPage.sidekick) {
-                SettingsLinkLabel(title: String(localized: "Panels, clipboard and macros"))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
-/// Settings › Labs › Sidekick › Panels, clipboard and macros: the panels in the order of their tabs,
-/// each to hide, move or (a script's) edit; Clipboard history, which works without Sidekick too;
-/// and the macros.
+/// Settings › Sidekick: the panels in the order of their tabs, each to hide, move or (a script's)
+/// edit; Clipboard history, which works without Sidekick too; the macros; and, under Labs,
+/// Sidekick's own switch.
 struct SidekickSettingsPage: View {
     @State private var revision = 0
 
@@ -52,12 +21,13 @@ struct SidekickSettingsPage: View {
     var body: some View {
         SettingsPageScaffold(title: "Sidekick", startsAt: startsAt) {
             if !SidekickSettings().isEnabled {
-                note(String(localized: "Sidekick is off. Turn it on in Settings › Labs to use its panels and macros. Clipboard history works without it."))
+                note(String(localized: "Sidekick is off. Turn it on under Labs, below, to use its panels and macros. Clipboard history works without it."))
             }
             PanelsSettingsSection(revision: $revision)
             ClipboardHistorySettingsSection(revision: $revision)
                 .id("clipboardHistory")
             MacrosSettingsSection(revision: $revision)
+            LabsSection(page: .sidekick, revision: $revision)
         }
     }
 

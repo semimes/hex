@@ -7,7 +7,7 @@ gestures, autocorrect and the typing models, learning, languages and
 layouts, geometry, the iPhone Duo and iPad, emoji, and the Dot Scope.
 Dictation itself is in [dictation.md](dictation.md).
 
-## Full keyboard Hex key (Settings › Keyboard › Full, the default)
+## Full keyboard Hex key (Settings › Keys and layout › Full, the default)
 
 A tap, or a
 still hold of 0.35 s, starts dictation: in a warm session, else inside
@@ -41,7 +41,7 @@ bar has no such menu: its styles and languages are trays of chips.
 
 ## Auto-start
 
-Settings › Keyboard › Auto-start (`FullKeyboardSettings.dictationBarAutoStart`)
+Settings › Keys and layout › Auto-start (`FullKeyboardSettings.dictationBarAutoStart`)
 lets the dictation bar start dictating by itself as it shows, as a tap on **Dictate**
 would, 0.8 s after it appears (after the first frame and the launch's optional work),
 only while idle, outside number pads and the emoji panel, and only where it dictates
@@ -61,7 +61,7 @@ is focused again, which the guess relies on.
 
 Holding still for 0.35 s on the full keyboard's Hex key
 or the dictation bar's **Dictate** starts dictation at once with a light
-haptic (Settings › Keyboard › Haptics), and lifting the finger finishes it as
+haptic (Settings › Haptics), and lifting the finger finishes it as
 **Done** does; a quick tap still starts it and **Done** finishes it. On
 the Hex key, sliding more than 10 pt before the hold fires opens the menu
 instead, and once dictation has started, moving the finger changes
@@ -101,7 +101,7 @@ tappable two-line notice (`Paste without asking` / `Paste from Other Apps ›
 Allow` with a **Settings** chip that routes through
 `hex-dictation://keyboard/paste-settings` straight into `Settings › Apps ›
 Hex`), and Hex records `keyboard.clipboard.allowPastePrompted` in the App
-Group so Home, Settings › Keyboard, and Setup surface the same one-tap Open
+Group so Home, Settings › Keys and layout, and Setup surface the same one-tap Open
 Settings banner once iOS has created that row. A later fast cross-app paste
 (ignoring Hex's own copies via `markOwnedCopy`) or tapping dismiss clears
 it. With Full Access, when the keyboard appears while it would dictate English
@@ -241,7 +241,7 @@ autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
   are tagged with the keyboard's main language, never the bilingual partner's.
   Off, everything is the one shared list and learning it was before.
 
-## Auto-capitalization (Settings › Keyboard › Auto-capitalization)
+## Auto-capitalization (Settings › Typing and gestures › Auto-capitalization)
 
 On by default,
 as Apple's (`FullKeyboardSettings.autoCapitalization`, App Group key
@@ -259,7 +259,7 @@ and the contraction "I'd" for "id" come lowercase there; sentence and clause sta
 keep "I" and "I'm" (#2135), and next words and swipe readings already had no capital.
 Dictation has its own switch (Settings › Dictation › Lowercase).
 
-## Spatial autocorrect (Settings › Keyboard › Spatial autocorrect)
+## Spatial autocorrect (Settings › Typing and gestures › Spatial autocorrect)
 
 On by default, shown under Autocorrect while it's on (it needs the full keyboard
 with Autocorrect on). Stored as `experiments.spatialAutocorrect` from when it was an
@@ -654,7 +654,7 @@ are learned or kept. Google's taps are its [Tap Typing with Touch Sensing
 Images](https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images)
 dataset, CC BY 4.0.
 
-## Offensive words (Settings › Keyboard › Suggest swear words)
+## Offensive words (Settings › Typing and gestures › Suggest swear words)
 
 Like Apple's
 keyboard, the strip and autocorrect never offer slurs, and offer swear words only
@@ -669,7 +669,7 @@ them as words). An expression is blocked only as the pair ("blow job"), never it
 alone. A word it may not offer, typed in full, is never corrected (as on Android); your own `UILexicon` words
 (Contacts names, text replacements) are always offered.
 
-## Swipe typing (Settings › Keyboard › Swipe typing)
+## Swipe typing (Settings › Typing and gestures › Swipe typing)
 
 On by default (stored as
 `experiments.swipeTyping` from when it was an experiment off by default: unset or true
@@ -797,7 +797,7 @@ appended on a utility queue every 2 s. Nothing is sent. The keyboards look
 the same with it on as with it off: it is only the switch. The schema is in
 [`typing-logs.md`](typing-logs.md).
 
-## Keyboard languages (Settings › Keyboard › Languages, with Full chosen)
+## Keyboard languages (Settings › Keyboard languages › Languages, with Full chosen)
 
 Automatic (the
 default, as before: the dictation language's layout, below), or one or more layouts ticked
@@ -947,7 +947,7 @@ French words changes ("dont" to "don't") and 3 of 72 German ones ("auch", "ist",
 none before; none at a message's start or after French or German words, and a slip in a
 French or German word at a message's start is fixed as often as before (26 of 50, 18 of
 40). Per-letter engine p95 with a partner 4.1-5.4 ms (3.9-5.1 ms before), 2.2 ms alone.
-Black box (iOS 27.2 simulator): Settings › Keyboards offers "Add to English (US)
+Black box (iOS 27.2 simulator): Settings › Keys and layouts offers "Add to English (US)
 Keyboard" for French (France, Canada, Switzerland), "Type in English and French on the
 same keyboard", which makes one "English & French" bilingual keyboard on English's QWERTY
 with no language switch; Portuguese, Polish and Turkish offer "Add to Existing
@@ -975,7 +975,7 @@ the experiment off the language isn't listed, Automatic never picks it, and a st
 ignored. Unit tests only (`HangulComposerTests`, `HangulKeyboardTests`,
 `KoreanKeyboardGatingTests`): no CI compiles the iOS targets and no device run checks it.
 
-## Layout per language (Settings › Keyboard › Languages › Layout)
+## Layout per language (Settings › Keyboard languages › Languages › Layout)
 
 Each language the keys
 show (every chosen one, Automatic's while none is, and only the first of English and
@@ -1033,7 +1033,7 @@ Both are off by default (`experiments.customLayouts`, `experiments.keyboardProfi
 the keys type on the built-in layout the custom one was copied from, and nothing you made is
 deleted; on again, it comes back.
 
-**Layouts** (Settings › Keyboard › Layouts): New layout copies any language's built-in layout
+**Layouts** (Settings › Keys and layout › Layouts): New layout copies any language's built-in layout
 (`CustomKeyboardLayout.duplicate`). The editor shows Hex's own keyboard on the layout as you
 edit it, typing into a line above it with autocorrect, and the page's rows as tiles: tap one to
 set what it types, what it shows, its long-press alternates (empty keeps the language's), and
@@ -1051,7 +1051,7 @@ still sets the dictionary, autocorrect and bilingual typing; the neighbouring-ke
 decoder and Adaptive touch read the keys where you put them. A key typing several letters
 capitalizes only its first with shift (".com", "Th"); text wider than its key shrinks to fit.
 
-**Profiles** (Settings › Keyboard › Profiles): a named snapshot of the keyboard's setup
+**Profiles** (Settings › Profiles and rules › Profiles): a named snapshot of the keyboard's setup
 (`KeyboardProfileSettings.keys`: languages, each language's layout, number row, Gboard layout,
 compact, Hex key side, key flicks, key size, haptics, key popups, theme, and the typing
 switches), never what Hex learned, privacy or dictation. Tap one to switch; the Hex key's menu
@@ -1288,7 +1288,7 @@ measured in the simulator.
 
 ## Number row (full keyboard, iPhone)
 
-Settings › Keyboard › Number row (on by default,
+Settings › Keys and layout › Number row (on by default,
 `settings.keyboardNumberRow`, App Group) puts 1 to 0 in a row of their own above row 1, in
 every language and posture, upright and turned. Off, nothing changes. On, the keyboard
 grows upward by the row and every row below stays on Apple's lines (iOS keeps a keyboard
@@ -1348,7 +1348,7 @@ and the Hex menu's Keyboard language row switches), **Romanian typing model**
 (`experiments.romanianSpatialAutocorrect`: off, Română has no `ro.hextm`, so no Spatial
 autocorrect, diacritics restoration, model capitals or swipe), **Bilingual swipe**
 (`experiments.bilingualSwipe`) and **Haptic feel pad** (`experiments.hapticFeelPad`: off,
-Settings › Keyboard shows Light, Medium and Strong again and keys feel as those do; the pad's
+Settings › Keys and layout shows Light, Medium and Strong again and keys feel as those do; the pad's
 feel is kept for when it's back). Also there: **Gboard delete** (`experiments.gboardDelete`: a held delete takes whole words
 from 0.85 s, after about seven letters, rather than 1.4 s), **Comma, ! and ? on a held period**
 (`experiments.periodComma`: the period beside the space bar holds `. , … ! ?`, riding on
@@ -1364,7 +1364,7 @@ bar reads "EN · RO", the language typing first, `KeyboardKeyPlaneView.spaceBili
 names only the current one). Compact keyboard's strip clips to its 0 pt frame, so its words don't
 draw on the keyboard's top edge. Below the switches, a second card lists the fork's changes
 that have no switch, each with where it's set or that it's always on: the Gboard word models
-(English and Romanian), the number row on by default with its height in Settings › Keyboard,
+(English and Romanian), the number row on by default with its height in Settings › Keys and layout,
 Comma and period keys on by default, the Hex menu's Keyboard language row, and shared settings
 when sideloaded (`AppGroupResolver`).
 
@@ -1405,7 +1405,7 @@ keys', so the palette and themes follow. Hex keeps its strip above the pad (the 
 Paste and Code from Messages), where Apple's pad has no bar: the pad fills the letter keys'
 band, so the keyboard is the same height in a text field and a number field beside it
 (Apple's own grows: 48 pt keys on a 54 pt pitch, its panel 26 pt lower than its letters' on
-a 17 Pro). Hex's keys are 45.75 pt there (26.5: 46.75; SE 46.5). With Settings › Keyboard
+a 17 Pro). Hex's keys are 45.75 pt there (26.5: 46.75; SE 46.5). With Settings › Keys and layout
 › Number row on, the pad takes that band too. On a Home-button iPhone, where iOS draws no
 globe, Hex's globe takes the blank corner (beside the separator on the decimal pad), as it does
 on the Duo. On the Duo folded the pad spans the letter keys' edges with 7 pt gaps, as Apple's
@@ -1477,7 +1477,7 @@ hold, and sliding left or right still picks one). The letter keeps its own label
 the key's size; the digit sits 10.5 pt below the keycap's top at 10.5 pt and comes down to the
 middle at 20 pt as the letter fades, and with Reduce Motion it takes the letter's place at once
 past half way. Row 1 has to be ten letters: Deutsch (`ü` makes it eleven), Русский,
-Українська and Ελληνικά have none. A docked iPad keeps Settings › Keyboard › Key flicks and
+Українська and Ελληνικά have none. A docked iPad keeps Settings › Keys and layout › Key flicks and
 its own rows; the Duo folded, the floating iPad, the number pad and the dictation bar draw
 the same keys either way. Off, every key is exactly the one it was. Unit tests only
 (`KeyboardLayoutTests.testIPhoneRowOneNumbersAreTheTopRowsDigitsOnly`,
@@ -1742,9 +1742,9 @@ return from m). Off, nothing changes.
 ## One-handed and split (full keyboard, Settings › Labs)
 
 Two Labs switches in Your tweaks, both off by default (`experiments.oneHanded`,
-`experiments.splitKeyboard`, App Group; `KeyboardPlacement.swift`). Off, Settings › Keyboard
+`experiments.splitKeyboard`, App Group; `KeyboardPlacement.swift`). Off, Settings › Keys and layout
 has no rows for them, the Hex key's menu has no row, and the keyboard draws as before,
-whatever the saved choices below say. On, Settings › Keyboard gains a One-handed and split
+whatever the saved choices below say. On, Settings › Keys and layout gains a One-handed and split
 card, and the Hex key's menu a row that turns each on and off. Both work on every iPhone
 either way up, the Duo folded and unfolded, and a docked iPad either way up; a floating iPad
 keyboard, which iPadOS keeps iPhone-sized and lets you drag, has neither. The two apply in the
@@ -1783,7 +1783,7 @@ either mode.
 
 The app is iPhone-only (`TARGETED_DEVICE_FAMILY` 1), but iPadOS runs its keyboard
 extension as an iPad keyboard across the screen, so the full keyboard shows there too
-(Settings › Keyboard picks it or the dictation bar, as on an iPhone). Docked, it has
+(Settings › Keys and layout picks it or the dictation bar, as on an iPhone). Docked, it has
 Apple's iPad mini rows on every iPad (`KeyboardPadRows.swift`; the 11- and 13-inch's own,
 with tab, caps lock and the 13-inch's number row, are a later step): delete ends row 1 and
 return row 2, a shift key opens and closes row 3, after the letters Apple's two-symbol keys
@@ -2072,7 +2072,7 @@ emoji-test.txt 18.0 and CLDR 49, and no copy is checked in). Unit tests only
 (`EmojiShortcodeTests`): no CI compiles the iOS targets, and no physical iPhone run checks
 it.
 
-## Emoji (Settings › Keyboard › Emoji key and Emoji suggestions, for the full keyboard)
+## Emoji (Settings › Keys and layout › Emoji key and Emoji suggestions, for the full keyboard)
 
 Two switches, both on by default. **Emoji key** (stored as `experiments.emoji` from when
 it was an experiment off by default: unset or true is on, false off, so testers who turned

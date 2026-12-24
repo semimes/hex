@@ -111,7 +111,7 @@ final class ParakeetUltraDownload {
         state = .waitingForWiFi(ParakeetUltraModel.bytesOnDisk(in: directory))
     }
 
-    /// `--snap-state settings-dictation-model-multilingual-downloading`: partway, for screenshots.
+    /// `--snap-state settings-speechModel-model-multilingual-downloading`: partway, for screenshots.
     func applyFixture(share: Double) {
         state = .downloading(Int64(Double(expectedBytes) * share))
     }

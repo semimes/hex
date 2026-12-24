@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings › Labs › Adaptive rules (off by default): the switch, and while it's on the rules,
-/// each opening an editor. They live in the App Group (`AdaptiveRuleStore`) for the keyboard.
+/// Profiles and rules › Labs › Adaptive rules (off by default): the switch, and while it's on the
+/// rules, each opening an editor. Rows of the card `LabsSection` draws. They live in the App Group (`AdaptiveRuleStore`) for the keyboard.
 struct AdaptiveRulesSettingsSection: View {
     @Binding var revision: Int
     @State private var editing: AdaptiveRule?
@@ -18,7 +18,7 @@ struct AdaptiveRulesSettingsSection: View {
     }
 
     var body: some View {
-        SettingsCard {
+        VStack(spacing: 0) {
             SettingsToggleRow(
                 title: String(localized: "Adaptive rules"),
                 detail: String(localized: "Change a few keyboard settings by field, orientation, width or language, only while a rule matches"),

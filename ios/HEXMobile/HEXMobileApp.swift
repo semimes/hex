@@ -112,8 +112,7 @@ struct HEXMobileApp: App {
                 openPage = .dictation
             } else if case .speechModel = request {
                 openedFromKeyboard = false
-                DictationSettingsPage.opensAtSpeechModelNext = true
-                openPage = .dictation
+                openPage = .speechModel
             } else if case .keyboardSettings = request {
                 openedFromKeyboard = false
                 openPage = .keyboard

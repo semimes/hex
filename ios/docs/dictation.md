@@ -386,7 +386,7 @@ misheard words and spoken self-corrections, within a 2 s budget. A
 timeout, error, empty or implausible output keeps the raw transcript, and
 the toggle is disabled with a reason when Apple Intelligence is unusable.
 
-## Speech model picker (Settings › Dictation › Speech model, this fork)
+## Speech model picker (Settings › Speech model, this fork)
 
 Under Speech model in keyboard, one row per model (`SpeechModelPicker`), one picked at a time.
 A row has no description: it shows the word error rate in the person's first two languages (the
@@ -527,7 +527,7 @@ with per-bundle cancellation checks) load it natively as `.ultra`. It is chosen 
 (`os_proc_available_memory`), and never again after a load that ended Hex
 (`ParakeetLoadGuard`, its own keys) until Try again beside the status, or English
 picked and Multilingual again. The keyboard dictates its languages itself, as it does English: with
-it once Settings › Dictation › Speech model in keyboard has it loaded there (below), and
+it once Settings › Speech model › Speech model in keyboard has it loaded there (below), and
 with Apple's speech recognition until then or wherever it can't load. Which model is picked
 never opens Hex (until 2026-11-24, once Hex had it ready, Dictate and the Hex key opened
 Hex for its languages unless the keyboard had it loaded too). Measured on macOS:
@@ -535,7 +535,7 @@ mixed Dutch-English test sentences 7.5% WER against Apple Speech nl-NL's 26.9%,
 pure Dutch 0.9% (0.4%), pure English 0% (0%). Load memory, compile time and speed
 on an iPhone are unmeasured.
 
-## Speech model in keyboard (Settings › Dictation › Speech model in keyboard, iOS 26+)
+## Speech model in keyboard (Settings › Speech model › Speech model in keyboard, iOS 26+)
 
 On unless the person turns it off, and disabled (shown off) on iPhones under
 6 GB (`KeyboardParakeetSettings`, in the App Group; a value stored by hand wins, so a
@@ -683,7 +683,7 @@ English cleanup runs in the Hex app, not in the keyboard.
 Off by default.
 A local list of up to 100 names and phrases, applied to every engine, in the
 app and in-keyboard dictation. The full keyboard uses the same list whether or not the
-switch is on (Settings › Keyboard › Vocabulary edits it too; TestFlight build 56:
+switch is on (Settings › Typing and gestures › Vocabulary edits it too; TestFlight build 56:
 "custom dictionary for uncommon programmer slang"): its words, and each word of a
 phrase, are never autocorrected away, a different case is put right on space ("github"
 → "GitHub"), the strip completes them before the dictionary's words ("kub" →
@@ -799,7 +799,7 @@ Equatorial Guinea stay on es-ES (`DictationLanguageSwitch.spanishCandidates`,
 itself, so the on-device pick keeps them, then falls through es-US, es-MX and
 Spain's. While
 the keyboard switches between two or more languages, Automatic follows the one
-it shows only with Settings › Keyboard › Languages › Switch dictation too on (on iOS 26+;
+it shows only with Settings › Keyboard languages › Languages › Switch dictation too on (on iOS 26+;
 before iOS 26, where neither that switch nor this menu is offered, it always follows; Keyboard
 languages, below). The menu also lists every locale
 `SpeechTranscriber` or

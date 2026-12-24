@@ -56,8 +56,9 @@ private enum HexKeySide: CaseIterable {
     }
 }
 
-/// Settings › Keyboard: grouped by task into Layout, Typing, Feedback and Emoji so the page scans
-/// cleanly instead of one 11-row card.
+/// Settings › Keys and layout: which keyboard, the Hex key's side, the number row (key flicks on an
+/// iPad) and the emoji key, then the labs that change the keys. Look, Keyboard languages, Typing
+/// and gestures and Haptics have their own pages (`KeyboardGroupPages.swift`).
 struct KeyboardSettingsPage: View {
     /// `KeyboardSetupMonitor.fullAccessOn`.
     let fullAccessOn: Bool
@@ -66,9 +67,6 @@ struct KeyboardSettingsPage: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revision = 0
-    @State private var emojiHistoryEmpty = EmojiUsageStore().isEmpty
-    @State private var confirmingClearEmoji = false
-    @State private var practiceText = ""
 
     private var settings: FullKeyboardSettings { FullKeyboardSettings() }
 
@@ -87,22 +85,6 @@ struct KeyboardSettingsPage: View {
             ? String(localized: "Not used in Compact keyboard") : nil
     }
 
-    private var autocorrect: Bool {
-        _ = revision
-        return settings.autocorrect
-    }
-
-    private var haptics: Bool {
-        _ = revision
-        return settings.haptics
-    }
-
-    /// The emoji key or the strip's emoji suggestions: either keeps the emoji history.
-    private var emoji: Bool {
-        _ = revision
-        return settings.emojiKey || (fullKeyboard && settings.emojiSuggestions)
-    }
-
     private func binding<T>(_ keyPath: WritableKeyPath<FullKeyboardSettings, T>) -> Binding<T> {
         Binding(
             get: {
@@ -117,31 +99,13 @@ struct KeyboardSettingsPage: View {
         )
     }
 
-    /// Choosing a Strength plays one key tick at it, as the keyboard's keys will feel.
-    private func previewKeyTick(_ feel: KeyHapticFeel) {
-        UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(feel))
-            .impactOccurred(intensity: FullKeyboardView.keyTickIntensity(feel))
-    }
-
-    /// The detail of a row that needs Full Access: none while it's on, and while it isn't, that
-    /// the row needs it (as Swipe typing says it needs the full keyboard).
+    /// The keyboard row's detail with the dictation bar chosen: the full keyboard needs Full Access.
     private var fullAccessNeed: String? {
         fullAccessOn ? nil : String(localized: "Needs Full Access")
     }
 
-    /// Swipe typing's detail: the layouts that swipe.
-    private var swipeLanguages: String {
-        _ = revision
-        let current = FullKeyboardSettings()
-        guard current.swipeMoreLanguages else { return String(localized: "English and Spanish only") }
-        guard current.spatialAutocorrect, current.germanSpatialAutocorrect else {
-            return String(localized: "English, Spanish, French, Polish and Romanian")
-        }
-        return String(localized: "English, Spanish, French, Polish, Romanian and German")
-    }
-
     var body: some View {
-        SettingsPageScaffold(title: "Keyboard") {
+        SettingsPageScaffold(title: "Keys and layout") {
             if needsAllowPasteSetting {
                 AllowPasteBanner(
                     openSettings: {
@@ -153,7 +117,7 @@ struct KeyboardSettingsPage: View {
                 )
             }
 
-            // Layout: mode, languages, Hex key placement, number row.
+            // Which keyboard, the Hex key's side, the number row.
             SettingsCard {
                 SettingsAdaptiveRow(
                     title: String(localized: "Keyboard"),
@@ -194,10 +158,6 @@ struct KeyboardSettingsPage: View {
                 }
 
                 if fullKeyboard {
-                    KeyboardLanguagesRow()
-
-                    KeyboardLayoutsRows()
-
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()
@@ -237,122 +197,6 @@ struct KeyboardSettingsPage: View {
                             NumberRowHeightRow(revision: $revision, overrideReason: compactKeyboardOverride)
                         }
                     }
-
-                    let keySizeLab = { _ = revision; return settings.keySizeLab }()
-                    if keySizeLab {
-                        SettingsDivider()
-                        KeySizeRow(revision: $revision)
-                    }
-                }
-            }
-
-            // One-handed and split: where the keys sit (KeyboardPlacementSection.swift).
-            if fullKeyboard {
-                KeyboardPlacementSection(revision: $revision)
-            }
-
-            // Typing: autocorrect, swipe, vocabulary.
-            if fullKeyboard {
-                SettingsSectionHeader(title: "Typing")
-
-                SettingsCard {
-                    SettingsToggleRow(
-                        title: String(localized: "Auto-capitalization"),
-                        isOn: binding(\.autoCapitalization)
-                    )
-
-                    SettingsDivider()
-
-                    SettingsToggleRow(
-                        title: String(localized: "Autocorrect"),
-                        detail: String(localized: "Fixes typos when you press space"),
-                        isOn: binding(\.autocorrect)
-                    )
-
-                    if autocorrect {
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            title: String(localized: "Spatial autocorrect"),
-                            detail: String(localized: "English, Spanish, French, Polish and Romanian only"),
-                            isOn: binding(\.spatialAutocorrect)
-                        )
-                    }
-
-                    SettingsDivider()
-
-                    SettingsToggleRow(
-                        title: String(localized: "Swipe typing"),
-                        detail: swipeLanguages,
-                        isOn: binding(\.swipeTyping)
-                    )
-
-                    SettingsDivider()
-
-                    SettingsToggleRow(
-                        title: String(localized: "Suggest swear words"),
-                        isOn: binding(\.suggestSwearWords)
-                    )
-
-                    SettingsDivider()
-
-                    KeyboardVocabularyRow()
-                }
-            }
-
-            // Feedback: key pop-ups and haptics. Emoji has its own card below.
-            SettingsSectionHeader(title: "Feedback")
-
-            SettingsCard {
-                if fullKeyboard {
-                    SettingsToggleRow(
-                        title: String(localized: "Key pop-ups"),
-                        isOn: binding(\.keyPopups)
-                    )
-
-                    SettingsDivider()
-
-                    SettingsToggleRow(
-                        title: String(localized: "Animate suggestions"),
-                        isOn: binding(\.animateSuggestions)
-                    )
-
-                    SettingsDivider()
-                }
-
-                SettingsToggleRow(
-                    title: String(localized: "Haptics"),
-                    detail: fullAccessNeed,
-                    isOn: binding(\.haptics)
-                )
-
-                if haptics {
-                    SettingsDivider()
-
-                    let feelPad = { _ = revision; return settings.hapticFeelPad }()
-                    if feelPad {
-                        let feel = { _ = revision; return settings.hapticFeel }()
-                        HapticFeelPad(feel: feel) { chosen in
-                            FullKeyboardSettings().hapticFeel = chosen
-                            revision += 1
-                        }
-                    } else {
-                        let strength = { _ = revision; return settings.hapticStrength }()
-                        SettingsAdaptiveRow(title: String(localized: "Strength")) {
-                            SettingsSegments(
-                                items: KeyHapticStrength.allCases,
-                                selected: strength,
-                                label: \.label,
-                                onSelect: { choice in
-                                    FullKeyboardSettings().hapticStrength = choice
-                                    revision += 1
-                                    previewKeyTick(KeyHapticFeel(choice))
-                                }
-                            )
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 50)
-                    }
                 }
             }
 
@@ -366,65 +210,22 @@ struct KeyboardSettingsPage: View {
                         : String(localized: "An emoji key on the dictation bar"),
                     isOn: binding(\.emojiKey)
                 )
-
-                // The dictation bar has no strip to suggest in.
-                if fullKeyboard {
-                    SettingsDivider()
-
-                    SettingsToggleRow(
-                        title: String(localized: "Emoji suggestions"),
-                        detail: String(localized: "Suggests 😭 as you type cry"),
-                        isOn: binding(\.emojiSuggestions)
-                    )
-                }
-
-                if emoji {
-                    SettingsDivider()
-                    Button {
-                        confirmingClearEmoji = true
-                    } label: {
-                        Text("Clear emoji history")
-                            .font(.body)
-                            .foregroundStyle(emojiHistoryEmpty ? HexTheme.textFaint : HexTheme.danger)
-                            .settingsSearchTarget(String(localized: "Clear emoji history"))
-                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(emojiHistoryEmpty)
-                    .confirmationDialog("Clear emoji history?", isPresented: $confirmingClearEmoji, titleVisibility: .visible) {
-                        Button("Clear", role: .destructive) {
-                            EmojiUsageStore().clear()
-                            emojiHistoryEmpty = true
-                        }
-                    }
-                }
             }
 
-            TextField("Test keyboard…", text: $practiceText, axis: .vertical)
-                .font(.body)
-                .foregroundStyle(HexTheme.textBase)
-                .lineLimit(1...4)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                .background(
-                    HexTheme.bgBase,
-                    in: RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous)
-                )
+            if fullKeyboard {
+                KeyboardPracticeField()
+            }
+
+            LabsSection(page: .keyboard, revision: $revision)
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: fullKeyboard)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: autocorrect)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: haptics)
-        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: emoji)
         .onAppear {
-            emojiHistoryEmpty = EmojiUsageStore().isEmpty
             revision += 1
         }
     }
 }
 
-/// Settings › Keyboard › Number row height: the number row's pitch as a share of a letter
+/// Settings › Keys and layout › Number row height: the number row's pitch as a share of a letter
 /// row's, from a little over half (0.6) to a whole row, saved as the slider lets go.
 private struct NumberRowHeightRow: View {
     @Binding var revision: Int
