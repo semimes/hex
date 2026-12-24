@@ -75,6 +75,7 @@ extension FullKeyboardView {
             callout.show(nil, label: "")
             accentCallout.isHidden = true
         }
+        view.shownAt = CACurrentMediaTime()
         view.moveVoiceOver()
     }
 

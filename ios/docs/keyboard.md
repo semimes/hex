@@ -1520,9 +1520,10 @@ Tools in the bar or the older Sidekick was.
 
 Sliding off the Hex key opens a row of tabs and the first tab's panel (`SidekickView`), and the same
 finger goes on: resting 120 ms on a tab opens its panel, and letting go on a cell picks it. Let go on
-a tab or between things and it stays open for taps. A tap on the Hex key still dictates and a hold
-still talks. The × and the pin take taps only. A script macro, or any macro while text is selected,
-waits for a tap, since Undo can't always bring back what it replaced.
+a tab or between things and it stays open for taps, as it does let go within 0.6 s of appearing
+(`SidekickView.readDuration`): a quick slide only opens it. Pinned, it picks at once. A tap on
+the Hex key still dictates and a hold still talks. The × and the pin take taps only. A script macro,
+or any macro while text is selected, waits for a tap, since Undo can't always bring back what it replaced.
 
 | Panel | What it holds |
 | --- | --- |
