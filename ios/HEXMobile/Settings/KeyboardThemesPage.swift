@@ -57,16 +57,10 @@ private struct ThemePreviewHeader: View {
     let style: KeyboardKeyStyle
     @Binding var glass: PreviewGlass
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 8) {
-            KeyboardSizePreview(
-                size: FullKeyboardSettings().activeKeySize,
-                orientation: .portrait,
-                palette: FullKeyboardPalette(isDark: glass == .dark, style: style)
-            )
-            .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: style)
+            KeyboardPreview(style: style, isDark: glass == .dark)
             SettingsSegments(items: PreviewGlass.allCases, selected: glass, label: \.label) { glass = $0 }
         }
         .frame(maxWidth: HexLayout.column(for: sizeClass))
@@ -200,13 +194,8 @@ private struct ThemeTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
-                KeyboardSizePreview(
-                    size: FullKeyboardSettings().activeKeySize,
-                    orientation: .portrait,
-                    palette: FullKeyboardPalette(isDark: isDark, style: style)
-                )
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                KeyboardPreview(style: style, isDark: isDark, interactive: false)
+                    .accessibilityHidden(true)
                 HStack(spacing: 6) {
                     Text(name)
                         .font(.subheadline.weight(.medium))

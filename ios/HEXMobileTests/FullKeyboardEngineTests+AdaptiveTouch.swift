@@ -704,6 +704,20 @@ extension FullKeyboardEngineTests {
         ac.decoderTaps = [CGPoint(x: deepLowI.x + 0.01, y: deepLowI.y), sCenter]
         XCTAssertEqual(ac.replacementOnSpace(beforeInput: "coffee js", field: .text, autocorrectionType: .default)?.replacement, "is")
     }
+
+    /// A keyboard Settings shows as a preview (`KeyboardPreview`) reads what the keyboard learned
+    /// and adds nothing to it: no typing journal or statistics, and Adaptive touch frozen.
+    func testAPreviewNeverLearnsWhatItIsTyped() throws {
+        let keyboard = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        keyboard.syncSettings()
+        try XCTSkipIf(keyboard.engine.journal == nil, "Learn how I type is off in this App Group")
+        let preview = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
+        preview.preview = KeyboardPreviewScreen(size: CGSize(width: 402, height: 874), isPad: false, width: 402, landscapeInset: 0)
+        preview.syncSettings()
+        XCTAssertNil(preview.engine.journal)
+        XCTAssertNil(preview.engine.typingStats)
+        XCTAssertEqual(preview.engine.adaptiveTouch?.mode ?? .frozen, .frozen)
+    }
 }
 
 // MARK: - Adaptive touch (Settings › Labs)

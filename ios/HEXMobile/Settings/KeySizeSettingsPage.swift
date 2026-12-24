@@ -55,15 +55,13 @@ struct KeySizeRow: View {
 }
 
 /// Settings › Keyboard › Key size: Compact, Balanced or Roomy, then height, spacing, roundness
-/// and landscape height on their own, over a preview of the keyboard drawn from the layout the
-/// keyboard itself builds (`KeyboardLayout`), so what it shows is what you'll type on.
+/// and landscape height on their own, over the keyboard itself (`KeyboardPreview`), to try them on.
 struct KeySizeSettingsPage: View {
     @State private var size = FullKeyboardSettings().keySize
     /// The preview turns while Landscape height moves, and back with the other sliders.
     @State private var turned = SettingsSnapshotFixture.scene?.hasSuffix("-turned") == true
     @State private var practiceText = ""
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private func save(_ new: KeyboardKeySize) {
         size = new
@@ -160,9 +158,7 @@ struct KeySizeSettingsPage: View {
         }
         // Pinned over the sliders, so the keys stay in view while the lower ones move.
         .safeAreaInset(edge: .top, spacing: 0) {
-            KeyboardSizePreview(size: size, orientation: turned ? .landscape : .portrait)
-                .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: size)
-                .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: turned)
+            KeyboardPreview(keySize: size, orientation: turned ? .landscape : .portrait)
                 .frame(maxWidth: HexLayout.column(for: sizeClass))
                 .padding(.horizontal, HexTheme.pageMargin)
                 .padding(.vertical, 8)
@@ -212,109 +208,5 @@ private struct KeySizeSlider: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-    }
-}
-
-/// The keyboard as Key size makes it: the keys `KeyboardLayout` lays out for this iPhone's or
-/// iPad's screen, with Settings › Keyboard's number row, Gboard layout and Hex key side, scaled to the
-/// page's column and drawn in the keyboard's dark colors, or in a theme's (Key colors' pages).
-/// Its height is the keyboard's, to scale.
-struct KeyboardSizePreview: View {
-    let size: KeyboardKeySize
-    let orientation: KeyboardOrientation
-    var palette = FullKeyboardPalette(isDark: true)
-
-    private var layout: KeyboardLayout {
-        let settings = FullKeyboardSettings()
-        // On an iPad Hex runs as an iPhone app in a phone-sized window, while its keyboard is the
-        // iPad's, docked across the whole screen: the screen's pixels give its real size.
-        let iPad = KeyboardSettingsPage.runsOnIPad
-        let main = UIScreen.main
-        let screen = iPad
-            ? CGSize(width: main.nativeBounds.width / main.nativeScale, height: main.nativeBounds.height / main.nativeScale)
-            : main.bounds.size
-        let width = orientation == .landscape ? max(screen.width, screen.height) : min(screen.width, screen.height)
-        return KeyboardLayout(
-            width: width,
-            orientation: orientation,
-            showsEmoji: settings.emojiKey,
-            hexPlacement: settings.hexKeyPlacement,
-            phoneSize: .current(screenSize: screen),
-            pad: iPad ? .docked(.current(screenSize: screen)) : nil,
-            numberRow: settings.numberRow,
-            gboard: settings.gboardLayout,
-            compact: settings.compactKeyboardActive,
-            numberRowRatio: settings.numberRowRatio,
-            keySize: size
-        )
-    }
-
-    var body: some View {
-        let layout = layout
-        let keyboard = CGSize(width: layout.width, height: layout.totalHeight)
-        Color.clear
-            .aspectRatio(keyboard, contentMode: .fit)
-            .overlay {
-                GeometryReader { proxy in
-                    let scale = proxy.size.width / keyboard.width
-                    Canvas { context, _ in
-                        context.scaleBy(x: scale, y: scale)
-                        draw(layout, in: &context)
-                    }
-                }
-            }
-            .background(Color(uiColor: palette.backdrop))
-            .clipShape(RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
-            .accessibilityElement()
-            .accessibilityLabel(String(localized: "Keyboard preview"))
-            .accessibilityValue(String(localized: "\(Int(layout.totalHeight.rounded())) points tall"))
-    }
-
-    private func draw(_ layout: KeyboardLayout, in context: inout GraphicsContext) {
-        let palette = palette
-        let m = layout.metrics
-        // The suggestion strip's three words, so the keys sit under a strip as they will.
-        if m.stripHeight > 0 {
-            let words = ["I", "the", "you"]
-            let cell = (layout.width - 2 * m.side) / 3
-            for (index, word) in words.enumerated() {
-                let center = CGPoint(x: m.side + cell * (CGFloat(index) + 0.5), y: m.stripTop + m.stripHeight / 2)
-                context.draw(
-                    Text(word).font(.system(size: 17)).foregroundColor(Color(uiColor: palette.stripText)),
-                    at: center
-                )
-            }
-        }
-        for key in layout.keys {
-            let isAction = key.kind == .returnKey
-            // The keyboard's own keycap drawing, so a theme's material looks as it will.
-            context.withCGContext { cg in
-                cg.fillKeycap(
-                    key.frame, fill: isAction ? palette.actionFill : palette.keyFill,
-                    radius: m.cornerRadius, material: palette.material
-                )
-            }
-            let ink = Color(uiColor: isAction ? .white : palette.keyText)
-            let center = CGPoint(x: key.frame.midX, y: key.frame.midY)
-            if let symbol = Self.symbol(for: key.kind) {
-                context.draw(Text(Image(systemName: symbol)).font(.system(size: 17)).foregroundColor(ink), at: center)
-            } else if key.kind != .space {
-                let fontSize: CGFloat = key.character != nil && !key.isNumberRow ? min(24, key.frame.height * 0.55) : 15
-                context.draw(Text(key.label).font(.system(size: fontSize)).foregroundColor(ink), at: center)
-            }
-        }
-    }
-
-    private static func symbol(for kind: KeyKind) -> String? {
-        switch kind {
-        case .shift: "shift"
-        case .delete: "delete.left"
-        case .returnKey: "return"
-        case .globe: "globe"
-        case .emoji: "face.smiling"
-        case .hex: "waveform"
-        case .dismiss: "keyboard.chevron.compact.down"
-        default: nil
-        }
     }
 }
