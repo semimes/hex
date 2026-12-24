@@ -821,7 +821,7 @@ Deutsch's ü ö ä keys or, on QWERTZ, ten keys a row with ä ö ü and ß held.
 a held letter offers only the accented letters the chosen languages write
 (`KeyboardLanguage.accentedLetters`, `AccentCatalog.enabledLetters`): with English and
 Română, a held a offers ă and â, s ș, t ț, i î, and e nothing, whichever is current; English
-writes none. Marks and symbols keep their lists, and fixtures that pin one language keep the
+writes none. The callout opens on the first of them, so a hold in place types ă. Marks and symbols keep their lists, and fixtures that pin one language keep the
 system keyboard's whole list. Apple and
 Gboard switch with a long press on the globe, but a Face ID
 iPhone shows no globe in a third-party keyboard and Hex's space-bar slide is its cursor
