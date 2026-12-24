@@ -1511,61 +1511,60 @@ iPhone and iPad mini) it sizes every third-party keyboard's view taller for abou
 switches in (448 pt for a 353 pt keyboard on an iPad mini), with the same frame in a keyboard
 that is a plain grey view; iOS 27.2 doesn't.
 
-## Tools in the bar (full keyboard, Settings › Labs › Tools in the bar)
+## Sidekick (full keyboard, Settings › Labs › Sidekick)
 
-Off until turned on (`experiments.barTools`, `--experiment-bar-tools`). Off, the bar is drawn
-exactly as it was.
+Off until turned on (`SidekickSettings`, `experiments.sidekickPanels`, `--experiment-sidekick`).
+Off, sliding off the Hex key opens its menu as before. One switch replaced four labs: Tools in the
+bar, the older Sidekick column, Macros and Panels. Until it's switched by hand it reads on where
+Tools in the bar or the older Sidekick was.
 
-An arrow sits at the bar's end away from the Hex key, in a 52 pt cell that comes off the
-suggestions (`KeyboardLayout.stripToolsWidth`). Tapping it moves the suggestions aside and shows
-six tools; tapping it again brings them back. With the Hex key on the left everything mirrors. On
-a wide bar (a turned iPhone, an iPad) the tools stay together beside the arrow, 72 pt each.
+Sliding off the Hex key opens a row of tabs and the first tab's panel (`SidekickView`), and the same
+finger goes on: resting 120 ms on a tab opens its panel, and letting go on a cell picks it. Let go on
+a tab or between things and it stays open for taps. A tap on the Hex key still dictates and a hold
+still talks. The × and the pin take taps only. A script macro, or any macro while text is selected,
+waits for a tap, since Undo can't always bring back what it replaced.
 
-| Tool | What it does |
+| Panel | What it holds |
 | --- | --- |
-| Clipboard | Opens Clipboard history when that lab is on and the field isn't a password, else pastes. Dimmed with nothing to paste |
-| Style | The Hex key menu's styles and dictation language, under the tool |
-| Translation | The languages to translate dictation to, and Off. Opens Settings › Dictation when none is chosen |
-| Undo | Takes back one step per tap, and leaves the tools open |
-| Macros | Only with Settings › Labs › Macros on: opens the macros over the keys (see Macros below). Dimmed in a password field |
-| Hide keyboard | Puts the keyboard away |
-| Settings | Opens Settings › Keyboard (`KeyboardLaunchRequest.keyboardSettings`) |
+| Dictation | Styles, the dictation language (hold one to remove it) and translation |
+| Clipboard | The newest clips, Undo and All clips; with Clipboard history off, a button that turns it on, and Paste |
+| Macros | The macros (below), Undo and Edit |
+| Calculator, Symbols, your own | Script panels (see Panels below) |
+| Settings | Normal, Left, Right, Split and Compact, profiles while their lab is on, the keyboard language, Hide, Settings and Open Hex |
 
-- **When it closes:** typing, dictating, a new field and every tool but Undo close it. A notice or
-  the Full Access hint takes the whole bar, arrow included. Style and Translation need Full
-  Access and show that hint without it.
-- **A blue dot** on the arrow, or on Clipboard while the tools are open, says something was
-  copied in the last while and not pasted yet. Not while the bar itself offers Paste. The
-  keyboard asks iOS only as it appears and as the tools open, never on a key press.
-- **Undo** (`KeyboardUndoStack`): a keyboard can't reach the app's own undo, so it keeps its own.
-  The last dictation goes first, then what these keys did: a word at a time, an autocorrection
-  with its word, a held delete in one, a paste in one. A step applies only where the text before
-  the cursor is still what it left; elsewhere Undo is dimmed. At most 40 steps, in memory only,
-  gone with the field or the keyboard, and nothing from a password field.
-- **Motion** (`StripToolsMotion`): the suggestions leave before the tools arrive, so the two never
-  show through each other, on one spring with no bounce (0.21 s in, 0.16 s back). It is sampled
-  into keyframes the render server plays, so a busy keyboard drops no frame, and turning back
-  midway carries on from where it was at the speed it had. With Reduce Motion, or Animate
-  suggestions off, they crossfade in place.
+The first tab sits nearest the Hex key. Settings › Labs › Sidekick › Panels, clipboard and macros
+orders and hides them. Dictation and Clipboard need Full Access and say so; in a password field only
+Dictation and Settings work.
 
-Scenes: `full-keyboard-strip-tools`, `-strip-tools-closed`, `-strip-tools-style`,
-`-strip-tools-translation` and `-tools-sequence` (opens, closes and turns back midway, for
-`--motion-trace`), each with `--experiment-bar-tools`; `full-keyboard-morph` starts dictating from
-the open tools with it on.
+**Where it goes** (`SidekickLayout`) follows the width inside the safe area, never the device model:
 
-## Macros (full keyboard, Settings › Labs › Macros)
+- **Under 600 pt** (an upright iPhone, the folded Duo, a narrow iPad window) it takes the place of the
+  bar and the keys, at the keyboard's own height; the Hex key stays under the finger.
+- **From 600 pt** (an iPad, the unfolded Duo, a turned iPhone) it floats as a 430 pt card by the Hex
+  key, its tabs beside a key in the bar or above one in the bottom row. A tap outside closes it.
+- **Pinned**, from 600 pt, it stays in a column of about a third of the width on the Hex key's side
+  (`SidekickHost`), and the keys narrow. On the Duo unfolded upright the split keys join then, as
+  Apple's halves no longer fit; your own split scales instead.
 
-Off until turned on (`experiments.macros`, `--experiment-macros`), and reached through Tools in
-the bar, so Labs greys the switch with "Requires Tools in the bar" while that's off. On, the rail
-gets a Macros tool between Undo and Hide keyboard, where #4370 left room for snippets
-(`StripTool.rail(macros:)`); off, the rail is the six tools as before.
+**The last copy** leads the next words in the bar for a few minutes, until it's pasted, while
+Clipboard history is on. A word being typed keeps the whole bar.
 
-The tool swaps `MacroPanelView` over the bar and the keys at the keyboard's own height, like
-Clipboard history: one tile per macro, the name over its text, in as many columns of at least
-150 pt as the keyboard's width holds: two on an iPhone upright or a narrow iPad window, three or
-four in the 640 pt column a turned iPhone, an unfolded Duo or a full-screen iPad centres. Its slider
-button opens Hex at Settings › Labs › Macros (`KeyboardLaunchRequest.macroSettings`). Nothing opens
-or runs in a password field.
+**Undo** (`KeyboardUndoStack`): a keyboard can't reach the app's own undo, so it keeps its own. The
+last dictation goes first, then what these keys did: a word at a time, an autocorrection with its
+word, a held delete in one, a paste in one. A step applies only where the text before the cursor is
+still what it left; elsewhere Undo is dimmed. At most 40 steps, in memory only, gone with the field
+or the keyboard, and nothing from a password field.
+
+Scenes, with `--experiment-sidekick`: `full-keyboard-sidekick[-dark]`, `-clipboard`, `-macros`,
+`-calculator`, `-symbols`, `-settings`, `-beside`, `-closed`, `-clip`, `-no-access` and `-no-history`
+after `sidekick`; `settings-sidekick[-on]`. The app is iPhone-only, so its scenes on an iPad show a
+narrow window.
+
+## Macros (Sidekick)
+
+Sidekick's Macros panel lists them, two to a row, and Edit opens Hex at them
+(`KeyboardLaunchRequest.macroSettings`). A custom layout's macro keys run them too, with Sidekick off
+once a profile that has them is applied (`experiments.macros`). Nothing runs in a password field.
 
 A macro (`KeyboardMacro`) is a name, a text and an optional script, kept as JSON in the App Group
 under `settings.macros` (`KeyboardMacroStore`, at most 100; names 60 characters, texts 8,000,
@@ -1593,11 +1592,10 @@ Uppercase. Tapping a tile:
 In the app, each macro opens an editor with its name, text, script, and Try it, which runs it
 on a sample selection and shows the cursor as `▏`.
 
-Scenes: `full-keyboard-macros[-dark]` with `--experiment-bar-tools --experiment-macros`;
-`settings-experiments-on-macros` (Labs at the Macros card) and `-macros-edit` (the Uppercase
+Scenes: `settings-sidekick-on-macros` (Sidekick's page at its macros) and `-macros-edit` (the Uppercase
 starter's editor).
 
-## Clipboard search and groups (Settings › Labs › Clipboard history › Search and groups)
+## Clipboard search and groups (Settings › Labs › Sidekick › Panels, clipboard and macros)
 
 Off until turned on (`experiments.clipboardSearchGroups`), and only with Clipboard history on.
 Off, the clipboard panel is drawn exactly as it was.
@@ -1617,8 +1615,8 @@ Off, the clipboard panel is drawn exactly as it was.
   group is saved with the clip (`ClipboardEntry.group`); files from before groups load unchanged.
 
 Scenes: `full-keyboard-clipboard`, `-clipboard-groups`, `-clipboard-group` and
-`-clipboard-search` (each also `-dark`), with an in-memory store; `settings-experiments-on-clipboard`
-opens Labs at the card with the lab on and two groups.
+`-clipboard-search` (each also `-dark`), with an in-memory store; `settings-sidekick-on-clipboard`
+opens Sidekick's page at the card with the lab on and two groups.
 
 ## Typing statistics (Settings › Labs › Typing statistics)
 
@@ -1638,33 +1636,6 @@ The Labs card shows today's words, WPM (words per minute, from 30 s of typing), 
 a row with a word, a day with none yet today keeping yesterday's), the last seven days' words as
 bars, today's keys and the best day's speed, and Reset statistics. Scene:
 `settings-experiments-on-stats`, with example counts.
-
-## Sidekick (full keyboard, Settings › Labs › Sidekick)
-
-Off until turned on (`experiments.sidekick`, `--experiment-sidekick`), and only with Tools in the
-bar on, whose rail gets a Sidekick tool after Macros. Off, the keyboard is held by `SidekickHost` at
-its full size and nothing else changes.
-
-`SidekickHost` holds the keyboard and puts the Sidekick column beside it (`SidekickLayout`), by the
-width inside the safe area alone, never the device model:
-
-- **Side by side** (Automatic from 600 pt: an iPad, the unfolded Duo, a turned iPhone): the keys
-  narrow to make room for a column of about a third of the width, 180 to 300 pt. The Sidekick tool
-  hides and shows it, and that's kept (`keyboard.sidekick.hiddenBesideKeys`).
-- **Slide aside** (Automatic under 600 pt: an upright iPhone, the folded Duo, a narrow iPad window):
-  the Sidekick tool slides the keys away at their own size, leaving their last 52 pt as an edge
-  that takes them back. It always opens on the keys.
-- Placement in the Labs card picks Automatic, Slide aside or Side by side. The keyboard's height
-  never changes, and touches under way are cancelled as the keys move.
-
-The column holds the rail's tools that act at once (Clipboard, Macros, Undo, Hide keyboard,
-Settings) and a button that moves it to the other side (`keyboard.sidekick.side`), then up to 8
-recent clips while Clipboard history is on and the macros while Macros is on, never in a password
-field. A clip or macro goes in as from its panel; a slid Sidekick then gives the keys back. With
-one-handed mode (#36), the Sidekick host holds the one-handed host (`SidekickHost(content:keyboard:)`).
-
-Scenes: `full-keyboard-sidekick[-dark]`, `-sidekick-closed` and `-sidekick-beside` (Side by side at
-any width), with `--experiment-bar-tools --experiment-macros --experiment-sidekick`.
 
 ## Adaptive rules (full keyboard, Settings › Labs › Adaptive rules)
 
@@ -1689,12 +1660,10 @@ setting comes back once no rule changes it, and the app's Settings always shows 
 
 Scenes: `settings-experiments-on-rules[-edit]` (two sample rules, the editor open).
 
-## Panels (full keyboard, Settings › Labs › Panels)
+## Panels (Sidekick)
 
-Off until turned on (`experiments.panels`, `--experiment-panels`), and only with Tools in the bar
-on, whose rail gets a Panels tool after Macros (Sidekick's column gets it too). After Clink's
-panels, each panel (`KeyboardPanel`, up to 20, as JSON in the App Group at `settings.panels`) is a
-short JavaScript program run in JavaScriptCore:
+After Clink's panels, each script panel (`KeyboardPanel`, up to 20, as JSON in the App Group at
+`settings.panels`) is a tab in Sidekick, and a short JavaScript program run in JavaScriptCore:
 
 - `view(state, context)` returns the panel as nodes (`KeyboardPanelNode`): `text` (`text`,
   `size: "large"`, `align: "right"`), `button` (`label`, `action`, `insert`, `style`: `key`,
@@ -1706,12 +1675,9 @@ short JavaScript program run in JavaScriptCore:
   types from a script. `initial(context)` gives the first state. `context` has `selection`,
   `before`, `after`, `language` and `date`, never the clipboard.
 
-The Panels tool shows the last panel used over the bar and the keys, with a pill per panel and
-the way back (`KeyboardPanelView`). Buttons share the height text leaves, 22 to 54 pt, so the
-calculator fits a turned iPhone and stays the same size on an iPad; text in a row of buttons
-takes their height. A taller panel scrolls, from a
-drag that starts on a button too, and flashes its scroll bar; iOS's scroll-edge blur is off on the
-pills and the body, as on the clipboard and emoji panels.
+Buttons share the height text leaves (`KeyboardPanelView`), 20 to 54 pt, so the calculator fits a
+turned iPhone; text in a row of buttons takes their height. A taller panel scrolls, from a
+drag that starts on a button too, and flashes its scroll bar; iOS's scroll-edge blur is off, as on the clipboard and emoji panels.
 One JavaScript context (`KeyboardPanelRuntime`) lives on its own queue while a panel shows and
 ends when it closes, another panel is picked, or memory runs low. Each call gets a second; a
 script past it is given up on, as a macro's is, and the panel says so with the way back to the keys
@@ -1722,14 +1688,13 @@ throws shows its error under the bar and keeps the panel as it was. The state is
 up to 16,000 characters each) between openings.
 
 Starters: Calculator (types its result with Type) and Symbols (arrows, maths, money and marks).
-Labs' editor shows the panel live with the keyboard's own view and runtime, keeping no state.
+Its editor shows the panel live with the keyboard's own view and runtime, keeping no state.
 
-Memory, in the real keyboard in Safari (iPhone 17 Pro simulator, iOS 27.3): 32.3 MB with the rail
-open, 35.7 MB with the Calculator showing, 36.2 MB at most while using it, 34.4 MB once closed
+Memory, measured before Sidekick held the panels, in the real keyboard in Safari (iPhone 17 Pro
+simulator, iOS 27.3): 32.3 MB with none open, 35.7 MB with the Calculator showing, 36.2 MB at most while using it, 34.4 MB once closed
 (JavaScriptCore's one-time setup), and 34.4 MB again after a second opening and closing.
 
-Scenes: `full-keyboard-panels[-dark]` and `-panels-symbols` with `--experiment-bar-tools
---experiment-panels`; `settings-experiments-on-panels[-edit]`.
+Scenes: `settings-sidekick-on-panels[-edit]`.
 
 ## Background (full keyboard and dictation bar)
 
@@ -1792,7 +1757,7 @@ same places, so turning one on turns the other off.
 strip included, to 70–90% of the width (`settings.keyboardOneHandedWidth`, 82% until changed)
 at the left or right (`settings.keyboardOneHandedSide`, right until changed), as Gboard's
 one-handed mode does. `OneHandedKeyboardHost` holds the keyboard and narrows it, so the strip,
-Tools in the bar, the emoji panel, the clipboard and the recording bar narrow with it; turned,
+Sidekick, the emoji panel, the clipboard and the recording bar narrow with it; turned,
 it keeps the keyboard and its column inside the safe area. The column left over holds two
 buttons level with rows 2 and 3: an arrow that moves the keyboard to that side, and one that
 gives back the full width (and turns the mode off). The keyboard reads the iPad's placement

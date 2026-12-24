@@ -170,7 +170,8 @@ final class SettingsOverridesUITests: XCTestCase {
             if element.exists, !element.frame.isEmpty {
                 dy = max(-300, min(300, viewport.midY - element.frame.midY))
             }
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            // In the page's leading margin, clear of sliders and the scroll bar.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTFail("Could not reveal \(element)")

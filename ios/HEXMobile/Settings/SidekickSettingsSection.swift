@@ -1,79 +1,80 @@
 import SwiftUI
 
-/// Settings › Labs › Sidekick: the switch, and while it's on where the column goes.
+/// Settings › Labs › Sidekick, first on the page: the one switch, and the way to its panels.
 struct SidekickSettingsSection: View {
     @Binding var revision: Int
 
-    private var isOn: Bool {
-        _ = revision
-        return SidekickSettings().isEnabled
-    }
-
-    private var placement: SidekickPlacement {
-        _ = revision
-        return SidekickSettings().placement
-    }
-
     var body: some View {
+        SettingsSectionHeader(title: "Sidekick")
+
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Sidekick"),
-                detail: String(localized: "A column beside the keys with the bar's tools, your recent clips and macros. The Sidekick tool in the bar shows it"),
-                overrideReason: FullKeyboardSettings().barTools ? nil : String(localized: "Requires Tools in the bar"),
-                allowsTurningOffWhenOverridden: true,
+                detail: String(localized: "Slide off the Hex key for dictation, your clipboard, macros, a calculator, symbols and keyboard settings. Let go on what you want."),
                 isOn: Binding(
-                    get: { isOn },
+                    get: {
+                        _ = revision
+                        return SidekickSettings().isEnabled
+                    },
                     set: {
                         SidekickSettings().isEnabled = $0
                         revision += 1
                     }
                 )
             )
-            if isOn {
-                SettingsDivider()
-                placementRow
+            SettingsDivider()
+            NavigationLink(value: SettingsPage.sidekick) {
+                SettingsLinkLabel(title: String(localized: "Panels, clipboard and macros"))
             }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Settings › Labs › Sidekick › Panels, clipboard and macros: the panels in the order of their tabs,
+/// each to hide, move or (a script's) edit; Clipboard history, which works without Sidekick too;
+/// and the macros.
+struct SidekickSettingsPage: View {
+    @State private var revision = 0
+
+    /// Where the next one opens: Macros when the keyboard's Edit sent Hex here
+    /// (`KeyboardLaunchRequest.macroSettings`), or the `settings-sidekick-on-macros[-edit]` scenes.
+    static var opensAt: String?
+    @State private var startsAt = Self.takeOpensAt()
+
+    private static func takeOpensAt() -> String? {
+        defer { opensAt = nil }
+        if let opensAt { return opensAt }
+        if SettingsSnapshotFixture.scene?.contains("-macros") == true { return MacrosSettingsSection.anchor }
+        return SettingsSnapshotFixture.opensAtClipboardHistory ? "clipboardHistory" : nil
+    }
+
+    var body: some View {
+        SettingsPageScaffold(title: "Sidekick", startsAt: startsAt) {
+            if !SidekickSettings().isEnabled {
+                note(String(localized: "Sidekick is off. Turn it on in Settings › Labs to use its panels and macros. Clipboard history works without it."))
+            }
+            PanelsSettingsSection(revision: $revision)
+            ClipboardHistorySettingsSection(revision: $revision)
+                .id("clipboardHistory")
+            MacrosSettingsSection(revision: $revision)
         }
     }
 
-    private var placementRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsAdaptiveRow(title: String(localized: "Placement")) {
-                Menu {
-                    ForEach(SidekickPlacement.allCases, id: \.self) { option in
-                        Button {
-                            SidekickSettings().placement = option
-                            revision += 1
-                        } label: {
-                            if placement == option {
-                                Label(option.label, systemImage: "checkmark")
-                            } else {
-                                Text(option.label)
-                            }
-                        }
-                    }
-                } label: {
-                    SettingsMenuValue(value: placement.label)
-                }
-                .accessibilityLabel(String(localized: "Placement"))
-            }
-            Text("Automatic puts it beside the keys on an iPad, an unfolded phone or a turned iPhone, and slides the keys aside where it's narrower.")
-                .font(.footnote)
-                .foregroundStyle(HexTheme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 50)
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(HexTheme.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
     }
 }
 
 extension SidekickPlacement {
     var label: String {
         switch self {
-        case .automatic: String(localized: "Automatic")
-        case .slide: String(localized: "Slide aside")
-        case .sideBySide: String(localized: "Side by side")
+        case .floating: String(localized: "Floating")
+        case .beside: String(localized: "Beside the keys")
         }
     }
 }

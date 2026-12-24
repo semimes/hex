@@ -4,7 +4,7 @@ import UIKit
 /// Otherwise the plain mark: the keyboard dictates itself, says why it can't with Open Hex
 /// (iOS 26 and later), or before iOS 26 opens Hex to record.
 /// A tap dictates, a hold dictates until released (push to talk), and sliding opens the
-/// style menu (`HexKeyGesture`).
+/// style menu, or Sidekick (`HexKeyGesture`).
 @MainActor
 final class HexKeyControl: UIControl {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
@@ -16,6 +16,8 @@ final class HexKeyControl: UIControl {
     /// Dictations paste translated into this target (BCP 47): the key wears its code ("EN")
     /// in the corner, so a dictation never comes out in another language by surprise.
     var translatingTo: String? { didSet { if translatingTo != oldValue { setNeedsDisplay(); updateAccessibility() } } }
+    /// Settings › Labs › Sidekick is on: a slide opens it in place of the menu.
+    var opensSidekick = false { didSet { if opensSidekick != oldValue { updateAccessibility() } } }
     var cornerRadius: CGFloat = FullKeyboardPalette.cornerRadius { didSet { if cornerRadius != oldValue { setNeedsDisplay() } } }
     /// The drawn keycap inside the control's (larger) touch target.
     var keycapFrame: CGRect = .zero { didSet { if keycapFrame != oldValue { setNeedsDisplay() } } }
@@ -49,13 +51,6 @@ final class HexKeyControl: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         updateAccessibility()
-        accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: "Dictation styles") { [weak self] _ in
-                guard let self else { return false }
-                self.onMenuOpen?(CGPoint(x: self.bounds.midX, y: self.bounds.midY))
-                return true
-            },
-        ]
     }
 
     @available(*, unavailable)
@@ -68,7 +63,14 @@ final class HexKeyControl: UIControl {
     private func updateAccessibility() {
         let label = opensHexToDictate ? "Open Hex to dictate" : "Dictate with Hex"
         accessibilityLabel = translatingTo.map { "\(label), \(TranslationPasteChoice.translatingLabel(target: $0))" } ?? label
-        accessibilityHint = "Tap to dictate, hold to talk, slide for styles"
+        accessibilityHint = opensSidekick ? "Tap to dictate, hold to talk, slide for Sidekick" : "Tap to dictate, hold to talk, slide for styles"
+        accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: opensSidekick ? "Sidekick" : "Dictation styles") { [weak self] _ in
+                guard let self else { return false }
+                self.onMenuOpen?(CGPoint(x: self.bounds.midX, y: self.bounds.midY))
+                return true
+            },
+        ]
     }
 
     override func accessibilityActivate() -> Bool {
@@ -605,15 +607,6 @@ final class PanelKeyButton: UIControl {
 @MainActor
 final class HexStyleMenuView: UIView {
     enum Page { case styles, languages, moreLanguages, translation, profiles }
-    /// The whole menu from the Hex key, or one part of it from its tool in the bar.
-    enum Scope { case all, style, translation }
-
-    var scope: Scope = .all {
-        didSet {
-            page = scope == .translation ? .translation : .styles
-            rebuild()
-        }
-    }
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { rebuild() } }
     var style: DictationStyle = .polished { didSet { rebuild() } }
@@ -769,7 +762,6 @@ final class HexStyleMenuView: UIView {
                     self?.show(page: .languages)
                 })
             }
-            if scope == .style { break }
             if let translationTarget {
                 // A switch: lit with a checkmark while on, like a picked style.
                 let on = isTranslating
@@ -888,17 +880,10 @@ final class HexStyleMenuView: UIView {
             }
         case .translation:
             // Picking a target turns translation on: that's why you'd pick one here.
-            let isOff = scope == .translation && !isTranslating
-            if scope == .translation {
-                rows.append(makeRow(title: String(localized: "Off"), selected: isOff) { [weak self] in
-                    self?.onTranslationToggle?(false)
-                })
-            }
-            let targets = translationTargets.isEmpty && scope == .translation ? [translationTarget].compactMap { $0 } : translationTargets
-            for id in targets {
+            for id in translationTargets {
                 let name = TranslationPasteChoice.name(of: id)
                 let current = translationTarget.map { Locale.Language(identifier: $0).minimalIdentifier }
-                rows.append(makeRow(title: name, selected: id == current && !isOff) { [weak self] in
+                rows.append(makeRow(title: name, selected: id == current) { [weak self] in
                     self?.onTranslationTarget?(id)
                 })
             }

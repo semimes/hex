@@ -89,8 +89,8 @@ The keyboard appeared (`trigger`: `appear`), the field changed while it showed
   (`iOS 26.1`), `version` and `build` of Hex, `locale`, `languages` (first
   four preferred), `keyboardLanguage` (the keyboard's `primaryLanguage`),
   `inputMode` (the field's input mode language), `fullAccess`.
-- `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `liveWords`, `barTools`, `macros`, `swipeTyping`, `emoji`,
-  `emojiSuggestions`, `clipboardSearchGroups`, `typingStats`, `sidekick`, `adaptiveRules`, `panels`, `key_popups`, `haptics`, `learnHowIType`, `cleanupTagger`,
+- `settings`: `autocorrect` (Hex's), `spatialAutocorrect`, `liveWords`, `macros`, `swipeTyping`, `emoji`,
+  `emojiSuggestions`, `clipboardSearchGroups`, `typingStats`, `sidekick`, `adaptiveRules`, `key_popups`, `haptics`, `learnHowIType`, `cleanupTagger`,
   `hexKeyPlacement`, `dictationLanguage` (BCP 47, or `automatic`), `keyboardLayout`
   (`en`/`nb`/`es`/`de`, empty for the dictation bar), `style` (dictation style),
   `adaptiveTouch` (effective enabled flag), `adaptiveTouchActive` (whether personal
@@ -254,15 +254,13 @@ Taps that aren't text: `action`:
   `keyboard_language` (`language`: the layout it switched to), with two or more
   keyboard languages;
 - `hex_key` (`dictation`: `warm`, `keyboard`, `open_hex`), `hex_menu`, `style`
-  (`style`, `from`: `hex_menu`, `tools` or `recording_panel`),
-  `dictation_language` (`language`: BCP 47 or `automatic`, from the Hex menu),
-  `open_hex` (`from: hex_menu`, the menu's Open Hex row),
+  (`style`, `from`: `hex_menu`, `sidekick` or `recording_panel`),
+  `dictation_language` (`language`: BCP 47 or `automatic`, from the Hex menu or Sidekick),
+  `open_hex` (`from`: `hex_menu` or `sidekick`),
   `dictation_stop` (`from: hex_key_release` when lifting a push-to-talk hold
   ends it), `dictation_cancel`;
-- `tools_open`, `tools_close` (the bar's arrow), `tool` (`tool`: `clipboard`, `style`,
-  `translate`, `undo`, `macros`, `panels`, `sidekick`, `hideKeyboard` or `settings`),
-  `panels_open`, `panels_close`, `panel_insert` (never the panel's name or text),
-  `sidekick` (`open`), `adaptive_rules` (`changes`: how many settings the matching rules now
+- `sidekick` (opened off the Hex key; `pinned`: it was already beside the keys), `sidekick_pin`
+  (`on`), `panel_insert` (never the panel's name or text), `adaptive_rules` (`changes`: how many settings the matching rules now
   change; never the rules' names);
 - `next_keyboard` (strip chip), `globe`, `undo_dictation` (`applied: false` when
   the text had changed), `touches_cancelled` (`count`);

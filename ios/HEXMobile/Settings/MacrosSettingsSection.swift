@@ -1,18 +1,13 @@
 import SwiftUI
 
-/// Settings › Labs › Macros (off by default): the switch, and while it's on the macros the
-/// bar's Macros tool types, each opening an editor. They live in the App Group
-/// (`KeyboardMacroStore`) for the keyboard to read.
+/// The macros (Settings › Labs › Sidekick) Sidekick's Macros panel and a custom layout's keys type,
+/// each opening an editor. They live in the App Group (`KeyboardMacroStore`) for the keyboard to
+/// read.
 struct MacrosSettingsSection: View {
     static let anchor = "macros"
     @Binding var revision: Int
     @State private var editing: KeyboardMacro?
     @State private var isNew = false
-
-    private var isOn: Bool {
-        _ = revision
-        return FullKeyboardSettings().macros
-    }
 
     private var macros: [KeyboardMacro] {
         _ = revision
@@ -21,52 +16,36 @@ struct MacrosSettingsSection: View {
 
     var body: some View {
         SettingsSectionHeader(title: "Macros")
+            .settingsSearchTarget(String(localized: "Macros"))
             .id(Self.anchor)
 
         SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Macros"),
-                detail: String(localized: "A Macros tool in the bar types saved text, with the date, time, selection or clipboard filled in, or runs your own script"),
-                overrideReason: FullKeyboardSettings().barTools ? nil : String(localized: "Requires Tools in the bar"),
-                allowsTurningOffWhenOverridden: true,
-                isOn: Binding(
-                    get: { isOn },
-                    set: { value in
-                        FullKeyboardSettings().macros = value
-                        revision += 1
-                    }
-                )
-            )
-
-            if isOn {
-                ForEach(macros) { macro in
-                    SettingsDivider()
-                    Button {
-                        isNew = false
-                        editing = macro
-                    } label: {
-                        MacroRow(macro: macro)
-                    }
-                    .buttonStyle(.plain)
-                }
-                SettingsDivider()
+            ForEach(macros) { macro in
                 Button {
-                    isNew = true
-                    editing = KeyboardMacro(name: "", text: "")
+                    isNew = false
+                    editing = macro
                 } label: {
-                    Label(String(localized: "Add macro"), systemImage: "plus")
-                        .font(.body)
-                        .foregroundStyle(HexTheme.textBase)
-                        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .contentShape(Rectangle())
+                    MacroRow(macro: macro)
                 }
                 .buttonStyle(.plain)
-                .disabled(macros.count >= KeyboardMacroStore.limit)
+                SettingsDivider()
             }
+            Button {
+                isNew = true
+                editing = KeyboardMacro(name: "", text: "")
+            } label: {
+                Label(String(localized: "Add macro"), systemImage: "plus")
+                    .font(.body)
+                    .foregroundStyle(HexTheme.textBase)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(macros.count >= KeyboardMacroStore.limit)
         }
         .onAppear {
-            // `settings-experiments-on-macros-edit`: the Uppercase starter's editor, open.
+            // `settings-sidekick-on-macros-edit`: the Uppercase starter's editor, open.
             if SettingsSnapshotFixture.scene?.hasSuffix("-macros-edit") == true { editing = macros.last }
         }
         .sheet(item: $editing) { macro in

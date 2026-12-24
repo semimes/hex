@@ -18,7 +18,6 @@ struct HEXMobileApp: App {
         FullKeyboardSettings().applyLaunchArguments()
         SidekickSettings().applyLaunchArguments()
         AdaptiveRuleStore().applyLaunchArguments()
-        KeyboardPanelStore().applyLaunchArguments()
         TypingLogSettings().applyLaunchArguments()
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()
@@ -120,8 +119,8 @@ struct HEXMobileApp: App {
                 openPage = .keyboard
             } else if case .macroSettings = request {
                 openedFromKeyboard = false
-                ExperimentsSettingsPage.opensAt = MacrosSettingsSection.anchor
-                openPage = .experiments
+                SidekickSettingsPage.opensAt = MacrosSettingsSection.anchor
+                openPage = .sidekick
             } else if case .home = request {
                 openedFromKeyboard = false
                 showSetup = false

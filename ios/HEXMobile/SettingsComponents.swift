@@ -19,12 +19,16 @@ enum HexLayout {
     }
 }
 
-/// The home screen's four settings pages.
+/// The home screen's four settings pages, and Sidekick's, which Labs opens.
 enum SettingsPage: String, Hashable, CaseIterable {
     case dictation
     case keyboard
     case privacy
     case experiments
+    case sidekick
+
+    /// The pages Home lists.
+    static let home: [SettingsPage] = [.dictation, .keyboard, .privacy, .experiments]
 
     var title: String {
         switch self {
@@ -32,6 +36,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         case .keyboard: String(localized: "Keyboard")
         case .privacy: String(localized: "Privacy")
         case .experiments: String(localized: "Labs")
+        case .sidekick: String(localized: "Sidekick")
         }
     }
 
@@ -41,6 +46,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         case .keyboard: "keyboard"
         case .privacy: "lock"
         case .experiments: "testtube.2"
+        case .sidekick: "square.grid.2x2"
         }
     }
 }
@@ -513,14 +519,14 @@ enum SettingsSnapshotFixture {
         scene?.hasPrefix("settings-experiments-on-rules") == true
     }
 
-    /// `settings-experiments-on-panels[-edit]`: Labs scrolled to Panels, on, with the starters.
+    /// `settings-sidekick-on-panels[-edit]`: Sidekick's page, its panels the starters.
     static var opensAtPanels: Bool {
-        scene?.hasPrefix("settings-experiments-on-panels") == true
+        scene?.hasPrefix("settings-sidekick-on-panels") == true
     }
 
-    /// `settings-experiments-on-clipboard`: Labs scrolled to Clipboard history.
+    /// `settings-sidekick-on-clipboard`: Sidekick's page at Clipboard history.
     static var opensAtClipboardHistory: Bool {
-        scene == "settings-experiments-on-clipboard"
+        scene == "settings-sidekick-on-clipboard"
     }
 
     static var scrollsToEnd: Bool {
@@ -613,8 +619,8 @@ enum SettingsSnapshotFixture {
         keyboard.commaPeriodKeys = on
         keyboard.noCommaKey = on
         keyboard.liveWords = on
-        keyboard.barTools = on
-        keyboard.macros = on
+        SidekickSettings().isEnabled = on
+        SidekickSettings().hidden = []
         keyboard.holdSpaceDictates = on
         keyboard.quickAccents = on
         keyboard.periodPunctuation = on
@@ -679,7 +685,7 @@ enum SettingsSnapshotFixture {
         keyboard.smartContextAutocorrect = on
         keyboard.trackpadHaptics = on
         keyboard.coreHapticsKeyTicks = on
-        // `settings-experiments-on-clipboard`: Labs opened at Clipboard history, with Search and
+        // `settings-sidekick-on-clipboard`: Sidekick's page at Clipboard history, with Search and
         // groups on and two groups.
         let clipboard = ClipboardHistorySettings()
         let clipboardScene = opensAtClipboardHistory
@@ -692,10 +698,8 @@ enum SettingsSnapshotFixture {
             AdaptiveRule(name: "Unfolded", width: .wide, swipeTyping: false, numberRow: true, sidekickPlacement: "side-by-side"),
             AdaptiveRule(name: "Romanian", language: "ro", autocorrect: false),
         ] : []
-        KeyboardPanelStore().isEnabled = opensAtPanels
         if opensAtPanels {
-            KeyboardPanelStore().lastPanel = nil
-            // `settings-experiments-on-panels-broken[-edit]`: a panel whose buttons throw or
+            // `settings-sidekick-on-panels-broken[-edit]`: a panel whose buttons throw or
             // never finish, and one whose view never finishes (its editor open with `-edit`).
             KeyboardPanelStore().panels = KeyboardPanel.starters + (scene.contains("-panels-broken") ? [
                 KeyboardPanel(name: "Broken", script: """
@@ -704,7 +708,7 @@ enum SettingsSnapshotFixture {
                 """),
                 KeyboardPanel(name: "Loop", script: "function view() { while (true) {} }"),
             ] : []) + (scene.contains("-panels-tall") ? [
-                // `settings-experiments-on-panels-tall`: 40 buttons, far taller than any keyboard.
+                // `settings-sidekick-on-panels-tall`: 40 buttons, far taller than any keyboard.
                 KeyboardPanel(name: "Tall", script: """
                 function view() {
                   var b = []; for (var i = 1; i <= 40; i++) b.push({ type: "button", label: "Item " + i, insert: "#" + i })

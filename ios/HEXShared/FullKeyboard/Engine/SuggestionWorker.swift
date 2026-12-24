@@ -179,7 +179,7 @@ struct SuggestionStripState {
         let previousTail = Array(current.dropFirst().prefix(2).filter {
             switch $0.kind {
             case .primary, .secondary, .nextWord, .emoji: true
-            case .keepLiteral, .revert, .swiped: false
+            case .keepLiteral, .revert, .swiped, .clip: false
             }
         })
         let sameContext = prefix != nil
@@ -198,7 +198,7 @@ struct SuggestionStripState {
     func rejects(_ suggestion: KeyboardSuggestion) -> Bool {
         guard !staleTail.isEmpty else { return false }
         switch suggestion.kind {
-        case .keepLiteral, .revert, .swiped: return false
+        case .keepLiteral, .revert, .swiped, .clip: return false
         case .primary, .secondary, .nextWord, .emoji: return staleTail.contains(suggestion)
         }
     }

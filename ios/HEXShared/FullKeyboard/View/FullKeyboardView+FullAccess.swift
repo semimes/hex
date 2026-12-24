@@ -77,7 +77,7 @@ extension FullKeyboardView {
         engine.target.insertText(text)
         engine.textDidChange()
         typingLog?.context("paste")
-        hasUnpastedCopy = false
+        freshClip = nil
         if pointsToSetting { showAllowPasteHint() }
         refreshStrip()
         onTextEdit?()

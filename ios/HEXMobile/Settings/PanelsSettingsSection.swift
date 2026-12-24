@@ -1,82 +1,73 @@
 import SwiftUI
 import UIKit
 
-/// Settings › Labs › Panels (off by default): the switch, and while it's on the panels, each
-/// opening an editor with a live preview. They live in the App Group (`KeyboardPanelStore`).
+/// Sidekick's panels (Settings › Labs › Sidekick), in the order of their tabs: each moves, hides,
+/// and, when it's a script, opens an editor with a live preview. The scripts live in the App
+/// Group (`KeyboardPanelStore`), the order and what's hidden in `SidekickSettings`.
 struct PanelsSettingsSection: View {
     @Binding var revision: Int
     @State private var editing: KeyboardPanel?
     @State private var isNew = false
 
-    private var isOn: Bool {
-        _ = revision
-        return KeyboardPanelStore().isEnabled
-    }
-
-    private var panels: [KeyboardPanel] {
+    private var scripts: [KeyboardPanel] {
         _ = revision
         return KeyboardPanelStore().panels
     }
 
+    private var panels: [SidekickPanel] {
+        SidekickSettings().ordered(scripts: scripts)
+    }
+
     var body: some View {
+        SettingsSectionHeader(title: "Panels")
+            .settingsSearchTarget(String(localized: "Panels"))
+
         SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Panels"),
-                detail: String(localized: "A Panels tool in the bar shows small tools in place of the keys, such as a calculator, each a short script you can change or write"),
-                overrideReason: FullKeyboardSettings().barTools ? nil : String(localized: "Requires Tools in the bar"),
-                allowsTurningOffWhenOverridden: true,
-                isOn: Binding(
-                    get: { isOn },
-                    set: { value in
-                        KeyboardPanelStore().isEnabled = value
+            let panels = panels
+            let hidden = SidekickSettings().hidden
+            ForEach(Array(panels.enumerated()), id: \.element.id) { index, panel in
+                if index > 0 { SettingsDivider() }
+                SidekickPanelRow(
+                    panel: panel,
+                    isShown: !hidden.contains(panel.id),
+                    // The last one showing can't go.
+                    canHide: panels.filter { !hidden.contains($0.id) }.count > 1,
+                    onEdit: scripts.first { $0.id == panel.id.scriptID }.map { script in
+                        {
+                            isNew = false
+                            editing = script
+                        }
+                    },
+                    onMoveUp: index > 0 ? { move(panels, index, to: index - 1) } : nil,
+                    onMoveDown: index < panels.count - 1 ? { move(panels, index, to: index + 1) } : nil,
+                    onShow: { shown in
+                        var next = hidden
+                        if shown { next.remove(panel.id) } else { next.insert(panel.id) }
+                        SidekickSettings().hidden = next
                         revision += 1
                     }
                 )
-            )
-
-            if isOn {
-                ForEach(panels) { panel in
-                    SettingsDivider()
-                    Button {
-                        isNew = false
-                        editing = panel
-                    } label: {
-                        HStack {
-                            Text(panel.name)
-                                .font(.body)
-                                .foregroundStyle(HexTheme.textBase)
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(HexTheme.textMuted)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 50)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                SettingsDivider()
-                Button {
-                    isNew = true
-                    editing = KeyboardPanel(name: "", script: KeyboardPanel.template)
-                } label: {
-                    Label(String(localized: "Add panel"), systemImage: "plus")
-                        .font(.body)
-                        .foregroundStyle(HexTheme.textBase)
-                        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(panels.count >= KeyboardPanelStore.limit)
             }
+            SettingsDivider()
+            Button {
+                isNew = true
+                editing = KeyboardPanel(name: "", script: KeyboardPanel.template)
+            } label: {
+                Label(String(localized: "Add panel"), systemImage: "plus")
+                    .font(.body)
+                    .foregroundStyle(HexTheme.textBase)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(scripts.count >= KeyboardPanelStore.limit)
         }
         .onAppear {
-            // `settings-experiments-on-panels-edit`: the Calculator's editor, open.
-            if SettingsSnapshotFixture.scene?.hasSuffix("-panels-edit") == true { editing = panels.first }
-            // `settings-experiments-on-panels-broken-edit`: the Loop panel's editor, open.
-            if SettingsSnapshotFixture.scene?.hasSuffix("-panels-broken-edit") == true { editing = panels.last }
+            // `settings-sidekick-on-panels-edit`: the Calculator's editor, open.
+            if SettingsSnapshotFixture.scene?.hasSuffix("-panels-edit") == true { editing = scripts.first }
+            // `settings-sidekick-on-panels-broken-edit`: the Loop panel's editor, open.
+            if SettingsSnapshotFixture.scene?.hasSuffix("-panels-broken-edit") == true { editing = scripts.last }
         }
         .sheet(item: $editing) { panel in
             PanelEditSheet(
@@ -98,6 +89,80 @@ struct PanelsSettingsSection: View {
                 }
             )
         }
+    }
+
+    private func move(_ panels: [SidekickPanel], _ index: Int, to place: Int) {
+        var ids = panels.map(\.id)
+        ids.swapAt(index, place)
+        SidekickSettings().setOrder(ids)
+        revision += 1
+    }
+}
+
+/// A panel in Settings' list: its tab's symbol and name, the arrows that move it, and whether it shows.
+private struct SidekickPanelRow: View {
+    let panel: SidekickPanel
+    let isShown: Bool
+    let canHide: Bool
+    let onEdit: (() -> Void)?
+    let onMoveUp: (() -> Void)?
+    let onMoveDown: (() -> Void)?
+    let onShow: (Bool) -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let onEdit {
+                Button(action: onEdit) { label(showsChevron: true) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(String(localized: "Edits this panel"))
+            } else {
+                label(showsChevron: false)
+            }
+            arrow("chevron.up", String(localized: "Move \(panel.name) up"), onMoveUp)
+            arrow("chevron.down", String(localized: "Move \(panel.name) down"), onMoveDown)
+            Toggle(String(localized: "Show \(panel.name)"), isOn: Binding(get: { isShown }, set: onShow))
+                .labelsHidden()
+                .tint(HexTheme.success)
+                .disabled(isShown && !canHide)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+    }
+
+    private func label(showsChevron: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: panel.symbol)
+                .font(.body)
+                .foregroundStyle(HexTheme.textMuted)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(panel.name)
+                .font(.body)
+                .foregroundStyle(isShown ? HexTheme.textBase : HexTheme.textMuted)
+                .lineLimit(1)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(HexTheme.textFaint)
+                    .accessibilityHidden(true)
+            }
+            Spacer(minLength: 4)
+        }
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func arrow(_ symbol: String, _ label: String, _ action: (() -> Void)?) -> some View {
+        Button { action?() } label: {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(action == nil ? HexTheme.textFaint.opacity(0.4) : HexTheme.textMuted)
+                .frame(width: 30, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .accessibilityLabel(label)
     }
 }
 
@@ -242,7 +307,7 @@ private struct PanelPreview: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UIView {
-        let session = KeyboardPanelSession(panels: [], store: KeyboardPanelStore(defaults: nil))
+        let session = KeyboardPanelSession(store: KeyboardPanelStore(defaults: nil))
         session.keepsState = false
         session.onInsert = onInsert
         context.coordinator.session = session
@@ -251,7 +316,7 @@ private struct PanelPreview: UIViewRepresentable {
         session.view.palette = FullKeyboardPalette(isDark: isDark)
         session.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backdrop.addSubview(session.view)
-        session.show([panel])
+        session.show(panel)
         return backdrop
     }
 

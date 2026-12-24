@@ -20,6 +20,9 @@ nonisolated struct KeyboardSuggestion: Equatable, Sendable {
         /// What you typed before autocorrect changed it, offered once the cursor is back at the
         /// end of the corrected words (delete takes only their space): tapping it puts it back.
         case revert
+        /// The last copy, offered beside the next words while Settings › Labs › Sidekick is on.
+        /// Only the strip has it; a tap pastes it.
+        case clip
     }
 
     let displayText: String

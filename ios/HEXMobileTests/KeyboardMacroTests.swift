@@ -117,36 +117,28 @@ final class KeyboardMacroTests: XCTestCase {
         XCTAssertEqual(store.macros.first?.script, "s")
     }
 
-    func testRailShowsMacrosOnlyWithItsLab() {
-        XCTAssertFalse(StripTool.rail(macros: false).contains(.macros))
-        XCTAssertEqual(StripTool.rail(macros: true), [.clipboard, .style, .translate, .undo, .macros, .hideKeyboard, .settings])
-    }
-
     // MARK: - In the keyboard
 
-    func testPanelTypesAMacroAndLeavesTheCursorInside() throws {
+    func testSidekickTypesAMacroAndLeavesTheCursorInside() throws {
         let target = FixtureTextTarget(text: "Say ")
         let view = makeView(target)
         let height = view.preferredHeight
-
-        view.openMacroPanel()
-        let panel = try XCTUnwrap(view.macroPanel)
-        XCTAssertEqual(panel.frame, view.bounds)
-        XCTAssertEqual(view.preferredHeight, height, "the panel must not change the keyboard's height")
+        try openMacros(view)
+        XCTAssertEqual(view.preferredHeight, height, "Sidekick must not change the keyboard's height")
 
         target.selectedText = "hi"
         view.runMacro(KeyboardMacro(name: "Brackets", text: "({selection}{cursor})"))
-        XCTAssertNil(view.macroPanel)
+        XCTAssertNil(view.sidekick)
         XCTAssertEqual(target.text, "Say (hi)")
         XCTAssertEqual(target.documentContextAfterInput, ")")
     }
 
-    func testScriptMacroTypesWhenItReturnsAndExplainsAFailureInThePanel() {
+    func testScriptMacroTypesWhenItReturnsAndExplainsAFailureInSidekick() throws {
         let target = FixtureTextTarget(text: "")
         let view = makeView(target)
         target.selectedText = "loud"
 
-        view.openMacroPanel()
+        try openMacros(view)
         let typed = expectation(description: "typed")
         target.onTextDidChange = { typed.fulfill() }
         view.runMacro(KeyboardMacro(name: "Up", text: "{selection}!", script: "function transform(t) { return t.toUpperCase() }"))
@@ -154,23 +146,29 @@ final class KeyboardMacroTests: XCTestCase {
         XCTAssertEqual(target.text, "LOUD!")
         target.onTextDidChange = nil
 
-        view.openMacroPanel()
+        try openMacros(view)
         view.runMacro(KeyboardMacro(name: "Bad", text: "x", script: "function transform() { throw new Error('nope') }"))
         let failed = expectation(description: "message")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { failed.fulfill() }
         wait(for: [failed], timeout: 2)
         XCTAssertEqual(target.text, "LOUD!")
-        XCTAssertTrue(view.macroPanel?.message?.hasPrefix("Bad: ") == true, view.macroPanel?.message ?? "no panel")
+        XCTAssertTrue(view.sidekick?.message?.hasPrefix("Bad: ") == true, view.sidekick?.message ?? "no message")
     }
 
-    func testNothingRunsInAPasswordField() {
+    func testNothingRunsInAPasswordField() throws {
         let target = FixtureTextTarget(text: "")
         target.isSecureTextEntry = true
         let view = makeView(target)
-        view.openMacroPanel()
-        XCTAssertNil(view.macroPanel)
+        try openMacros(view)
+        XCTAssertEqual(view.sidekick?.cells.count, 0)
         view.runMacro(KeyboardMacro(name: "Date", text: "{date}"))
         XCTAssertEqual(target.text, "")
+    }
+
+    private func openMacros(_ view: FullKeyboardView) throws {
+        view.closeSidekick()
+        view.openSidekick()
+        try XCTUnwrap(view.sidekick).open(.macros)
     }
 
     private func makeView(_ target: FixtureTextTarget) -> FullKeyboardView {

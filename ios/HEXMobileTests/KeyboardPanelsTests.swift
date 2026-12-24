@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 @testable import HEX
 
-/// Settings › Labs › Panels: the script contract, the starters, and what the store keeps.
+/// Sidekick's script panels: the script contract, the starters, and what the store keeps.
 @MainActor
 final class KeyboardPanelsTests: XCTestCase {
     private func shown(_ outcome: KeyboardPanelRuntime.Outcome, file: StaticString = #filePath, line: UInt = #line)
@@ -92,14 +92,17 @@ final class KeyboardPanelsTests: XCTestCase {
         keyboard.frame.size.height = keyboard.preferredHeight
         keyboard.layoutIfNeeded()
 
-        let panel = KeyboardPanelView()
-        panel.metrics = keyboard.engine.layout.metrics
-        panel.horizontalInset = keyboard.engine.layout.horizontalInset
-        panel.frame = keyboard.bounds
+        // Sidekick's Calculator, in the card a wide keyboard floats it in.
+        keyboard.openSidekick()
+        let sidekick = try XCTUnwrap(keyboard.sidekick)
+        sidekick.open(.script(KeyboardPanel.starters[0].id))
         let calculator = KeyboardPanelRuntime(source: KeyboardPanel.calculator, savedState: nil)
+        let panel = try XCTUnwrap(sidekick.session).view
         panel.show(try XCTUnwrap(shown(calculator.evaluate(action: nil, context: [:]))).node)
+        keyboard.layoutIfNeeded()
+        sidekick.layoutIfNeeded()
         panel.layoutIfNeeded()
-        XCTAssertFalse(panel.overflows, "all six of the Calculator's rows fit \(keyboard.bounds.size)")
+        XCTAssertFalse(panel.overflows, "all six of the Calculator's rows fit \(panel.bounds.size)")
 
         let tall = KeyboardPanelNode.grid(columns: 2, (0..<40).map {
             .button(label: "\($0)", action: nil, insert: "\($0)", style: .key, flex: 1)
@@ -108,8 +111,7 @@ final class KeyboardPanelsTests: XCTestCase {
         panel.layoutIfNeeded()
         XCTAssertTrue(panel.overflows)
         let scrollViews = panel.subviews.compactMap { $0 as? UIScrollView }
-        XCTAssertEqual(scrollViews.count, 2, "the pills and the body")
-        let body = try XCTUnwrap(scrollViews.max { $0.bounds.height < $1.bounds.height })
+        let body = try XCTUnwrap(scrollViews.first)
         let button = try XCTUnwrap(body.subviews.first { $0 is UIControl })
         XCTAssertTrue(body.touchesShouldCancel(in: button), "a drag from a button scrolls")
         body.layoutIfNeeded()
@@ -158,9 +160,6 @@ final class KeyboardPanelsTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = KeyboardPanelStore(defaults: defaults)
-        XCTAssertFalse(store.isEnabled)
-        store.isEnabled = true
-        XCTAssertFalse(store.isActive, "the Panels tool lives in the bar's rail")
         XCTAssertEqual(store.panels.map(\.name), ["Calculator", "Symbols"])
         let (calculator, symbols) = (store.panels[0], store.panels[1])
         store.setState("{\"expr\":\"7\"}", of: calculator.id)
@@ -168,6 +167,5 @@ final class KeyboardPanelsTests: XCTestCase {
         store.panels = [symbols]
         XCTAssertNil(store.state(of: calculator.id))
         XCTAssertEqual(store.state(of: symbols.id), "{\"set\":\"Math\"}")
-        XCTAssertEqual(StripTool.rail(macros: false, panels: true), [.clipboard, .style, .translate, .undo, .panels, .hideKeyboard, .settings])
     }
 }
