@@ -38,6 +38,8 @@ private struct NeedsFullKeyboardNote: View {
 /// it above its settings.
 struct KeyboardLookPreview: View {
     var revision = 0
+    /// On Home a tap opens Look, so its keys don't type.
+    var interactive = true
 
     private var caption: String {
         _ = revision
@@ -50,14 +52,8 @@ struct KeyboardLookPreview: View {
     }
 
     var body: some View {
-        let _ = revision
-        let settings = FullKeyboardSettings()
         VStack(spacing: 8) {
-            KeyboardSizePreview(
-                size: settings.activeKeySize,
-                orientation: .portrait,
-                palette: FullKeyboardPalette(isDark: true, style: settings.effectiveKeyStyle)
-            )
+            KeyboardPreview(interactive: interactive, revision: revision)
             Text(caption)
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)

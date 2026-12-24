@@ -420,7 +420,7 @@ struct ContentView: View {
             // The keyboard as it looks, as Clink's Home starts: a tap opens Look.
             if FullKeyboardSettings().isEnabled {
                 NavigationLink(value: SettingsPage.look) {
-                    KeyboardLookPreview()
+                    KeyboardLookPreview(interactive: false)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

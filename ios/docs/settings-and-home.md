@@ -110,8 +110,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   auto-downloads its typing model over Wi-Fi; below it while it is on, or while its model is on
   the iPhone: where the model stands and Download, Cancel, Try again or Remove; greyed, with
   "Needs an iPhone with 6 GB of memory", where it can't run), Words fix themselves as you
-  type, Adaptive touch (below it while it is on, its status, Shift key targets and Reset touch
-  learning), Two-thumb selection, Gboard delete, Delete swiped words letter by letter, Hold
+  type, Adaptive touch (below it while it is on, its status, the keyboard with your learned
+  centres drawn over the letters, Shift key targets and Reset touch learning), Two-thumb selection, Gboard delete, Delete swiped words letter by letter, Hold
   space to dictate, Quick accents, Hide word suggestions, Emoji shortcodes and Emoji
   favourites.
 - **Haptics** (`HapticsSettingsPage`): Haptics (the dictation bar uses it too; Strength below it
@@ -171,6 +171,19 @@ and the material: Solid, Gloss (a highlight over each key's top half) or Glass (
 colour thinned over iOS's glass, under a bright rim). Each change is saved and in use at
 once. Key size and roundness are set with Look › Key size (its page under the switch while it's
 on), for every theme; the previews draw the size the keyboard uses.
+
+Every keyboard Settings shows (Home, Look, Key size, the themes and the builder, the layout
+editor, Adaptive touch) is `KeyboardPreview`: the keyboard extension's own views
+(`FullKeyboardView` in its Sidekick and one-handed hosts), laid out for this screen at the
+keyboard's real width (an iPad's docked keyboard, the foldable's) and scaled to the column,
+so it can't drift from the keyboard. It reads Settings like the keyboard, with the page's
+unsaved slider or theme on top, and types into a message line above it whose return key is
+Send. It reads what the keyboard learned (Adaptive touch frozen) and never learns, counts or
+logs. Only iOS's own parts are missing: its glass (the keyboard's stand-in backdrop instead)
+and the globe and mic band under a Face ID iPhone's keyboard. Adaptive touch's preview draws,
+from the keyboard's own state, a dot where you hit each letter and, with Shift key targets
+on, the strips along the borders where `FullKeyboardEngine.personalKey` gives a tap to the
+letter next door (`TouchTargetsOverlay`); the keyboard itself never draws them.
 
 A made theme is one small JSON file (`KeyboardThemeDocument`): `{"format":
 "hex.keyboard-theme", "version": 1, "id", "name", "keys": "#RRGGBB", "returnKey":

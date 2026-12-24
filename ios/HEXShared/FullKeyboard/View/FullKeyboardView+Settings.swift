@@ -30,7 +30,7 @@ extension FullKeyboardView {
             plane.setNeedsDisplay()
         }
         let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboardActive
-        let rowRatio = settings.numberRowRatio, keySize = settings.activeKeySize
+        let rowRatio = settings.numberRowRatio, keySize = keySizeOverride ?? settings.activeKeySize
         guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact
             || engine.numberRowRatio != rowRatio || engine.keySize != keySize else { return }
         plane.cancelAllTouches()
@@ -186,15 +186,18 @@ extension FullKeyboardView {
                 engine.autocorrect.learnsPerLanguage = learnsPerLanguage
                 engine.refreshSuggestions()
             }
-            let journal = TypingJournal.sharedIfEnabled()
+            // A preview neither learns your words nor counts them.
+            let journal = preview == nil ? TypingJournal.sharedIfEnabled() : nil
             if engine.journal !== journal {
                 engine.journal = journal
             }
-            let stats = TypingStats.sharedIfEnabled()
+            let stats = preview == nil ? TypingStats.sharedIfEnabled() : nil
             if engine.typingStats !== stats {
                 engine.typingStats = stats
             }
-            let adaptive = AdaptiveTouch.sharedIfEnabled(persistent: hostController?.hasFullAccess == true)
+            let adaptive = preview == nil
+                ? AdaptiveTouch.sharedIfEnabled(persistent: hostController?.hasFullAccess == true)
+                : previewAdaptiveTouch()
             if engine.adaptiveTouch !== adaptive {
                 engine.adaptiveTouch = adaptive
             }
@@ -231,7 +234,7 @@ extension FullKeyboardView {
                 hidesWordSuggestions = hidesSuggestions
                 stripNeedsRefresh = true
             }
-            let style = kbSettings.effectiveKeyStyle
+            let style = keyStyleOverride ?? kbSettings.effectiveKeyStyle
             if style != keyStyle {
                 keyStyle = style
                 appearanceNeedsRefresh = true
@@ -350,5 +353,52 @@ extension FullKeyboardView {
         lastTapOffsetsKey = key
         let keys = model == nil ? [:] : (engine.journal?.currentKeys ?? [:])
         engine.tapOffsets = TypingDecoder.offsets(from: keys, layout: engine.layout)
+    }
+}
+
+/// The screen a preview of the keyboard in Hex's settings lays out for (`FullKeyboardView.preview`):
+/// its size, the way up the preview shows it; whether it's an iPad's, docked across the screen;
+/// and how far iOS sets the keys in from the sides with it turned.
+struct KeyboardPreviewScreen: Equatable {
+    var size: CGSize
+    var isPad: Bool
+    /// The keyboard's width, where iOS gives it less than the screen's.
+    var width: CGFloat
+    var landscapeInset: CGFloat
+
+    /// Turned, iOS gives a Face ID iPhone's keyboard less than the screen's width (its globe and
+    /// mic stand beside it), so the keyboard notes the width and side inset it was given, by
+    /// screen, for the preview to turn the same way.
+    private static func key(_ screen: CGSize) -> String {
+        "keyboard.landscape.\(Int(max(screen.width, screen.height)))x\(Int(min(screen.width, screen.height)))"
+    }
+
+    static func noteLandscape(width: CGFloat, inset: CGFloat, screen: CGSize) {
+        guard let defaults = KeyboardBridge.sharedDefaults else { return }
+        let key = key(screen), value = [Double(width), Double(inset)]
+        if defaults.array(forKey: key) as? [Double] != value { defaults.set(value, forKey: key) }
+    }
+
+    /// The width and side inset the keyboard was last given turned on this screen; nil until it
+    /// has been.
+    static func landscape(screen: CGSize) -> (width: CGFloat, inset: CGFloat)? {
+        guard let value = KeyboardBridge.sharedDefaults?.array(forKey: key(screen)) as? [Double], value.count == 2 else { return nil }
+        return (CGFloat(value[0]), CGFloat(value[1]))
+    }
+}
+
+@MainActor
+extension FullKeyboardView {
+    /// Adaptive touch as the keyboard with Full Access has it, for a preview: its saved centres,
+    /// frozen, so keys tried in Hex's settings never move them.
+    func previewAdaptiveTouch() -> AdaptiveTouch? {
+        guard AdaptiveTouchSettings().isEnabled, let url = AdaptiveTouch.defaultURL else { return nil }
+        if let current = engine.adaptiveTouch, current.mode == .frozen {
+            current.applyResetIfNeeded()
+            return current
+        }
+        let touch = AdaptiveTouch(storage: .file(url))
+        touch.mode = .frozen
+        return touch
     }
 }
