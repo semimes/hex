@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// Settings › Keyboard › One-handed and split (`KeyboardPlacementSettings`): one-handed mode, its
-/// side and width, and the split keyboard and its gap, on every iPhone, the Duo and a docked
-/// iPad. Turning one on turns the other off. Each shows only while its Settings › Labs switch
-/// is on. Both are off until chosen, and the Hex key's
-/// menu turns either on and off where it applies.
+/// Keys and layout › Labs › One-handed keyboard and Split keyboard (`KeyboardPlacementSettings`),
+/// under their switches: one-handed mode, its side and width, or the split keyboard and its gap,
+/// on every iPhone, the Duo and a docked iPad. Turning one on turns the other off. Both are off
+/// until chosen, and the Hex key's menu turns either on and off where it applies.
 struct KeyboardPlacementSection: View {
+    enum Mode {
+        case oneHanded
+        case split
+    }
+
     @Binding var revision: Int
+    let mode: Mode
 
     private var settings: KeyboardPlacementSettings { _ = revision; return KeyboardPlacementSettings() }
 
@@ -15,23 +20,9 @@ struct KeyboardPlacementSection: View {
     }
 
     var body: some View {
-        // Each mode shows only while its Settings › Labs switch is on.
-        let showsOneHanded = settings.oneHandedLab
-        let showsSplit = settings.splitLab
-        if showsOneHanded || showsSplit {
-            SettingsSectionHeader(title: showsOneHanded && showsSplit ? "One-handed and split" : showsSplit ? "Split" : "One-handed")
-
-            SettingsCard {
-                if showsOneHanded {
-                    oneHandedRows
-                }
-                if showsOneHanded && showsSplit {
-                    SettingsDivider()
-                }
-                if showsSplit {
-                    splitRows
-                }
-            }
+        switch mode {
+        case .oneHanded: oneHandedRows
+        case .split: splitRows
         }
     }
 

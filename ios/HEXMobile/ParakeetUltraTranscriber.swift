@@ -26,7 +26,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
             case .notEnoughMemory:
                 String(localized: "Not enough memory for the multilingual model.")
             case .languageNotTaken(let language):
-                String(localized: "Pick a speech model that knows \(language) in Settings › Dictation.")
+                String(localized: "Pick a speech model that knows \(language) in Settings › Speech model.")
             case .notDownloaded:
                 String(localized: "The multilingual model isn't downloaded yet.")
             }

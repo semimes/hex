@@ -135,7 +135,7 @@ Written when the key layout or shift changes, and when a session starts.
   `width`, `height` (the keys' layout), `view` `[w, h]`, `safeArea`,
   `horizontalInset` (landscape), `globe`, `hexPlacement`, `language`
   (`en`/`nb`/`es`/`de`), `letters` (`own`/`qwerty`/`qwertz`/`azerty`/`dvorak`,
-  Settings › Keyboard › Languages › Layout).
+  Settings › Keyboard languages › Languages › Layout).
 - The first time a hash appears in a day's file the line also has:
   - `letterWidth` (a 10-key row's; 11-key Norwegian and German letters are
     narrower, see `keys`), `metrics` (`side`, `gap`, `rowGap`, `keyHeight`,
@@ -232,7 +232,7 @@ Taps that aren't text: `action`:
 - `accent_open` (`id`, `key`, `options`), `accent_pick` (`id`, `index`, `chosen`,
   `rollover` when another key committed it), `accent_cancel`;
 - `flick` (`key`, the pulled key's label; `chosen`, what went in): a docked iPad key let go
-  past half its pull (Settings › Keyboard › Key flicks), followed by an `insert` with `src: flick`;
+  past half its pull (Settings › Keys and layout › Key flicks), followed by an `insert` with `src: flick`;
 - `trackpad_start` (`id`; `hold: true`, as only holding the space bar starts it;
   older logs without it had a 10 pt slide start it), `trackpad_end` (`id`, `offset`: total
   UTF-16 units; with Two-thumb selection on, the space bar's own lift writes it even while the

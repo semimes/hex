@@ -24,7 +24,7 @@ extension DictationController {
             controller.warmDuration = .fifteenMinutes
             controller.setWarmSession(.cold)
             if scene.hasPrefix("model-card-") { KeyboardParakeetDownload.shared.applyFixture(scene) }
-            if scene.hasPrefix("settings-dictation-model-") { controller.applySpeechModelFixture(scene) }
+            if scene.hasPrefix("settings-speechModel-model-") { controller.applySpeechModelFixture(scene) }
 
         case "language-unavailable":
             // Russian picked by hand on an iPhone whose Apple Speech can't install it.
@@ -238,8 +238,8 @@ extension DictationController {
         setWarmSession(.warm(expiresAt: Date().timeIntervalSince1970 + remaining), remaining: remaining)
     }
 
-    /// `settings-dictation-model-<english|multilingual>-<waiting|downloading|ready>`: Settings ›
-    /// Dictation › Model with that model picked and its download in that state. Waiting is the
+    /// `settings-speechModel-model-<english|multilingual>-<waiting|downloading|ready>`: Settings ›
+    /// Speech model with that model picked and its download in that state. Waiting is the
     /// real rule: pass `--simulate-cellular` and the keyboard has measured room for the model,
     /// so only the connection holds it. The other states leave the keyboard unmeasured, so
     /// nothing really downloads on the simulator's Wi-Fi. English also has what the keyboard

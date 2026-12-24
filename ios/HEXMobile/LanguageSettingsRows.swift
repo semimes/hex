@@ -220,7 +220,6 @@ struct KeyboardLanguagesRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LanguageRowDivider()
             Button {
                 showsPage = true
             } label: {
@@ -556,21 +555,24 @@ private struct LanguageMenuValue: View {
 /// Settings › Keyboard › Layouts and Profiles (while the full keyboard is on): your own layouts,
 /// and named setups to switch between.
 struct KeyboardLayoutsRows: View {
-    @State private var page: Page? = SettingsSnapshotFixture.opensKeyboardLayouts.map { $0 == "profiles" ? .profiles : .layouts }
+    enum Page: Hashable { case layouts, profiles }
 
-    private enum Page: Hashable { case layouts, profiles }
+    /// Layouts, under Keys and layout › Labs › Custom layouts; or Profiles, under Profiles and
+    /// rules › Labs › Keyboard profiles. Each shows once its switch is on.
+    let kind: Page
+    @State private var page: Page?
+
+    init(kind: Page) {
+        self.kind = kind
+        let opens = SettingsSnapshotFixture.opensKeyboardLayouts.map { $0 == "profiles" ? Page.profiles : .layouts }
+        _page = State(initialValue: opens == kind ? kind : nil)
+    }
 
     var body: some View {
-        // Each behind its Labs switch (Settings › Labs › Custom layouts, Keyboard profiles).
-        let settings = FullKeyboardSettings()
-        VStack(spacing: 0) {
-            if settings.customLayouts {
-                LanguageRowDivider()
-                row(String(localized: "Layouts"), detail: layoutsSummary, page: .layouts)
-            }
-            if settings.keyboardProfiles {
-                LanguageRowDivider()
-                row(String(localized: "Profiles"), detail: profilesSummary, page: .profiles)
+        Group {
+            switch kind {
+            case .layouts: row(String(localized: "Layouts"), detail: layoutsSummary, page: .layouts)
+            case .profiles: row(String(localized: "Profiles"), detail: profilesSummary, page: .profiles)
             }
         }
         .navigationDestination(item: $page) { page in

@@ -55,3 +55,14 @@ extension SpeechModelOption {
         }
     }
 }
+
+extension SpeechModelOption {
+    /// Home's line under Speech model: the model, its English errors and its speed, numbers only.
+    var summary: String {
+        let numbers = benchmark
+        let seconds = numbers.secondsPer30s.formatted(.number.precision(.fractionLength(1)))
+        guard let english = numbers.errors["en"] else { return name }
+        let errors = (english / 100).formatted(.percent.precision(.fractionLength(1)))
+        return String(localized: "\(name) · \(errors) English errors · \(seconds) s per 30 s")
+    }
+}

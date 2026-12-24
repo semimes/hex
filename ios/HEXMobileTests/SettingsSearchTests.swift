@@ -21,7 +21,7 @@ final class SettingsSearchTests: XCTestCase {
 
     func testAHiddenRowOpensAtTheRowThatShowsIt() throws {
         func item(_ title: String, shown: Bool, under: String?) -> SettingsSearch.Item {
-            SettingsSearch.Item(page: .keyboard, title: title, under: under, isShown: { shown })
+            SettingsSearch.Item(page: .haptics, title: title, under: under, isShown: { shown })
         }
         XCTAssertEqual(item("Child", shown: true, under: "Haptics").target, "Child")
         XCTAssertEqual(item("Child", shown: false, under: "Haptics").target, "Haptics")
@@ -47,7 +47,7 @@ final class SettingsSearchTests: XCTestCase {
         let source = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
 
         let row = try Regex(
-            #"(?:Settings(?:ToggleRow|RowLabel|AdaptiveRow)\(\s*title: |settingsSearchTarget\(|[^a-zA-Z]row\(\s*)String\(localized: "([^"]+)"\)"#,
+            #"(?:Settings(?:ToggleRow|RowLabel|AdaptiveRow)\(\s*title: |settingsSearchTarget\(|keyboardLab\(\s*|[^a-zA-Z]row\(\s*)String\(localized: "([^"]+)"\)"#,
             as: (Substring, Substring).self
         )
         // Rows of this iPhone's kind only, and those of a page inside a page.

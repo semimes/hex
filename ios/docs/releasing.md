@@ -24,7 +24,7 @@ it matches the Xcode Cloud start condition, and `ci_scripts/ci_post_clone.sh` st
 version into `project.yml` before generating the project. Once Apple approves a
 version, later uploads must be higher than it. Hex Mobile is iPhone only (`TARGETED_DEVICE_FAMILY` 1).
 An iPad still installs it (as an iPhone app) and runs its keyboard as an iPad keyboard: the full
-keyboard or the dictation bar, as Settings › Keyboard chooses (see **iPad** under the full
+keyboard or the dictation bar, as Settings › Keys and layout chooses (see **iPad** under the full
 keyboard; until build 117 an iPad always showed the bar). Docked, the bar keeps its top 44 pt clear:
 iPadOS adds its shortcut bar (undo, redo, paste) to a custom keyboard, usually above it but
 in some apps over its top (Notes, iPadOS 26.6), where it covered the bar's top row. A

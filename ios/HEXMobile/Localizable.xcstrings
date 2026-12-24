@@ -8691,16 +8691,6 @@
         }
       }
     },
-    "Pick a speech model that knows %@ in Settings › Dictation." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“设置”›“听写”中选择支持%@的语音模型。"
-          }
-        }
-      }
-    },
     "Dictates right in the keyboard, with Hex closed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10777,6 +10767,446 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻译"
+          }
+        }
+      }
+    },
+    "%@ · %@ English errors · %@ s per 30 s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 英语错误率 %2$@ · 每 30 秒语音 %3$@ 秒"
+          }
+        }
+      }
+    },
+    "%lld words today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 %lld 个字"
+          }
+        }
+      }
+    },
+    "Adds ă, â, î, ș and ț as you type Romanian" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入罗马尼亚语时添加 ă、â、î、ș 和 ț"
+          }
+        }
+      }
+    },
+    "Autocorrect, swipe, emoji" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动改正、滑行键入、表情符号"
+          }
+        }
+      }
+    },
+    "Built in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置"
+          }
+        }
+      }
+    },
+    "Choose Full in Keys and layout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“按键与布局”中选择“全键盘”"
+          }
+        }
+      }
+    },
+    "Clipboard history · Sidekick is off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板历史记录 · 助手栏已关闭"
+          }
+        }
+      }
+    },
+    "Colors, key size, pop-ups" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "颜色、按键大小、字符预览"
+          }
+        }
+      }
+    },
+    "Holds the keys under one thumb, from here or the Hex key's menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让按键集中在一只拇指下，可在这里或 Hex 键菜单中开启"
+          }
+        }
+      }
+    },
+    "Its settings, in %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的设置在“%@”中"
+          }
+        }
+      }
+    },
+    "Key taps and how strong they feel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键触感及其强度"
+          }
+        }
+      }
+    },
+    "Keyboard languages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘语言"
+          }
+        }
+      }
+    },
+    "Keys and layout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键与布局"
+          }
+        }
+      }
+    },
+    "Layouts, key flicks, one-handed, split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局、按键轻扫、单手、分离"
+          }
+        }
+      }
+    },
+    "Layouts, number row, one-handed, split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局、数字行、单手、分离"
+          }
+        }
+      }
+    },
+    "Learning, typing logs, feedback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学习、打字日志、反馈"
+          }
+        }
+      }
+    },
+    "Look" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        }
+      }
+    },
+    "Make your own keyboard layouts, every page. Off, the keyboard goes back to its built-in layout and keeps what you made" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制作你自己的键盘布局，每一页都可以。关闭后，键盘恢复内置布局，并保留你制作的布局"
+          }
+        }
+      }
+    },
+    "Needs Parakeet Ultra, V3 or GigaAM: pick one in Settings › Speech model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 Parakeet Ultra、V3 或 GigaAM：在“设置 › 语音模型”中选择一个"
+          }
+        }
+      }
+    },
+    "New features, each with its switch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新功能，每项都有自己的开关"
+          }
+        }
+      }
+    },
+    "Newer features, each with its own switch. Labs lists them all." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较新的功能，每项都有自己的开关。实验室会列出全部。"
+          }
+        }
+      }
+    },
+    "Opens %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“%@”"
+          }
+        }
+      }
+    },
+    "Opens Look" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开外观"
+          }
+        }
+      }
+    },
+    "Presets and sliders for the keys’ height, spacing and roundness" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键高度、间距和圆角的预设与滑块"
+          }
+        }
+      }
+    },
+    "Profiles and rules" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置与规则"
+          }
+        }
+      }
+    },
+    "Romanian diacritics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "罗马尼亚语变音符号"
+          }
+        }
+      }
+    },
+    "Saved setups and automatic changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存的设置与自动更改"
+          }
+        }
+      }
+    },
+    "Set key taps' strength and sharpness on a pad, in place of Strength" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在触控板上设置按键触感的强度和锐度，代替“强度”"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
+    },
+    "Sidekick is off. Turn it on under Labs, below, to use its panels and macros. Clipboard history works without it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手栏已关闭。在下方“实验室”中开启即可使用它的面板和宏。剪贴板历史记录无需它也能使用。"
+          }
+        }
+      }
+    },
+    "Spatial autocorrect, names' capitals and swipe in Română" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Română 的按触点自动改正、人名大写和滑行键入"
+          }
+        }
+      }
+    },
+    "Splits the keys to both sides, from here or the Hex key's menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将按键分到两侧，可在这里或 Hex 键菜单中开启"
+          }
+        }
+      }
+    },
+    "Standard colors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准颜色"
+          }
+        }
+      }
+    },
+    "Standard keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准按键"
+          }
+        }
+      }
+    },
+    "Style, formatting, words, microphone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风格、格式、词语、麦克风"
+          }
+        }
+      }
+    },
+    "The languages you type, and switching" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你输入的语言及切换方式"
+          }
+        }
+      }
+    },
+    "Themes for the keys: presets, or your own colors and material" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键主题：预设，或你自己的颜色和材质"
+          }
+        }
+      }
+    },
+    "These need the full keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些需要全键盘"
+          }
+        }
+      }
+    },
+    "This app" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本应用"
+          }
+        }
+      }
+    },
+    "Typing and gestures" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字与手势"
+          }
+        }
+      }
+    },
+    "Whole keyboard setups saved under names, and rules that change a few settings by themselves." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以名称保存的整套键盘设置，以及能自动更改部分设置的规则。"
+          }
+        }
+      }
+    },
+    "Words, speed and streak" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字数、速度和连续天数"
+          }
+        }
+      }
+    },
+    "Words, speed and streak each day, counted on this device. Never what you type." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天的字数、速度和连续天数，在本设备上统计。从不记录你输入的内容。"
+          }
+        }
+      }
+    },
+    "Pick a speech model that knows %@ in Settings › Speech model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”›“语音模型”中选择支持%@的语音模型。"
           }
         }
       }

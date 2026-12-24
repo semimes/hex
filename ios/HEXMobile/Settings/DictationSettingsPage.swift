@@ -50,35 +50,19 @@ enum LiveDictationMode: String, CaseIterable {
 }
 
 /// Settings › Dictation: Style and Language first, then Formatting, live words,
-/// cleanup/vocabulary, and the speech model + microphone.
+/// cleanup/vocabulary and the microphone, then dictation's labs. The speech model has its own
+/// page (`SpeechModelSettingsPage`).
 struct DictationSettingsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var dictation: DictationController
-    /// From Home's speech model card: the page starts at Speech model in keyboard.
-    var opensAtSpeechModel = false
-    /// The next link that opens the page starts it there too (`KeyboardLaunchRequest.speechModel`).
-    static var opensAtSpeechModelNext = false
-    static let speechModelRow = "speech-model-in-keyboard"
     @State private var revision = 0
     @State private var translatesDictation = DictationTranslationSettings().isEnabled
-    @State private var keyboardParakeet = KeyboardParakeetSettings().isOn
-    private var keyboardParakeetFits: Bool { _ = speechModel; return KeyboardParakeetSettings.fits() }
     @State private var speechModel = SpeechModelOption.current
     /// Keep mic warm stays on the page once picked, even Off where it would hide.
     @State private var keepsWarmRow = false
 
     private var verbatimOverride: String? {
         dictation.style == .verbatim ? String(localized: "Ignored in Verbatim style") : nil
-    }
-
-    private var keyboardSpeechOverride: String? {
-        if SettingsDictationRoute.usesWarmMic {
-            return String(localized: "Not used while Keep mic warm is active")
-        }
-        if speechModel.englishModel != nil, TwoLanguageDictationSettings().isEnabled, !OwnSpeechModelsSettings().isActive() {
-            return String(localized: "Two-language dictation needs Parakeet Ultra, V3 or GigaAM here. Pick one below.")
-        }
-        return nil
     }
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
@@ -110,7 +94,7 @@ struct DictationSettingsPage: View {
     }
 
     var body: some View {
-        SettingsPageScaffold(title: "Dictation", startsAt: opensAtSpeechModel ? Self.speechModelRow : nil) {
+        SettingsPageScaffold(title: "Dictation") {
             SettingsCard {
                 HStack(spacing: 12) {
                     SettingsRowLabel(title: String(localized: "Style"))
@@ -299,59 +283,6 @@ struct DictationSettingsPage: View {
                 HexWordsRows(isOn: customVocabularyOn)
             }
 
-            SettingsCard {
-                SettingsToggleRow(
-                    title: String(localized: "Speech model in keyboard"),
-                    detail: keyboardParakeetFits
-                        ? OwnSpeechModelsSettings().isActive()
-                            ? String(localized: "Dictates right in the keyboard, with Hex closed")
-                            : String(localized: "Until it's ready, the keyboard uses Apple's speech recognition")
-                        : String(localized: "This iPhone has the memory for Parakeet 110M only. Pick it below."),
-                    overrideReason: keyboardSpeechOverride,
-                    allowsTurningOffWhenOverridden: true,
-                    isOn: $keyboardParakeet
-                )
-                .disabled(!keyboardParakeetFits)
-
-                SettingsDivider()
-
-                SpeechModelPicker(selected: speechModel) { option in
-                    option.select()
-                    withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                        speechModel = option
-                    }
-                    keyboardParakeet = KeyboardParakeetSettings().isEnabled && option.runs()
-                }
-
-                if speechModel.multilingualModel != nil {
-                    MultilingualModelStatus(
-                        download: dictation.multilingualDownload,
-                        retry: { dictation.retryMultilingualParakeet() },
-                        turnOff: { SpeechModelOption.parakeetV2.select(); speechModel = .parakeetV2 },
-                        useMobileData: { dictation.useMobileDataForMultilingualParakeet() }
-                    )
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
-                }
-
-                if speechModel == .cohereNano {
-                    CohereNanoStatus(download: CohereNanoDownload.shared) {
-                        dictation.cohereNanoChanged()
-                        revision += 1
-                    }
-                }
-
-                if keyboardParakeet, speechModel != .cohereNano {
-                    KeyboardParakeetStatus(
-                        download: KeyboardParakeetDownload.shared,
-                        multilingual: speechModel.multilingualModel != nil,
-                        offersMobileData: true
-                    )
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 12)
-                }
-            }
-            .id(Self.speechModelRow)
 
             // Keep mic warm and the microphone itself, apart from the speech model.
             SettingsSectionHeader(title: "Microphone")
@@ -415,16 +346,12 @@ struct DictationSettingsPage: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: 50)
             }
+
+            LabsSection(page: .dictation, revision: $revision)
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: customVocabularyOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: verbatimOverride)
-        .onChange(of: keyboardParakeet) { _, enabled in
-            guard enabled != KeyboardParakeetSettings().isEnabled else { return }
-            KeyboardParakeetSettings().isEnabled = enabled
-            DictationController.shared.keyboardParakeetChanged()
-        }
         .onAppear {
-            keyboardParakeet = KeyboardParakeetSettings().isOn
             speechModel = SpeechModelOption.current
             revision += 1
         }

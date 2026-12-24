@@ -77,7 +77,11 @@ final class SettingsOverridesUITests: XCTestCase {
         reveal(intoField, in: app)
         XCTAssertTrue(intoField.isEnabled)
         XCTAssertTrue(app.staticTexts["Words can change until you stop"].exists)
+    }
 
+    @MainActor
+    func testSpeechModelInKeyboardTurnsOffAndOnWithTwoLanguages() {
+        let app = launch("settings-speechModel-on", additionalArguments: ["--experiment-keyboard-parakeet"])
         let speech = toggle("Speech model in keyboard", in: app)
         // On with Two-language dictation and Multilingual: the model hears both languages.
         reveal(speech, in: app, margin: 115)
@@ -131,7 +135,7 @@ final class SettingsOverridesUITests: XCTestCase {
         capture("search-results", in: app)
         result.tap()
 
-        // Far down Labs, on screen without scrolling.
+        // Far down Typing and gestures, among its labs, on screen without scrolling.
         let row = toggle("Quick accents", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.isHittable)
@@ -141,7 +145,7 @@ final class SettingsOverridesUITests: XCTestCase {
         let cancel = app.buttons["settings-search-cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
-        XCTAssertTrue(app.staticTexts["Keyboard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Keys and layout"].waitForExistence(timeout: 5))
         XCTAssertFalse(cancel.exists)
     }
 

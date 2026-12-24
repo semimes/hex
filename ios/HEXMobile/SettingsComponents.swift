@@ -19,38 +19,6 @@ enum HexLayout {
     }
 }
 
-/// The home screen's four settings pages, and Sidekick's, which Labs opens.
-enum SettingsPage: String, Hashable, CaseIterable {
-    case dictation
-    case keyboard
-    case privacy
-    case experiments
-    case sidekick
-
-    /// The pages Home lists.
-    static let home: [SettingsPage] = [.dictation, .keyboard, .privacy, .experiments]
-
-    var title: String {
-        switch self {
-        case .dictation: String(localized: "Dictation")
-        case .keyboard: String(localized: "Keyboard")
-        case .privacy: String(localized: "Privacy")
-        case .experiments: String(localized: "Labs")
-        case .sidekick: String(localized: "Sidekick")
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .dictation: "waveform"
-        case .keyboard: "keyboard"
-        case .privacy: "lock"
-        case .experiments: "testtube.2"
-        case .sidekick: "square.grid.2x2"
-        }
-    }
-}
-
 /// A settings page: a short scrolling column of cards under an inline title.
 struct SettingsPageScaffold<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -193,6 +161,8 @@ struct SettingsLinkLabel: View {
     let title: String
     var icon: String?
     var trailingIcon = "chevron.right"
+    /// A line under the title, as Home says what each page holds.
+    var detail: String?
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 54
 
@@ -204,9 +174,17 @@ struct SettingsLinkLabel: View {
                     .foregroundStyle(HexTheme.textMuted)
                     .frame(width: iconWidth)
             }
-            Text(title)
-                .font(.body)
-                .foregroundStyle(HexTheme.textBase)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(HexTheme.textBase)
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(HexTheme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer(minLength: 8)
             Image(systemName: trailingIcon)
                 .font(.subheadline.weight(.medium))
@@ -509,14 +487,14 @@ enum SettingsSnapshotFixture {
         scene?.hasSuffix("-confirm") == true
     }
 
-    /// `settings-experiments-on-stats`: Labs scrolled to Typing statistics, on, with two weeks of counts.
+    /// `settings-statistics-on-stats` (or `settings-experiments-on-stats`, in Labs): Typing statistics, on, with two weeks of counts.
     static var opensAtTypingStats: Bool {
-        scene == "settings-experiments-on-stats"
+        scene?.hasSuffix("-on-stats") == true
     }
 
-    /// `settings-experiments-on-rules[-edit]`: Labs scrolled to Adaptive rules, on, with two rules.
+    /// `settings-profiles-on-rules[-edit]` (or `settings-experiments-on-rules…`, in Labs): Adaptive rules, on, with two rules.
     static var opensAtAdaptiveRules: Bool {
-        scene?.hasPrefix("settings-experiments-on-rules") == true
+        scene?.contains("-on-rules") == true
     }
 
     /// `settings-sidekick-on-panels[-edit]`: Sidekick's page, its panels the starters.
@@ -536,20 +514,23 @@ enum SettingsSnapshotFixture {
     /// `settings-experiments-on`: Adaptive touch partway through learning, as a keyboard with
     /// Full Access reports it.
     static var adaptiveTouchStatus: AdaptiveTouchStatus? {
-        guard let scene, scene.hasPrefix("settings-experiments") else { return nil }
+        guard let scene, scene.hasPrefix("settings-experiments") || scene.hasPrefix("settings-typing") else { return nil }
         return scene.contains("-on") ? .learning(taps: 240) : nil
     }
 
-    /// `settings-keyboard-languages[-on]`: Keyboard › Languages, open (Automatic, or with
+    /// `settings-languages-open[-on]`: Keyboard languages › Languages, open (Automatic, or with
     /// `-on` English on QWERTZ, Français and Русский with Switch dictation too).
     static var opensKeyboardLanguages: Bool {
-        scene?.hasPrefix("settings-keyboard-languages") == true
+        scene?.hasPrefix("settings-languages-open") == true
     }
 
-    /// `settings-keyboard-layouts`, `-layout-editor`, `-layout-key` and `-profiles`: Keyboard ›
-    /// Layouts (or Profiles) open, on a seeded layout and three profiles (`LayoutEditorFixture`).
+    /// `settings-keyboard-layouts`, `-layout-editor` and `-layout-key`: Keys and layout › Layouts
+    /// open; `settings-profiles-open`: Profiles and rules › Profiles open. On a seeded layout and
+    /// three profiles (`LayoutEditorFixture`).
     static var opensKeyboardLayouts: String? {
-        guard let scene, scene.hasPrefix("settings-keyboard-layout") || scene == "settings-keyboard-profiles" else { return nil }
+        guard let scene else { return nil }
+        if scene == "settings-profiles-open" { return "profiles" }
+        guard scene.hasPrefix("settings-keyboard-layout") else { return nil }
         return String(scene.dropFirst("settings-keyboard-".count))
     }
 
@@ -567,15 +548,15 @@ enum SettingsSnapshotFixture {
         return days
     }
 
-    /// `settings-keyboard-keys…`: Keyboard › Key size, open.
+    /// `settings-look-keys…`: Look › Key size, open.
     static var opensKeySize: Bool {
-        scene?.hasPrefix("settings-keyboard-keys") == true
+        scene?.hasPrefix("settings-look-keys") == true
     }
 
-    /// `settings-experiments-themes[-edit][-light]`: Labs › Key colors › Theme, open on a
+    /// `settings-look-themes[-edit][-light]`: Look › Key colors › Theme, open on a
     /// made theme in use (`-edit`: in the builder), its preview on dark glass (light with `-light`).
     static var opensKeyboardThemes: Bool {
-        scene?.hasPrefix("settings-experiments-themes") == true
+        scene?.hasPrefix("settings-look-themes") == true
     }
 
     static var opensThemeEditor: Bool {

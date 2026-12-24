@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings › Labs › Typing statistics: the switch, and while it's on today's words, speed and
-/// streak, the last seven days, and Reset.
+/// Typing statistics › Labs › Typing statistics: the switch, and while it's on today's words,
+/// speed and streak, the last seven days, and Reset. Rows of the card `LabsSection` draws.
 struct TypingStatsSettingsSection: View {
     @Binding var revision: Int
     @State private var summary = TypingStatsSettings().summary
@@ -14,7 +14,7 @@ struct TypingStatsSettingsSection: View {
     }
 
     var body: some View {
-        SettingsCard {
+        VStack(spacing: 0) {
             SettingsToggleRow(
                 title: String(localized: "Typing statistics"),
                 detail: String(localized: "Counts the words you type with Hex each day, your speed and your streak, on this device. Never what you type."),
