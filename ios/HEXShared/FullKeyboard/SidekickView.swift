@@ -58,12 +58,16 @@ struct SidekickContent {
 
 /// Settings › Labs › Sidekick: a row of tabs and the panel of the one that's open. Sliding off the
 /// Hex key opens it, and the same finger goes on: across to a tab, where resting opens its panel,
-/// then onto what to pick, and letting go picks it. Let go on a tab or between things and it stays
-/// for taps. It floats over the keyboard, or sits pinned beside the keys (`SidekickHost`).
+/// then onto what to pick, and letting go picks it. Let go on a tab, between things or before
+/// there was time to read it, and it stays for taps. It floats over the keyboard, or sits pinned
+/// beside the keys (`SidekickHost`).
 @MainActor
 final class SidekickView: UIView {
     /// How long a sliding finger rests on a tab before its panel opens, so crossing one doesn't.
     static let restDuration: TimeInterval = 0.12
+    /// A slide let go sooner than this after Sidekick appeared was only opening it: the panel comes
+    /// up under the finger, too fast to have chosen what it landed on.
+    static let readDuration: TimeInterval = 0.6
     /// Rows get no shorter than this before they scroll, nor taller than the other.
     static let rowHeights: ClosedRange<CGFloat> = 26...62
     /// Under this width a panel puts one clip or macro in a row and drops its tabs' names.
@@ -80,6 +84,8 @@ final class SidekickView: UIView {
     var onPin: (() -> Void)?
     /// The finger moved onto something else to pick.
     var onHover: (() -> Void)?
+    /// When a slide brought it up; nil while pinned, where it was already there to read.
+    var shownAt: TimeInterval?
     var isPinned = false { didSet { if isPinned != oldValue { syncEnds() } } }
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { applyPalette() } } }
@@ -264,12 +270,14 @@ final class SidekickView: UIView {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.restDuration, execute: work)
     }
 
-    /// It lifted: picks what's under it. On a tab, or nothing, Sidekick stays open for taps.
+    /// It lifted: picks what's under it. On a tab, on nothing, or too soon to have read the panel,
+    /// Sidekick stays open for taps.
     func finishDrag(at point: CGPoint) {
         let target = control(at: point)
         hover(nil)
+        if let tab = target as? TabButton { return open(tab.panel.id) }
+        if let shownAt, CACurrentMediaTime() - shownAt < Self.readDuration { return }
         switch target {
-        case let tab as TabButton: open(tab.panel.id)
         case let cell as CellView:
             if cell.cell.waitsForTap {
                 show(note: String(localized: "Tap \(cell.cell.title) to run it"))
