@@ -128,6 +128,11 @@ final class SidekickTests: XCTestCase {
         let style = try XCTUnwrap(DictationStyle.allCases.first { $0 != model.style })
         let cell = try XCTUnwrap(control(style.label, in: sidekick))
         slide(view, to: cell, release: true)
+        XCTAssertNil(picked, "a quick slide only opens it")
+        XCTAssertNotNil(view.sidekick)
+
+        sidekick.shownAt = CACurrentMediaTime() - SidekickView.readDuration
+        slide(view, to: cell, release: true)
         XCTAssertEqual(picked, style)
         XCTAssertNil(view.sidekick, "picking gives the keys back")
         XCTAssertFalse(view.plane.isHidden)
@@ -164,6 +169,7 @@ final class SidekickTests: XCTestCase {
         sidekick.layoutIfNeeded()
         let macro = try XCTUnwrap(sidekick.cells.first)
         XCTAssertTrue(macro.waitsForTap)
+        sidekick.shownAt = CACurrentMediaTime() - SidekickView.readDuration
         slide(view, to: try XCTUnwrap(control(macro.title, in: sidekick)), release: true)
         XCTAssertEqual(target.text, "")
         XCTAssertNotNil(sidekick.message, "it says to tap")
