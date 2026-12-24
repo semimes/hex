@@ -1329,8 +1329,9 @@ keep Apple's rows. Its first version took Gboard's sizes too (45 pt keys, 5 pt g
 corners); iOS's look with Gboard's rows read better beside the rest of iOS.
 
 On Gboard's 123 and #+= pages, comma and period flank the space bar. The letter pages
-show long-press hints on QWERTY: holding a hinted key offers its symbol first and still
-offers the letter's accents. Digit hints are hidden when the number row is visible.
+show long-press hints on QWERTY: holding a hinted key with accents opens on its first accent
+(ă on a with Română), the letter and its symbol at the far end; one without accents opens on
+its symbol, so a hold types it. Digit hints are hidden when the number row is visible.
 
 The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
 default, iPhone only) drops the suggestion strip and the number row. The Hex key moves beside

@@ -712,9 +712,12 @@ final class FullKeyboardEngine {
         let hint = touch.key.hint
         guard options.count > 1 || hint != nil else { return false }
         if let hint {
-            let variants = options.isEmpty ? [isUppercase ? base.uppercased() : base] : options
+            // The accents first, a lift in place typing the first, then the key's own and the hint
+            // at the far end; a key without accents opens on its hint, as Gboard's hold types it.
+            let variants = (options.isEmpty ? [isUppercase ? base.uppercased() : base] : options).filter { $0 != hint }
+            let accents = Array(variants.dropFirst())
             activeAccentMenu = AccentMenu.build(
-                for: touch.key.frame, rawOptions: [hint] + variants.filter { $0 != hint },
+                for: touch.key.frame, rawOptions: accents.isEmpty ? [hint] + variants : accents + [variants[0], hint],
                 in: layout.width, horizontalInset: layout.horizontalInset
             )
         } else if let cell = layout.metrics.accentCellWidth {

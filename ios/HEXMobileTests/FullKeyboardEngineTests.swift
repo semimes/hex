@@ -395,29 +395,36 @@ final class FullKeyboardEngineTests: XCTestCase {
     /// Settings › Labs › Comma and period keys: the flag rebuilds the layout with a comma
     /// just left of the space bar and a period just right of it, which type themselves (shift
     /// leaves them as they are), and only on an iPhone's letters page in a text field.
-    func testHoldingAGboardHintTypesItsSymbolAndKeepsRomanianAccents() throws {
+    func testHoldingAGboardHintKeyOpensOnItsAccentElseTypesItsSymbol() throws {
         engine.shape.gboard = true
         engine.language = .romanian
+        engine.enabledLanguages = [.english, .romanian]
         let letter = KeyKind.character("a")
         down(1, letter)
         XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 1))
         let menu = try XCTUnwrap(engine.activeAccentMenu)
-        XCTAssertEqual(menu.selectedOption, "@")
-        let accent = try XCTUnwrap(menu.options.firstIndex(of: "ă"))
+        XCTAssertEqual(menu.selectedOption, "ă")
+        XCTAssertEqual(menu.options, ["ă", "â", "a", "@"])
+        let symbol = try XCTUnwrap(menu.options.firstIndex(of: "@"))
         up(1, letter)
-        XCTAssertEqual(target.text, "@")
+        XCTAssertEqual(target.text, "ă")
         down(2, letter)
         XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 2))
-        let cell = menu.cellFrames[accent]
-        let accentPoint = CGPoint(x: cell.midX, y: cell.midY)
-        engine.touchMoved(id: 2, to: accentPoint)
-        engine.touchEnded(id: 2, at: accentPoint)
-        XCTAssertEqual(target.text, "@ă")
+        let cell = menu.cellFrames[symbol]
+        let symbolPoint = CGPoint(x: cell.midX, y: cell.midY)
+        engine.touchMoved(id: 2, to: symbolPoint)
+        engine.touchEnded(id: 2, at: symbolPoint)
+        XCTAssertEqual(target.text, "ă@")
+        down(3, .character("d"))
+        XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 3))
+        XCTAssertEqual(engine.activeAccentMenu?.selectedOption, "$")
+        up(3, .character("d"))
+        XCTAssertEqual(target.text, "ă@$")
         engine.showsNumberRow = true
-        down(3, .character("q"))
-        XCTAssertFalse(engine.openAccentMenuIfEligible(forTouch: 3))
-        up(3, .character("q"))
-        XCTAssertEqual(target.text, "@ăq")
+        down(4, .character("q"))
+        XCTAssertFalse(engine.openAccentMenuIfEligible(forTouch: 4))
+        up(4, .character("q"))
+        XCTAssertEqual(target.text, "ă@$q")
     }
 
     func testCommaAndPeriodKeysTypeByTheSpaceBar() throws {
