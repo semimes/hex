@@ -240,6 +240,11 @@ struct LabsSection: View {
             String(localized: "The bar keeps its height in every app, and its three words share one size"),
             \.steadySuggestionBar
         )
+        keyboardLab(
+            String(localized: "Smooth transitions"),
+            String(localized: "Panels, symbol pages, accents and suggestions ease in and out. Keys still type at once"),
+            \.smoothTransitions
+        )
     }
 
     @ViewBuilder

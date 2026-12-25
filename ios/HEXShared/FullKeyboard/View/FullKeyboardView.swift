@@ -345,6 +345,7 @@ final class FullKeyboardView: UIView {
             engine.autoCapitalizes = initialSettings.autoCapitalization
             engine.showsKeyPopups = initialSettings.keyPopups
             StripMotion.animatesSuggestions = initialSettings.animateSuggestions
+            KeyboardMotion.isOn = initialSettings.smoothTransitions
             engine.trackpadSelectionState.enabled = initialSettings.twoThumbSelection
             engine.trackpadSelectionState.hapticsEnabled = initialSettings.trackpadHaptics
             usesCoreHapticsKeyTicks = initialSettings.coreHapticsKeyTicks
@@ -1122,6 +1123,7 @@ final class FullKeyboardView: UIView {
         }
         // A new selection replaces any Dictate still waiting on its words.
         if engine.isSelectionActive { engine.clearPendingSelectionDictation() }
+        dissolvePageChange()
         plane.invalidateChanges()
         updateCallout()
         refreshStrip()

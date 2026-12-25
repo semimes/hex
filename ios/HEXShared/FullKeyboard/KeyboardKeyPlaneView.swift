@@ -57,6 +57,8 @@ final class KeyboardKeyPlaneView: UIView {
     private var glyphFadeLink: CADisplayLink?
     private var lastDrawnLayoutRevision = -1
     private var lastDrawnLayer: KeyboardLayer?
+    /// The next draw shows another page of keys than the one on screen.
+    var drawsAnotherPage: Bool { lastDrawnLayer.map { $0 != engine.layout.layer } ?? false }
     private var lastDrawnUppercase = false
     private var lastDrawnShift = ShiftStateMachine()
     private var lastDrawnPressed: Set<KeyKind> = []
@@ -1032,6 +1034,8 @@ final class KeyCalloutView: UIView {
     func show(_ balloon: KeyBalloon?, label: String, style: KeyboardKeyPlaneView.LabelStyle? = nil) {
         let style = style ?? Self.letterStyle
         guard balloon != self.balloon || label != self.label || style.size != labelStyle.size || style.yOffset != labelStyle.yOffset else { return }
+        // A pop-up always just shows; with Smooth transitions on, it dissolves as it goes.
+        if balloon == nil { KeyboardMotion.dissolve(self, over: KeyboardMotion.popUp) } else { KeyboardMotion.cut(self) }
         self.balloon = balloon
         self.label = label
         labelStyle = style

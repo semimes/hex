@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Records the keyboard strip's motion scenes on a simulator: a whole dictation, a cancel, and the
 # bar's own transitions, at 1x and 0.25x and with Reduce Motion, in light and dark, each with a
-# per-frame trace (motion-trace.ndjson) beside its .mov.
+# per-frame trace (motion-trace.ndjson) beside its .mov. Then the panels, without a trace.
 # Usage: SIM_UDID=<udid> [LEASE_OUT=<dir>] scripts/motion-capture.sh [name-prefix]
 set -uo pipefail
 cd "${0:A:h}/.."
@@ -48,6 +48,11 @@ for look in light dark; do
   run $tag-strip-slow-$look 33.5 --snap-state full-keyboard-strip-sequence$sfx --motion-slow 4
   run $tag-full-rm-$look 8.6 --snap-state full-keyboard-sequence$sfx --reduce-motion
   run $tag-strip-rm-$look 9.4 --snap-state full-keyboard-strip-sequence$sfx --reduce-motion
+  # Settings › Labs › Smooth transitions: off, on, and on with Reduce Motion.
+  panels=(--snap-state full-keyboard-transitions-sequence$sfx --experiment-sidekick)
+  run $tag-panels-off-$look 13 $panels --smooth-transitions off
+  run $tag-panels-on-$look 13 $panels --smooth-transitions on
+  run $tag-panels-rm-$look 13 $panels --smooth-transitions on --reduce-motion
 done
 xcrun simctl terminate "$SIM_UDID" $bundle 2>/dev/null
 ls -la "$out"

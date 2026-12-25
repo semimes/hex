@@ -189,7 +189,9 @@ final class SidekickView: UIView {
     }
 
     /// Another panel, or another page of the open one, is about to show: it starts at its top.
+    /// Its cells dissolve in place rather than slide, as a finger may already be on its way to one.
     func turnPage() {
+        KeyboardMotion.dissolve(card, over: KeyboardMotion.page)
         body.contentOffset = .zero
     }
 

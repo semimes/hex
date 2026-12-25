@@ -8651,6 +8651,26 @@
         }
       }
     },
+    "Smooth transitions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平滑过渡"
+          }
+        }
+      }
+    },
+    "Panels, symbol pages, accents and suggestions ease in and out. Keys still type at once" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板、符号页、重音字母和建议词会柔和地出现和消失。按键仍会立即输入"
+          }
+        }
+      }
+    },
     "Hex's speech model couldn't read that. Open Hex to check it." : {
       "localizations" : {
         "zh-Hans" : {

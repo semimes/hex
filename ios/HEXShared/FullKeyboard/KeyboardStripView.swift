@@ -796,7 +796,10 @@ final class KeyboardStripView: UIView {
             }
         }
 
-        func configure(with suggestion: KeyboardSuggestion?, palette: FullKeyboardPalette, animated _: Bool) {
+        func configure(with suggestion: KeyboardSuggestion?, palette: FullKeyboardPalette, animated: Bool) {
+            if animated, StripMotion.animatesSuggestions, suggestion != self.suggestion {
+                KeyboardMotion.dissolve(self, over: KeyboardMotion.words)
+            }
             self.suggestion = suggestion
             self.palette = palette
             isAccessibilityElement = suggestion != nil

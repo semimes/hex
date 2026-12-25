@@ -97,6 +97,7 @@ extension FullKeyboardView {
         plane.cancelAllTouches()
 
         clipboardStore.reload()
+        dissolvePanel()
 
         let panel = ClipboardPanelView()
         panel.palette = palette
@@ -184,6 +185,7 @@ extension FullKeyboardView {
     func closeClipboardPanel() {
         guard let panel = clipboardPanel else { return }
         endClipboardSearch(closingPanel: true)
+        dissolvePanel()
         panel.tearDown()
         panel.removeFromSuperview()
         clipboardPanel = nil

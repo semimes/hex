@@ -75,6 +75,9 @@ extension FullKeyboardView {
             callout.show(nil, label: "")
             accentCallout.isHidden = true
         }
+        dissolvePanel()
+        let hex = view.hexFrame ?? view.bounds
+        KeyboardMotion.grow(view, from: KeyboardMotion.panelScale, about: CGPoint(x: hex.midX, y: hex.midY))
         view.shownAt = CACurrentMediaTime()
         view.moveVoiceOver()
     }
@@ -82,6 +85,7 @@ extension FullKeyboardView {
     func closeSidekick() {
         guard let view = sidekick else { return }
         let covered = sidekickCoversKeys
+        dissolvePanel()
         view.endSession()
         view.removeFromSuperview()
         sidekick = nil

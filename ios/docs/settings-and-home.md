@@ -80,7 +80,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   Only Hex's speech models and Live words from the speech model.
 - **Look** (`LookSettingsPage`): the keyboard's preview, Key pop-ups and Animate suggestions
   (off, the strip's words fade rather than spring into place), with the full keyboard. Labs:
-  Key colors (its Theme row under it), Key size (its page under it) and Steady suggestion bar.
+  Key colors (its Theme row under it), Key size (its page under it), Steady suggestion bar and
+  Smooth transitions ([keyboard.md](keyboard.md#smooth-transitions-full-keyboard-settings--labs)).
 - **Keys and layout** (`KeyboardSettingsPage`): Keyboard, **Full** (the default) or
   **Dictation bar** (stored as `FullKeyboardSettings.isEnabled`, App Group key
   `experiments.fullKeyboard` from when the full keyboard was an experiment: unset or true is
