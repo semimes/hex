@@ -13,11 +13,11 @@ final class SwipeBilingualTests: XCTestCase {
     /// With nothing before, the second language takes a little under half; each word before
     /// that only one language knows moves it, never all the way.
     func testTheSecondLanguagesShareFollowsTheWordsBefore() {
-        XCTAssertEqual(SwipeTyping.partnerShare(lean: 0), 0.4, accuracy: 1e-9)
-        XCTAssertEqual(SwipeTyping.partnerShare(lean: 2), 0.64, accuracy: 1e-9)
-        XCTAssertEqual(SwipeTyping.partnerShare(lean: 4), 0.88, accuracy: 1e-9)
-        XCTAssertEqual(SwipeTyping.partnerShare(lean: 9), 0.9, accuracy: 1e-9, "never all of it")
-        XCTAssertEqual(SwipeTyping.partnerShare(lean: -4), 0.1, accuracy: 1e-9, "never none of it")
+        XCTAssertEqual(SwipeReadings.partnerShare(lean: 0), 0.4, accuracy: 1e-9)
+        XCTAssertEqual(SwipeReadings.partnerShare(lean: 2), 0.64, accuracy: 1e-9)
+        XCTAssertEqual(SwipeReadings.partnerShare(lean: 4), 0.88, accuracy: 1e-9)
+        XCTAssertEqual(SwipeReadings.partnerShare(lean: 9), 0.9, accuracy: 1e-9, "never all of it")
+        XCTAssertEqual(SwipeReadings.partnerShare(lean: -4), 0.1, accuracy: 1e-9, "never none of it")
     }
 
     /// A word only one language reads takes that language's share; a word both read takes the

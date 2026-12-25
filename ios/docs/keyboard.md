@@ -756,19 +756,46 @@ Known gaps in these languages:
 - Polish has no language-specific never-suggest rows (only the shared
   ones), so a swipe's top reading isn't filtered for language-specific offensive
   words there.
-- The decoder's parameters are tuned on English and Spanish, so French, Polish,
-  Romanian and German accuracy is unmeasured. Romanian swipes on its own model
+- The decoder's parameters are tuned on English and Spanish, so French, Polish
+  and German accuracy is unmeasured. Romanian swipes on its own model
   (`ro.hextm`): ă, â, î, ș and ț are read on their base keys.
+- **Romanian spellings** (`SwipeReadings.respelled`): the typing model counts text typed
+  without diacritics as words ("in" commoner than "în", "sa" than "să"), and a swipe runs
+  over the same keys for every spelling of a plain word, so the model alone typed one
+  Romanian word in ten as another spelling of its keys. A Romanian swipe now reads 8
+  readings past those it needs, and the readings that are spellings of one plain word keep
+  their odds together and share them as `ro.diacritics` counts the spellings after the
+  word before (`RomanianDiacritics.scores`, the list tapped words take their diacritics
+  from), with the cheapest of their gesture costs. The plain spelling stays among the
+  readings, so the strip still offers it. A reading the list doesn't count, a spelling the
+  swipe read alone, and your own words are left. It applies wherever Romanian's model
+  reads a swipe: on Romanian's keys, and as either language of Bilingual swipe.
 - **Bilingual swipe** (`SwipeTyping+Bilingual.swift`): where bilingual autocorrect has a
   second language (`KeyboardLanguageList.partner`) that swipes too, a stroke is read by
   both languages' decoders on the keys as drawn, as Gboard's multilingual mode mixes its
   chosen languages' models ("Writing Across the World's Languages", 2019, §5.3). A word's
   language cost becomes -ln(share · P in the keys' language + (1 − share) · P in the
-  other), its gesture cost unchanged; a word both read keeps the cheaper gesture. The
+  other), its gesture cost unchanged; a word both read keeps the cheaper gesture
+  (`SwipeReadings.mixed`). Both languages' costs are weighed with the larger of the two
+  decoders' language weights: each decoder weighs its language cost 1.45 when its model
+  knows the word before and 1 otherwise, so after an English word Romanian's model lacks,
+  Romanian's readings were the cheaper ones and won on the same keys ("see" read as "se",
+  "tell" as "tel"). The
   second language's share is 0.4 with no words before, moves 0.12 for each of the last
   words only one language leans to (`AutocorrectEngine.languageLean`), and stays within
-  0.1 to 0.9. The preview reads both too. English with Română: "multumesc" swiped on
-  English's keys reads "mulțumesc".
+  0.1 to 0.9 (`SwipeReadings.partnerShare`). The preview reads both too. English with
+  Română: "multumesc" swiped on English's keys reads "mulțumesc".
+- **English with Romanian, measured** (2026-12-25, on Linux:
+  [`benchmark/swipe-linux`](../benchmark/swipe-linux/README.md), the decoder's own sources
+  on synthetic swipes of the typing gate's held-out sentences, 60,857 words of English,
+  Romanian and mixed text): with the two changes above, the first word is right for 94.2%
+  of English words (93.1% before) and 91.9% of Romanian ones (83.3%), and the word is typed
+  or in the strip for 97.8% and 98.6% (97.6% and 98.3%). Each language's decoder alone, Romanian's
+  with its spellings, gets 94.2% and 93.1%. Not yet measured on an iPhone or a simulator, where the iPhone's
+  dictionary, not the typing models, says which language the words before are in. Still
+  weak: one word of the other language inside a sentence (86.0% Romanian in English, 89.8%
+  English in Romanian), and the first word after a full stop (85.4% and 86.2%), where the
+  share starts again at 0.4.
 
 ## Record typing logs (Settings › Privacy › Advanced › Record typing logs)
 

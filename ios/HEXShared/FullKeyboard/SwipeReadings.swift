@@ -11,6 +11,21 @@ import Foundation
 /// "în", "aceasta" for "această"), and an English word after English words lost to a Romanian
 /// one on the same keys ("see" to "se", "tell" to "tel").
 nonisolated enum SwipeReadings {
+    /// The second language's share of the mix with no words before to lean on: a little under
+    /// half, so a word both languages read alike stays the keys' own.
+    static let partnerBaseShare = 0.4
+    /// How far each word before that only one language knows moves the share.
+    static let partnerShareStep = 0.12
+    /// The share never reaches 0 or 1: a word in the other language stays reachable.
+    static let partnerShareRange = 0.1...0.9
+
+    /// The second language's share after words that lean to it by `lean`
+    /// (`AutocorrectEngine.languageLean`: above zero to the second language, below to the keys').
+    static func partnerShare(lean: Int) -> Double {
+        let share = partnerBaseShare + partnerShareStep * Double(lean)
+        return min(max(share, partnerShareRange.lowerBound), partnerShareRange.upperBound)
+    }
+
     /// The keys' own readings and the second language's of one stroke as one list, cheapest
     /// first, at most `limit`. A word both read keeps the cheaper gesture and the mixture of
     /// both language costs; a word only one reads takes that one's cost and its share.

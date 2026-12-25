@@ -12,24 +12,11 @@ import Foundation
 /// bilingual autocorrect's do (`AutocorrectEngine.languageLean`).
 @MainActor
 extension SwipeTyping {
-    /// The second language's share of the mix with no words before to lean on: a little under
-    /// half, so a word both languages read alike stays the keys' own.
-    nonisolated static let partnerBaseShare = 0.4
-    /// How far each word before that only one language knows moves the share.
-    nonisolated static let partnerShareStep = 0.12
-    /// The share never reaches 0 or 1: a word in the other language stays reachable.
-    nonisolated static let partnerShareRange = 0.1...0.9
-
-    /// The second language's share for the words before the cursor.
+    /// The second language's share for the words before the cursor (`SwipeReadings.partnerShare`).
     func partnerShare() -> Double {
         guard let partner = engine.autocorrect.partner else { return 0 }
         let lean = engine.autocorrect.languageLean(partner, before: engine.swipeLeftContext)
-        return Self.partnerShare(lean: lean)
-    }
-
-    nonisolated static func partnerShare(lean: Int) -> Double {
-        let share = partnerBaseShare + partnerShareStep * Double(lean)
-        return min(max(share, partnerShareRange.lowerBound), partnerShareRange.upperBound)
+        return SwipeReadings.partnerShare(lean: lean)
     }
 
     /// The second language's decoder for `model`, or none: kept while the model is the same,

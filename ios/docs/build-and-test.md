@@ -87,3 +87,10 @@ TEST_RUNNER_HEX_SWIPE_REPLAY=/path/swipes.json xcodebuild test \
 
 See [`benchmark/typing-replay/README.md`](../benchmark/typing-replay/README.md) for the
 JSON schemas, scoring metrics, public datasets, and `convert.py` commands.
+
+### Swipe accuracy without a Mac
+
+[`benchmark/swipe-linux`](../benchmark/swipe-linux/README.md) compiles the swipe decoder's own
+sources with Swift for Linux and scores them on synthetic swipes of English, Romanian and mixed
+text; `build.sh test` runs a decoder-only test file from `HEXMobileTests` the same way. It
+covers the decoder and the bilingual mix, not the key plane or the engine.
