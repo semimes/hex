@@ -535,14 +535,31 @@ final class AccentCalloutView: UIView {
         }
     }
 
-    /// This view draws nothing itself: what it shows changed, so the canvas goes around the
-    /// menu and its shadow and draws it again, or hides and frees its bitmap while there is none.
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around what
+    /// is drawn and its shadow and draws it again, or hides and frees its bitmap while there
+    /// is no menu.
     override func setNeedsDisplay() {
         guard let menu else { return canvas.show(nil, reach: 0, in: self) }
         let reach = menu.fixedCells
             ? CalloutCanvas.shadowReach(blur: Self.fixedShadowBlur, offset: Self.fixedShadowOffset)
             : CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset)
-        canvas.show(menu.cellFrames.reduce(menu.bubbleFrame) { $0.union($1) }, reach: reach, in: self)
+        canvas.show(drawnExtent(of: menu), reach: reach, in: self)
+    }
+
+    /// What the drawing can cover: the pill, its cells, and any option wider than its cell at
+    /// full size. A custom layout's alternate can be 12 characters, and an option is centred
+    /// on its cell, never cut to it.
+    private func drawnExtent(of menu: AccentMenu) -> CGRect {
+        // The skin tones' selected option is drawn in the medium weight, the wider of its two.
+        let font = menu.fixedCells ? UIFont.systemFont(ofSize: optionFontSize, weight: .medium) : Self.font
+        var extent = menu.bubbleFrame
+        for (cell, option) in zip(menu.cellFrames, menu.options) {
+            let size = (option as NSString).size(withAttributes: [.font: font])
+            extent = extent.union(cell).union(CGRect(
+                x: cell.midX - size.width / 2, y: cell.midY - size.height / 2, width: size.width, height: size.height
+            ))
+        }
+        return extent
     }
 
     override func layoutSubviews() {

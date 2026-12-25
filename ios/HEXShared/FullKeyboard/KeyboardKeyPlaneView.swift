@@ -1109,14 +1109,28 @@ final class KeyCalloutView: UIView {
         UIBezierPath(roundedRect: balloon.bubble, cornerRadius: 12).cgPath
     }
 
-    /// This view draws nothing itself: what it shows changed, so the canvas goes around the
-    /// bubble and its shadow and draws it again, or hides while there is none.
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around what
+    /// is drawn and its shadow and draws it again, or hides while there is none.
     override func setNeedsDisplay() {
         canvas.show(
-            balloon?.bubble,
+            drawnExtent,
             reach: CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset),
             in: self
         )
+    }
+
+    /// What the drawing can cover: the bubble, and its label at full size where that is wider.
+    /// A custom layout's key can be labelled with 12 characters, and the label is centred as
+    /// `drawBubble` centres it, never cut to the bubble.
+    private var drawnExtent: CGRect? {
+        guard let balloon else { return nil }
+        let size = ((labelStyle.shows ?? label) as NSString).size(withAttributes: [.font: labelStyle.font])
+        return balloon.bubble.union(CGRect(
+            x: balloon.bubble.midX - size.width / 2,
+            y: balloon.bubble.midY - size.height / 2 + labelStyle.yOffset,
+            width: size.width,
+            height: size.height
+        ))
     }
 
     override func layoutSubviews() {

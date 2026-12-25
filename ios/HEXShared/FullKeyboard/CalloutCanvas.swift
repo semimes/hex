@@ -32,8 +32,8 @@ final class CalloutCanvas: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Shows what `draws` draws in `rect` and up to `reach` points around it (a shadow), both in
-    /// `callout`'s coordinates; nil shows nothing.
+    /// Shows what `draws` draws in `rect` (the bubble, and any text that runs past it) and up to
+    /// `reach` points around it (a shadow), both in `callout`'s coordinates; nil shows nothing.
     func show(_ rect: CGRect?, reach: CGFloat, in callout: UIView) {
         let placed = rect.map {
             Self.frame(around: $0, reach: reach, in: callout.bounds, scale: callout.traitCollection.displayScale)

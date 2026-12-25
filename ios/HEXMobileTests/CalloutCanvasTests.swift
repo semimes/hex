@@ -125,6 +125,31 @@ final class CalloutCanvasTests: XCTestCase {
         XCTAssertNil(lifted, "gone with the finger")
     }
 
+    /// A custom layout's key can carry a label far wider than its bubble, and nothing clips a
+    /// label to its bubble: the canvas reaches as far as the label at its full size. How large
+    /// the label is drawn is the pop-up's business; the canvas only has to hold all of it.
+    func testTheCanvasNeverCutsALabelWiderThanItsBubble() throws {
+        let layout = KeyboardLayout(width: keyboard.width)
+        let key = try XCTUnwrap(layout.key(.character("g")))
+        let balloon = try XCTUnwrap(layout.balloon(for: key))
+        let label = "WWWWWW"
+        let style = KeyCalloutView.letterStyle
+        let size = (label as NSString).size(withAttributes: [.font: style.font])
+        XCTAssertGreaterThan(size.width, balloon.bubble.width + 60, "the label must reach past the bubble's shadow")
+        let text = CGRect(
+            x: balloon.bubble.midX - size.width / 2, y: balloon.bubble.midY - size.height / 2 + style.yOffset,
+            width: size.width, height: size.height
+        )
+        XCTAssertTrue(keyboard.contains(text), "and stay on the keyboard, so only the canvas could cut it")
+
+        let callout = KeyCalloutView(frame: keyboard)
+        callout.show(balloon, label: label)
+        XCTAssertTrue(callout.canvasFrame.contains(text), "\(callout.canvasFrame) vs \(text)")
+        let drawn = try XCTUnwrap(inkBounds(keyboard.size, alpha: 200) { callout.layer.render(in: $0) })
+        XCTAssertGreaterThan(drawn.minX, callout.canvasFrame.minX + 1, "the ink stops inside the canvas, not at its edge")
+        XCTAssertLessThan(drawn.maxX, callout.canvasFrame.maxX - 1)
+    }
+
     /// The keyboard resized under a held key (turned, or the emoji search's lift): the canvas
     /// follows the callout's new bounds.
     func testTheCanvasFollowsTheCalloutWhenItIsResized() throws {
@@ -178,6 +203,27 @@ final class CalloutCanvasTests: XCTestCase {
         callout.show(nil)
         XCTAssertTrue(callout.isHidden)
         XCTAssertEqual(callout.canvasFrame, .zero)
+    }
+
+    /// A custom layout's alternate can be 12 characters, wider than its cell and, at the
+    /// menu's outer end, than the pill, and nothing clips an option to its cell: the canvas
+    /// reaches as far as the option at its full size.
+    func testTheCanvasNeverCutsAnOptionWiderThanItsCell() throws {
+        let layout = KeyboardLayout(width: keyboard.width)
+        let key = try XCTUnwrap(layout.key(.character("e")))
+        let long = "mmmmmmmmmmmm"
+        let menu = AccentMenu.build(for: key.frame, rawOptions: ["e", "é", long], in: layout.width)
+        let cell = menu.cellFrames[try XCTUnwrap(menu.options.firstIndex(of: long))]
+        let size = (long as NSString).size(withAttributes: [.font: AccentCalloutView.font])
+        let text = CGRect(x: cell.midX - size.width / 2, y: cell.midY - size.height / 2, width: size.width, height: size.height)
+        XCTAssertGreaterThan(text.maxX, menu.bubbleFrame.maxX + 30, "the option must reach past the pill's shadow")
+        XCTAssertLessThan(text.maxX, keyboard.maxX, "and stay on the keyboard, so only the canvas could cut it")
+
+        let callout = AccentCalloutView(frame: keyboard)
+        callout.show(menu)
+        XCTAssertTrue(callout.canvasFrame.contains(text.intersection(keyboard)), "\(callout.canvasFrame) vs \(text)")
+        let drawn = try XCTUnwrap(inkBounds(keyboard.size, alpha: 200) { callout.layer.render(in: $0) })
+        XCTAssertLessThan(drawn.maxX, callout.canvasFrame.maxX - 1, "the ink stops inside the canvas, not at its edge")
     }
 
     /// The emoji panel's skin tones use the same view with cells of their own and a wider shadow.
