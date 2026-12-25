@@ -1145,6 +1145,16 @@ app, a warm session and the Action Button each kept 59.8 s.
   left the app" (the full keyboard's strip, with Paste), or on one line in
   the dictation bar: a keyboard can't tell the screen locking from leaving
   the app, so it names both. What was said after the lock is not recorded.
+- An in-keyboard dictation whose transcription fails with the keyboard open (the
+  speech model ran out of memory or stopped with an error) shows why and loses its
+  recording. Labs › **Keep a failed dictation** (off by default,
+  `experiments.keepFailedDictation`, `KeepFailedDictationSettings`) keeps the
+  recording in the same record instead. Once the message is gone and, while only
+  Hex's speech models dictate, a model is loaded, the keyboard reads it once more
+  and offers the text as Paste dictation. It never goes in by itself, since you may
+  have typed it by then. A second failure deletes it, and so does a newer dictation
+  left in the same record. A dictation that ends while one is read again waits for the
+  model. A warm session's failed dictation is still lost.
 - ✓, a tap on the live words or a push-to-talk release keeps what was said up to
   the tap. The capture page hands its audio over 4,096 samples (85 ms at 48 kHz)
   at a time, and its stop used to drop the part-filled buffer, so the recording

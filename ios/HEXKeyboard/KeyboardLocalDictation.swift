@@ -1030,19 +1030,25 @@ final class KeyboardLocalDictation {
     /// A recording an earlier keyboard closed during and never transcribed (iOS ended it while
     /// the screen was locked): transcribe it now and hold its text, as that keyboard would have.
     private func recoverLeftRecording(now: TimeInterval) {
-        guard #available(iOS 26.0, *), let record = KeyboardInterruptedRecording.load(),
+        guard #available(iOS 26.0, *), Self.recovering == nil, let record = KeyboardInterruptedRecording.load(),
               !Self.transcribingJobs.contains(record.jobID) else { return }
         guard !record.isExpired(at: now), FileManager.default.fileExists(atPath: record.url.path) else {
             KeyboardInterruptedRecording.clear(jobID: record.jobID)
             return
         }
+        // A failed one is tried only once more, so it waits for the model of Hex's it needs.
+        guard record.failed != true || !OwnSpeechModelsSettings().isActive()
+                || KeyboardParakeet.shared.isFree || KeyboardCohereNano.shared.isFree else { return }
         Self.transcribingJobs.insert(record.jobID)
         let preferences = DictationPipeline.Preferences.current(style: KeyboardBridge().style, corrections: corrections())
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
-        Task {
+        Self.recovering = Task {
             defer {
+                Self.recovering = nil
                 Self.transcribingJobs.remove(record.jobID)
                 KeyboardInterruptedRecording.clear(jobID: record.jobID)
+                // Its own record may be gone, replaced by a newer one.
+                try? FileManager.default.removeItem(at: record.url)
             }
             do {
                 let (heard, language, _) = try await KeyboardTranscription.transcribe(
@@ -1056,7 +1062,8 @@ final class KeyboardLocalDictation {
                     text: steps.formatted,
                     heard: steps.translated == nil ? steps.heard : nil,
                     document: record.document,
-                    stoppedAfter: record.cutShort ? record.seconds : nil
+                    stoppedAfter: record.cutShort ? record.seconds : nil,
+                    offerOnly: record.failed
                 )
             } catch {
                 KeyboardProbeLog.shared.write("a left recording didn't transcribe: \(Self.describe(error))")
@@ -1089,14 +1096,17 @@ final class KeyboardLocalDictation {
     }
     #endif
 
-    private static func hold(resultID: String, text: String, heard: String?, document: UUID?, stoppedAfter: TimeInterval? = nil) {
+    private static func hold(
+        resultID: String, text: String, heard: String?, document: UUID?, stoppedAfter: TimeInterval? = nil, offerOnly: Bool? = nil
+    ) {
         KeyboardBridge().heldDictation = KeyboardHeldDictation(
             id: resultID,
             text: text,
             heard: heard,
             document: document,
             finishedAt: Date().timeIntervalSince1970,
-            stoppedAfter: stoppedAfter
+            stoppedAfter: stoppedAfter,
+            offerOnly: offerOnly
         )
         KeyboardProbeLog.shared.write("held a dictation for the next keyboard: \(text.count) chars")
     }
@@ -1104,18 +1114,26 @@ final class KeyboardLocalDictation {
     /// The jobs this keyboard process is transcribing, which no keyboard view may start again
     /// from the recording they left (`recoverLeftRecording`).
     private static var transcribingJobs: Set<String> = []
+    /// The left recording being read. A dictation that ends meanwhile waits for it, since a
+    /// model reads one recording at a time and would turn the dictation away.
+    private static var recovering: Task<Void, Never>?
 
     /// Keeps `job`'s recording for whichever keyboard comes next, in case iOS ends this one
     /// before it has transcribed it (`KeyboardInterruptedRecording`).
-    private static func leaveRecording(of job: Job) {
+    private static func leaveRecording(of job: Job, failed: Bool? = nil) {
         guard let recording = job.recording else { return }
+        // One is kept at a time: the one it replaces goes with its file, unless it's being read.
+        if let older = KeyboardInterruptedRecording.load(), older.jobID != job.id, !transcribingJobs.contains(older.jobID) {
+            KeyboardInterruptedRecording.clear(jobID: older.jobID)
+        }
         KeyboardInterruptedRecording(
             jobID: job.id,
             fileName: recording.fileName,
             document: job.document,
             seconds: recording.seconds,
             cutShort: job.stoppedAfter != nil,
-            at: Date().timeIntervalSince1970
+            at: Date().timeIntervalSince1970,
+            failed: failed
         ).save()
     }
 
@@ -1183,6 +1201,7 @@ final class KeyboardLocalDictation {
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
+            await Self.recovering?.value
             do {
                 let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
                 // A recording left for the next keyboard stays until its text is held.
@@ -1241,8 +1260,10 @@ final class KeyboardLocalDictation {
                     )
                 ))
             } catch {
-                // Given up on with the keyboard gone, its recording waits for the next keyboard.
-                if !(job.interrupted && Task.isCancelled) {
+                if !Task.isCancelled, !EmptyCapture.endsQuietly(error), KeepFailedDictationSettings().isEnabled {
+                    Self.leaveRecording(of: job, failed: true)
+                } else if !(job.interrupted && Task.isCancelled) {
+                    // Given up on with the keyboard gone, its recording waits for the next keyboard.
                     try? FileManager.default.removeItem(at: url)
                     KeyboardInterruptedRecording.clear(jobID: job.id)
                 }

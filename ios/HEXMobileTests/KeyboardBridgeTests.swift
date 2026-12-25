@@ -220,6 +220,31 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertTrue(KeyboardJobWatchdog.isStalled(.transcribing, lastProgress: 100, now: 230))
     }
 
+    /// Labs › Keep a failed dictation: off until turned on, and a failed dictation's text, once
+    /// read again, is only offered. You may have typed it by then, so it never goes in by
+    /// itself, not even fresh in its own field. Records from an earlier build aren't failed ones.
+    func testAFailedDictationsTextIsOnlyOffered() throws {
+        let suiteName = "hex.tests.failedDictation.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        XCTAssertFalse(KeepFailedDictationSettings(defaults: defaults).isEnabled, "the lab starts off")
+        KeepFailedDictationSettings(defaults: defaults).isEnabled = true
+        XCTAssertTrue(KeepFailedDictationSettings(defaults: defaults).isEnabled)
+
+        let field = UUID()
+        let bridge = KeyboardBridge(defaults: defaults)
+        bridge.heldDictation = KeyboardHeldDictation(
+            id: "retried", text: "Ne vedem la zece.", heard: nil, document: field, finishedAt: 1_000, offerOnly: true
+        )
+        let held = try XCTUnwrap(bridge.heldDictation)
+        XCTAssertEqual(held.delivery(in: field, at: 1_001), .offer)
+        XCTAssertEqual(held.delivery(in: nil, at: 1_001), .offer)
+        XCTAssertEqual(held.delivery(in: field, at: 1_000 + KeyboardSnapshot.resultOfferWindow), .expired)
+
+        let old = Data(#"{"jobID":"a","fileName":"keyboard-a.wav","seconds":2,"cutShort":true,"at":1000}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(KeyboardInterruptedRecording.self, from: old).failed)
+    }
+
     /// The screen locked mid-dictation: the keyboard stops and keeps what was said, and leaves
     /// the recording for the next keyboard in case iOS ends this one (it freezes a keyboard
     /// seconds after the lock) before it has transcribed it. The text, once held, says for a

@@ -127,6 +127,8 @@ final class KeyboardParakeet {
 
     /// A load is under way (the first one compiles the model, and its footprint rises).
     var isLoading: Bool { loadTask != nil }
+    /// Loaded, with nothing being read.
+    var isFree: Bool { loaded != nil && !isTranscribing }
 
     /// A load past this is logged; it goes on, and Hex's row stops saying it's getting ready.
     static let loadPatience: TimeInterval = 180

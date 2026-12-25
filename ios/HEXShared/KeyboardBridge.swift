@@ -423,6 +423,8 @@ nonisolated struct KeyboardHeldDictation: Codable, Equatable, Sendable {
     let finishedAt: TimeInterval
     /// Where its recording stopped when the keyboard closed during it (`KeyboardInterruptedRecording`).
     var stoppedAfter: TimeInterval? = nil
+    /// Only offered as Paste dictation, even in its own field (Labs › Keep a failed dictation).
+    var offerOnly: Bool? = nil
 
     /// How long after it finished it still goes straight into its own field.
     static let insertWindow: TimeInterval = 30
@@ -439,7 +441,7 @@ nonisolated struct KeyboardHeldDictation: Codable, Equatable, Sendable {
         let age = now - finishedAt
         guard age < KeyboardSnapshot.resultOfferWindow else { return .expired }
         let sameField = self.document == nil || document == nil || self.document == document
-        return sameField && age < Self.insertWindow ? .insert : .offer
+        return sameField && age < Self.insertWindow && offerOnly != true ? .insert : .offer
     }
 }
 
