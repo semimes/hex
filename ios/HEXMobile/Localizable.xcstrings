@@ -6831,6 +6831,26 @@
         }
       }
     },
+    "Keep a failed dictation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留失败的听写"
+          }
+        }
+      }
+    },
+    "If the keyboard can't write a dictation, it keeps the recording, tries once more and offers the text as Paste dictation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果键盘无法转写听写内容，会保留录音并再试一次，然后以“粘贴听写”提供文字"
+          }
+        }
+      }
+    },
     "Show what goes in" : {
       "localizations" : {
         "zh-Hans" : {

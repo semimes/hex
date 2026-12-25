@@ -25,6 +25,12 @@ final class KeyboardLocalDictation {
         /// Whether the preview showed words for this dictation when it stopped, which Labs ›
         /// Show what goes in needs to hold the text it inserts (`ShowWhatGoesInSettings`).
         var previewShown = false
+        /// When the stop was asked for (✓, or a push-to-talk release).
+        var stopAskedAt: TimeInterval?
+        /// The probe log's time since then: the last audio, the microphone closed, the text in.
+        var sinceStop: String {
+            stopAskedAt.map { "\(Int(((Date().timeIntervalSince1970 - $0) * 1000).rounded())) ms after the stop" } ?? "no stop asked"
+        }
 
         init(id: String, document: UUID?, preferences: DictationPipeline.Preferences) {
             self.id = id
@@ -322,7 +328,8 @@ final class KeyboardLocalDictation {
     }
 
     func markDelivered(resultID: String) {
-        if case .finished(_, let result) = session, result.id == resultID {
+        if case .finished(let job, let result) = session, result.id == resultID {
+            KeyboardProbeLog.shared.write("text in, \(job.sinceStop)")
             setSession(.idle)
         }
     }
@@ -803,8 +810,14 @@ final class KeyboardLocalDictation {
                     break
                 }
             }
-        case .stopped:
+        case .lastAudio:
             finishRecording(jobID: jobID)
+        case .stopped:
+            // Without a last buffer (a context that wasn't running), the stop itself ends it.
+            finishRecording(jobID: jobID)
+            if let job = session.job, job.id == jobID {
+                log.write("microphone closed, \(job.sinceStop)")
+            }
         case .failed(let message):
             guard isCapturing(jobID) else { return }
             capture?.stop(discardPendingBuffer: true)
@@ -855,6 +868,7 @@ final class KeyboardLocalDictation {
 
     func stop() {
         guard case .active(var state) = session else { return }
+        state.job.stopAskedAt = state.job.stopAskedAt ?? Date().timeIntervalSince1970
         switch state.resources {
         case .awaitingAudioSession, .awaitingPage, .awaitingFirstAudio:
             guard !state.stopRequested else { return }
@@ -1016,19 +1030,25 @@ final class KeyboardLocalDictation {
     /// A recording an earlier keyboard closed during and never transcribed (iOS ended it while
     /// the screen was locked): transcribe it now and hold its text, as that keyboard would have.
     private func recoverLeftRecording(now: TimeInterval) {
-        guard #available(iOS 26.0, *), let record = KeyboardInterruptedRecording.load(),
+        guard #available(iOS 26.0, *), Self.recovering == nil, let record = KeyboardInterruptedRecording.load(),
               !Self.transcribingJobs.contains(record.jobID) else { return }
         guard !record.isExpired(at: now), FileManager.default.fileExists(atPath: record.url.path) else {
             KeyboardInterruptedRecording.clear(jobID: record.jobID)
             return
         }
+        // A failed one is tried only once more, so it waits for the model of Hex's it needs.
+        guard record.failed != true || !OwnSpeechModelsSettings().isActive()
+                || KeyboardParakeet.shared.isFree || KeyboardCohereNano.shared.isFree else { return }
         Self.transcribingJobs.insert(record.jobID)
         let preferences = DictationPipeline.Preferences.current(style: KeyboardBridge().style, corrections: corrections())
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
-        Task {
+        Self.recovering = Task {
             defer {
+                Self.recovering = nil
                 Self.transcribingJobs.remove(record.jobID)
                 KeyboardInterruptedRecording.clear(jobID: record.jobID)
+                // Its own record may be gone, replaced by a newer one.
+                try? FileManager.default.removeItem(at: record.url)
             }
             do {
                 let (heard, language, _) = try await KeyboardTranscription.transcribe(
@@ -1042,7 +1062,8 @@ final class KeyboardLocalDictation {
                     text: steps.formatted,
                     heard: steps.translated == nil ? steps.heard : nil,
                     document: record.document,
-                    stoppedAfter: record.cutShort ? record.seconds : nil
+                    stoppedAfter: record.cutShort ? record.seconds : nil,
+                    offerOnly: record.failed
                 )
             } catch {
                 KeyboardProbeLog.shared.write("a left recording didn't transcribe: \(Self.describe(error))")
@@ -1075,14 +1096,17 @@ final class KeyboardLocalDictation {
     }
     #endif
 
-    private static func hold(resultID: String, text: String, heard: String?, document: UUID?, stoppedAfter: TimeInterval? = nil) {
+    private static func hold(
+        resultID: String, text: String, heard: String?, document: UUID?, stoppedAfter: TimeInterval? = nil, offerOnly: Bool? = nil
+    ) {
         KeyboardBridge().heldDictation = KeyboardHeldDictation(
             id: resultID,
             text: text,
             heard: heard,
             document: document,
             finishedAt: Date().timeIntervalSince1970,
-            stoppedAfter: stoppedAfter
+            stoppedAfter: stoppedAfter,
+            offerOnly: offerOnly
         )
         KeyboardProbeLog.shared.write("held a dictation for the next keyboard: \(text.count) chars")
     }
@@ -1090,24 +1114,34 @@ final class KeyboardLocalDictation {
     /// The jobs this keyboard process is transcribing, which no keyboard view may start again
     /// from the recording they left (`recoverLeftRecording`).
     private static var transcribingJobs: Set<String> = []
+    /// The left recording being read. A dictation that ends meanwhile waits for it, since a
+    /// model reads one recording at a time and would turn the dictation away.
+    private static var recovering: Task<Void, Never>?
 
     /// Keeps `job`'s recording for whichever keyboard comes next, in case iOS ends this one
     /// before it has transcribed it (`KeyboardInterruptedRecording`).
-    private static func leaveRecording(of job: Job) {
+    private static func leaveRecording(of job: Job, failed: Bool? = nil) {
         guard let recording = job.recording else { return }
+        // One is kept at a time: the one it replaces goes with its file, unless it's being read.
+        if let older = KeyboardInterruptedRecording.load(), older.jobID != job.id, !transcribingJobs.contains(older.jobID) {
+            KeyboardInterruptedRecording.clear(jobID: older.jobID)
+        }
         KeyboardInterruptedRecording(
             jobID: job.id,
             fileName: recording.fileName,
             document: job.document,
             seconds: recording.seconds,
             cutShort: job.stoppedAfter != nil,
-            at: Date().timeIntervalSince1970
+            at: Date().timeIntervalSince1970,
+            failed: failed
         ).save()
     }
 
     private func finishRecording(jobID: String) {
         releaseSend(sent: false)
         guard case .active(let state) = session, state.job.id == jobID else { return }
+        // The page hasn't been asked to start this one: the last one's microphone just closed.
+        if case .awaitingAudioSession = state.resources { return }
         guard case .streaming(var sink, let startedAt) = state.resources else {
             stopUnstartedCapture(reason: "stopped before audio arrived")
             return
@@ -1132,7 +1166,7 @@ final class KeyboardLocalDictation {
             )
             return
         }
-        KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames) \(KeyboardProbeLog.memory())")
+        KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames), last audio \(job.sinceStop) \(KeyboardProbeLog.memory())")
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
         #endif
@@ -1167,6 +1201,7 @@ final class KeyboardLocalDictation {
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
+            await Self.recovering?.value
             do {
                 let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
                 // A recording left for the next keyboard stays until its text is held.
@@ -1225,8 +1260,10 @@ final class KeyboardLocalDictation {
                     )
                 ))
             } catch {
-                // Given up on with the keyboard gone, its recording waits for the next keyboard.
-                if !(job.interrupted && Task.isCancelled) {
+                if !Task.isCancelled, !EmptyCapture.endsQuietly(error), KeepFailedDictationSettings().isEnabled {
+                    Self.leaveRecording(of: job, failed: true)
+                } else if !(job.interrupted && Task.isCancelled) {
+                    // Given up on with the keyboard gone, its recording waits for the next keyboard.
                     try? FileManager.default.removeItem(at: url)
                     KeyboardInterruptedRecording.clear(jobID: job.id)
                 }
