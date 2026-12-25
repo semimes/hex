@@ -48,23 +48,39 @@ nonisolated enum RomanianDiacritics {
         }
     }
 
+    /// The word "before" a sentence's first word: the list counts how each word starts a sentence
+    /// under it ("Școala" far oftener than "Școală").
+    static let sentenceStart = "^"
+
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
-    /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil.
+    /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil;
+    /// `previous` is `sentenceStart` for a sentence's first word. Beside a word, a spelling starts
+    /// from its own share, moved as that word moves every word of its form (`endingOdds`), and
+    /// its own sightings there then count against that.
     static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
         guard let line = list.text(of: plain) else { return [] }
         let family = spellings(line.prefix { $0 != "|" })
         let total = family.reduce(0) { $0 + $1.1 }
-        let left = context(line, "<", previous, family: family), right = context(line, ">", next, family: family)
-        return family.map { spelling, n in
-            let prior = (n + 0.5) / (total + 0.5 * Double(family.count))
-            var score = log(prior)
-            for context in [left, right] where !context.isEmpty {
-                let seen = context.reduce(0) { $0 + $1.1 }
-                let here = context.first { $0.0 == spelling }?.1 ?? 0
-                score += log((here + contextWeight * prior) / (seen + contextWeight) / prior)
+        let shares = family.map { ($0.1 + 0.5) / (total + 0.5 * Double(family.count)) }
+        let forms = endings(of: family)
+        var scores = shares.map { log($0) }
+        for (mark, word) in [("<" as Character, previous), (">", next)] {
+            let context = context(line, mark, word, family: family)
+            var expected = shares
+            if forms.contains(where: { $0 != nil }), let odds = endingOdds(mark, word, in: list) {
+                expected = zip(shares, forms).map { $0 * ($1 == 0 ? odds.a : $1 == 1 ? odds.ă : 1) }
+                let sum = expected.reduce(0, +)
+                expected = expected.map { $0 / sum }
+            } else if context.isEmpty {
+                continue
             }
-            return (spelling, score)
+            let seen = context.reduce(0) { $0 + $1.1 }
+            for i in family.indices {
+                let here = context.first { $0.0 == family[i].0 }?.1 ?? 0
+                scores[i] += log((here + contextWeight * expected[i]) / (seen + contextWeight) / shares[i])
+            }
         }
+        return zip(family, scores).map { ($0.0, $1) }
     }
 
     /// The spelling of `plain` the words around it favour over `current`, or nil to keep `current`.
