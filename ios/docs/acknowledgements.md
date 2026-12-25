@@ -16,10 +16,10 @@ The app shows these under Settings › Acknowledgements (`HEXMobile/Acknowledgem
   times; capitalization lists store each word's share of capitalized uses. German, French
   and Italian use corpus spellings, retaining French and Italian elisions. English and
   Spanish use the spelling lists below.
-- **Romanian Wikipedia and Tatoeba:** Romanian's diacritics list (ro.diacritics), how each
-  word typed without diacritics is spelled with them and which words around it choose the
-  spelling, is counted from the Romanian Wikipedia (https://ro.wikipedia.org), text licensed
-  under Creative Commons Attribution-ShareAlike 4.0
+- **Romanian Wikipedia, Wikisource and Tatoeba:** Romanian's diacritics list (ro.diacritics),
+  how each word typed without diacritics is spelled with them and which words around it choose
+  the spelling, is counted from the Romanian Wikipedia (https://ro.wikipedia.org) and Wikisource
+  (https://ro.wikisource.org), text licensed under Creative Commons Attribution-ShareAlike 4.0
   (https://creativecommons.org/licenses/by-sa/4.0/), and Tatoeba's Romanian sentences
   (https://tatoeba.org), licensed under Creative Commons Attribution 2.0 France
   (https://creativecommons.org/licenses/by/2.0/fr/), by their contributors. Hex keeps only

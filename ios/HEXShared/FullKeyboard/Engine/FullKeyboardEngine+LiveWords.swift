@@ -117,10 +117,11 @@ extension FullKeyboardEngine {
     /// autocorrect makes of that word (an apostrophe, an accent, a capital). Never autocorrect's
     /// fix of the letters typed, which would swap a word that already shows right for another.
     /// Nil to leave it as it shows.
-    func replacementOnSpace(of word: LiveWord, before: String) -> (original: String, replacement: String)? {
+    func replacementOnSpace(of word: LiveWord, before: String, ending: String) -> (original: String, replacement: String)? {
         let whole = word.spelled(word.decoder.finished(known: autocorrect.knowsAsTyped(word.typed)))
         let fix = autocorrect.replacementOnSpace(
-            beforeInput: before.dropLast(word.shown.count) + whole, field: field, autocorrectionType: target.autocorrectionType
+            beforeInput: before.dropLast(word.shown.count) + whole, field: field, autocorrectionType: target.autocorrectionType,
+            ending: ending
         )
         let final = fix?.replacement ?? whole
         return final == word.shown ? nil : (word.shown, final)

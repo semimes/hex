@@ -48,23 +48,44 @@ nonisolated enum RomanianDiacritics {
         }
     }
 
+    /// The word "before" a sentence's first word and the one "after" its last: the list counts
+    /// how each word starts and ends a sentence under them ("Școala" starts far more sentences
+    /// than "Școală", which ends far more).
+    static let sentenceStart = "^", sentenceEnd = "$"
+
+    /// Whether `ending`, what finishes a word, ends its sentence: a full stop, "!", "?" or return.
+    static func endsSentence(_ ending: String) -> Bool { [".", "!", "?", "\n"].contains(ending) }
+
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
-    /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil.
+    /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil;
+    /// `previous` is `sentenceStart` for a sentence's first word and `next` `sentenceEnd` for its
+    /// last. Beside a word, a spelling starts
+    /// from its own share, moved as that word moves every word of its form (`endingOdds`), and
+    /// its own sightings there then count against that.
     static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
         guard let line = list.text(of: plain) else { return [] }
         let family = spellings(line.prefix { $0 != "|" })
         let total = family.reduce(0) { $0 + $1.1 }
-        let left = context(line, "<", previous, family: family), right = context(line, ">", next, family: family)
-        return family.map { spelling, n in
-            let prior = (n + 0.5) / (total + 0.5 * Double(family.count))
-            var score = log(prior)
-            for context in [left, right] where !context.isEmpty {
-                let seen = context.reduce(0) { $0 + $1.1 }
-                let here = context.first { $0.0 == spelling }?.1 ?? 0
-                score += log((here + contextWeight * prior) / (seen + contextWeight) / prior)
+        let shares = family.map { ($0.1 + 0.5) / (total + 0.5 * Double(family.count)) }
+        let forms = endings(of: family)
+        var scores = shares.map { log($0) }
+        for (mark, word) in [("<" as Character, previous), (">", next)] {
+            let context = context(line, mark, word, family: family)
+            var expected = shares
+            if forms.contains(where: { $0 != nil }), let odds = endingOdds(mark, word, in: list) {
+                expected = zip(shares, forms).map { $0 * ($1 == 0 ? odds.a : $1 == 1 ? odds.ă : 1) }
+                let sum = expected.reduce(0, +)
+                expected = expected.map { $0 / sum }
+            } else if context.isEmpty {
+                continue
             }
-            return (spelling, score)
+            let seen = context.reduce(0) { $0 + $1.1 }
+            for i in family.indices {
+                let here = context.first { $0.0 == family[i].0 }?.1 ?? 0
+                scores[i] += log((here + contextWeight * expected[i]) / (seen + contextWeight) / shares[i])
+            }
         }
+        return zip(family, scores).map { ($0.0, $1) }
     }
 
     /// The spelling of `plain` the words around it favour over `current`, or nil to keep `current`.
@@ -99,6 +120,11 @@ nonisolated enum RomanianDiacritics {
         return total > 0 ? family.filter { $0.0 != plain }.reduce(0) { $0 + $1.1 } / total : 0
     }
 
+    /// `plain`'s commonest spelling with a mark; nil for a word the list lacks or only has plain.
+    static func marked(_ plain: String, in list: HexWordList) -> String? {
+        list.text(of: plain).flatMap { line in spellings(line.prefix { $0 != "|" }).first { $0.0 != plain }?.0 }
+    }
+
     @MainActor static var bundled: HexWordList? { HexWordList.bundled("ro", "diacritics") }
 }
 
@@ -129,9 +155,22 @@ extension AutocorrectEngine {
         guard leans == 0 else { return leans > 0 }
         if fixed { return false }
         if !knowsAsTyped(token) { return true }
-        // A word rare in English that Romanian nearly always writes with its marks ("si" is "și").
+        // A word rare in English that Romanian nearly always writes with its marks ("si" is "și"),
+        // and uses at least as much as English uses the plain word: "tie", "rational" and "polite"
+        // stay, as "ție", "rațional" and "polițe" are the rarer. The share alone without both models.
         guard !isCommon(token), let list = RomanianDiacritics.bundled else { return false }
-        return RomanianDiacritics.markedShare(of: RomanianDiacritics.fold(token.lowercased()), in: list) >= 0.95
+        let plain = RomanianDiacritics.fold(token.lowercased())
+        guard RomanianDiacritics.markedShare(of: plain, in: list) >= 0.95 else { return false }
+        guard let english = modelCost(of: token), let marked = RomanianDiacritics.marked(plain, in: list),
+              let romanian = partner.modelCost(of: marked) else { return true }
+        return romanian <= english && romanian < .infinity
+    }
+
+    /// -ln P of `word` in this language's typing model (`isCommon`'s): infinite for a word it
+    /// lacks, nil without a model.
+    private func modelCost(of word: String) -> Double? {
+        guard let model = contextModel ?? decoder?.model, model.language == language.rawValue else { return nil }
+        return model.index(of: word.lowercased()).map { model.unigramCost($0) } ?? .infinity
     }
 
     /// Above zero the words lean Romanian: a word with ă, â, î, ș or ț, or one only Romanian
@@ -157,12 +196,14 @@ extension AutocorrectEngine {
     /// and a word you put back or keep stays. A capital autocorrect gave a word you typed in
     /// lowercase (English's "Maine" for "maine") goes with the respelling. `around` are the
     /// sentence's words beside it (`romanianDiacriticsApply`). A name the decoder spelled is left.
+    /// A sentence's first word (`startsSentence`, no `previous`) is chosen as one.
     func romanianSpelling(of word: String, typed token: String, previous: String?, next: String?, startsSentence: Bool,
                           around: [String]) -> String? {
         let lower = word.lowercased()
         let caseOf = RomanianDiacritics.fold(lower) == RomanianDiacritics.fold(token.lowercased()) ? token : word
-        // With two languages, a sentence's first word waits for the next to say which it is in.
-        if next == nil, around.isEmpty, workingPartner != nil { return nil }
+        // With two languages, a sentence's first word waits for the next to say which it is in
+        // (a sentence of one word has none: "Cat." stays).
+        if next == nil || next == RomanianDiacritics.sentenceEnd, around.isEmpty, workingPartner != nil { return nil }
         let fixed = RomanianDiacritics.fold(lower) != RomanianDiacritics.fold(token.lowercased())
         // A name `ro.spellings` capitalises ("bucurești") keeps the decoder's marks: the list
         // counts lowercase words only, so it sees a name's plain links and file names alone.
@@ -174,10 +215,24 @@ extension AutocorrectEngine {
               let list = RomanianDiacritics.bundled,
               let spelled = RomanianDiacritics.choice(
                   for: RomanianDiacritics.fold(lower), current: lower,
-                  previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
+                  previous: previous.map { RomanianDiacritics.fold($0.lowercased()) }
+                      ?? (startsSentence ? RomanianDiacritics.sentenceStart : nil),
                   next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
               ) else { return nil }
         return Self.matchCase(of: caseOf, onto: spelled)
+    }
+
+    /// `romanianSpelling` as `ending` (a space, a closing mark, or "\n" for return) finishes
+    /// `token`, which autocorrect left as `word`: after the word before it, and before its
+    /// sentence's end when `ending` is one.
+    func romanianSpelling(of word: String, typed token: String, ending: String) -> String? {
+        let before = beforeInput ?? ""
+        return romanianSpelling(
+            of: word, typed: token, previous: Self.previousWord(before, token: token),
+            next: RomanianDiacritics.endsSentence(ending) ? RomanianDiacritics.sentenceEnd : nil,
+            startsSentence: Self.startsSentence(before: before, token: token),
+            around: Self.sentenceWords(before.hasSuffix(token) ? String(before.dropLast(token.count)) : before)
+        )
     }
 
     /// The other spelling the strip offers for `word`, finished between `previous` and `next`
