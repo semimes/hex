@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import UIKit
 import XCTest
 @testable import HEX
@@ -26,6 +27,21 @@ final class SettingsHierarchyTests: XCTestCase {
         // No size class reads as an iPhone.
         XCTAssertEqual(HexLayout.column(for: nil), 500)
         XCTAssertEqual(HexLayout.practiceColumn(for: nil), 500)
+    }
+
+    func testHomeHasTwoColumnsOnlyWhereBothFit() {
+        func two(_ width: CGFloat, _ sizeClass: UserInterfaceSizeClass? = .regular, _ type: DynamicTypeSize = .large) -> Bool {
+            HexLayout.homeHasTwoColumns(width: width, sizeClass: sizeClass, typeSize: type)
+        }
+        XCTAssertTrue(two(1180), "an 11-inch iPad, turned")
+        XCTAssertTrue(two(820), "an 11-inch iPad, upright")
+        XCTAssertTrue(two(744), "an iPad mini, upright")
+        XCTAssertTrue(two(951), "the iPhone Duo, unfolded")
+        XCTAssertFalse(two(678), "half of a 13-inch iPad: a regular width, but each column would be under an iPhone's")
+        XCTAssertFalse(two(956, .compact))
+        XCTAssertFalse(two(1180, nil))
+        XCTAssertTrue(two(820, .regular, .xxxLarge))
+        XCTAssertFalse(two(1180, .regular, .accessibility1), "rows need the whole width at the accessibility sizes")
     }
 
     func testLiveDictationModeMapsCleanlyToExistingSettingsKeys() {

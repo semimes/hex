@@ -9,7 +9,8 @@ render.
 
 Home scrolls: the
 Hex header (with "Ready" or "Finish setup ›" on the right, swapping with the recording and warm-mic pills),
-Dictate, the keyboard as it looks now (with the full keyboard only: its theme and key size,
+the next setup step while one is left (see [Setup](onboarding-and-setup.md#setup)), Dictate,
+the keyboard as it looks now (with the full keyboard only: its theme and key size,
 `KeyboardLookPreview`; a tap opens Look), then three cards of settings groups, each row with a
 line saying what the page holds (`SettingsPage.homeCards`, `summary`), then **iOS Settings ↗**
 (Hex's page in iOS Settings), **Run setup again** and **What's new** (see
@@ -38,8 +39,11 @@ switch that shows it while it's hidden. A new settings row needs an entry in the
 `SettingsSearchTests` fails without one.
 
 In a wide window (a regular width: the iPhone Duo unfolded, an iPad) Home is two columns
-from the top: the header, Dictate, its transcript and model cards on the left; the keyboard's
-preview, the groups and every link below them on the right. The Settings pages keep one column, 680 pt wide,
+from the top, at most 1100 pt together: the header, the next setup step, Dictate, its transcript
+and model cards, the keyboard's preview and the app's links on the left; the settings search and
+the groups on the right. Each column needs 320 pt, so a window under 688 pt (half of a 13-inch
+iPad in Split View) and the accessibility text sizes get an iPhone's one column
+(`HexLayout.homeHasTwoColumns`), up to 680 pt wide. The Settings pages keep one column, 680 pt wide,
 each page's title lined up with its cards' leading edge. An iPhone (compact width) keeps its
 500 pt column everywhere.
 
@@ -137,7 +141,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard
-added, Full Access not confirmed yet), `setup-sheet`, `setup-sheet-microphone`
+added, Full Access not confirmed yet), `setup-keyboard` (Home before the keyboard is added),
+`setup-sheet`, `setup-sheet-keyboard`, `setup-sheet-microphone`
 (before iOS has asked for the microphone), and
 `settings-<page>[-on][-end]` for any `SettingsPage` raw value (`dictation`, `speechModel`,
 `look`, `keyboard`, `languages`, `typing`, `haptics`, `sidekick`, `profiles`, `statistics`,

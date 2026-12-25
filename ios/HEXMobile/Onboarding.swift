@@ -110,6 +110,9 @@ struct OnboardingView: View {
     let monitor: KeyboardSetupMonitor
     let keyboardSpeech: KeyboardSpeechPreparation
     @Binding var page: OnboardingPage?
+    /// How tall a page gets in a wide window, where it's centred: its button stays near what it's
+    /// about instead of at the bottom of an iPad.
+    @ScaledMetric(relativeTo: .body) private var widePageHeight: CGFloat = 640
     @Namespace private var pillSpace
     @State private var tryText = OnboardingFixture.current == .tryDone ? "On my way, see you at ten." : ""
     @State private var fixtureModel: OnboardingModel? = OnboardingView.initialFixtureModel
@@ -141,11 +144,14 @@ struct OnboardingView: View {
     }
 
     /// The practice step's field matches the keyboard under it in a wide window, so its column
-    /// takes the whole safe area; every other page keeps the column.
+    /// takes the whole safe area; every other page keeps an iPhone's column.
     private var columnWidth: CGFloat? {
-        page == .practice
-            ? HexLayout.practiceColumn(for: sizeClass)
-            : HexLayout.column(for: sizeClass)
+        page == .practice ? HexLayout.practiceColumn(for: sizeClass) : HexLayout.compactColumn
+    }
+
+    /// The practice step stays at the top, over the keyboard.
+    private var columnHeight: CGFloat? {
+        sizeClass == .regular && page != .practice ? widePageHeight : nil
     }
 
     var body: some View {
@@ -188,7 +194,7 @@ struct OnboardingView: View {
                 EmptyView()
             }
         }
-        .frame(maxWidth: columnWidth)
+        .frame(maxWidth: columnWidth, maxHeight: columnHeight)
         .padding(.horizontal, HexTheme.pageMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.onboardingPillSpace, reduceMotion ? nil : pillSpace)
@@ -486,12 +492,19 @@ private struct OnboardingPermissionsPage: View {
 
     private var microphoneDone: Bool { monitor.microphone == .granted }
     private var keyboardDone: Bool { monitor.keyboardAdded == true }
+    /// iOS has asked for the microphone, whatever the answer, and the keyboard isn't added yet:
+    /// the page and its button turn to that.
+    private var keyboardIsNext: Bool { monitor.keyboardAdded == false && monitor.microphone != .undetermined }
 
-    /// Before iOS's microphone prompt, Hex's own buttons say Continue or Open Settings, never
-    /// Allow (App Review 5.1.1(iv)).
+    /// The page's button always does the next step. Before iOS's microphone prompt, Hex's own
+    /// buttons say Continue or Open Settings, never Allow (App Review 5.1.1(iv)).
     private func continueTapped() {
-        if monitor.microphone == .undetermined {
-            monitor.requestMicrophone { onContinue() }
+        if keyboardIsNext {
+            openSettings(openURL)
+        } else if monitor.microphone == .undetermined {
+            monitor.requestMicrophone {
+                if monitor.keyboardAdded != false { onContinue() }
+            }
         } else {
             onContinue()
         }
@@ -501,9 +514,35 @@ private struct OnboardingPermissionsPage: View {
         VStack(spacing: 0) {
             OnboardingTopBar(model: model, onSkip: nil)
             Spacer(minLength: 16)
+            // Scrolls only where it doesn't fit: a turned iPhone, or large text.
+            ViewThatFits(in: .vertical) {
+                steps
+                ScrollView { steps }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 16)
+            OnboardingPrivacyLine()
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 14)
+                .onboardingStagger(4)
+            OnboardingPrimaryButton(title: keyboardIsNext ? "Open Settings" : "Continue", action: continueTapped)
+                .padding(.bottom, 12)
+                .onboardingStagger(5)
+        }
+        .animation(HexMotion.reducedFade, value: keyboardIsNext)
+        .task(id: microphoneDone && keyboardDone) {
+            guard OnboardingFixture.autoAdvances, microphoneDone, keyboardDone else { return }
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled else { return }
+            onContinue()
+        }
+    }
+
+    private var steps: some View {
+        VStack(spacing: 0) {
             VStack(spacing: 10) {
-                OnboardingTitle("Let Hex hear you")
-                Text("Hex listens only after you tap the Hex key.")
+                OnboardingTitle(keyboardIsNext ? "Add the Hex keyboard" : "Let Hex hear you")
+                Text(keyboardIsNext ? "Type and talk with Hex in any app." : "Hex listens only after you tap the Hex key.")
                     .font(.body)
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.center)
@@ -541,8 +580,8 @@ private struct OnboardingPermissionsPage: View {
             .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
             .onboardingStagger(2)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Keyboards  ›  Hex Keyboard  ›  Allow Full Access")
+            VStack(alignment: .leading, spacing: 12) {
+                KeyboardSteps(keyboardAdded: false)
                 Button {
                     withAnimation(HexMotion.reducedFade) { showsKeyboardFallback.toggle() }
                 } label: {
@@ -563,20 +602,6 @@ private struct OnboardingPermissionsPage: View {
             .opacity(keyboardDone ? 0 : 1)
             .accessibilityHidden(keyboardDone)
             .onboardingStagger(3)
-
-            Spacer(minLength: 16)
-            OnboardingPrivacyLine()
-                .padding(.bottom, 14)
-                .onboardingStagger(4)
-            OnboardingPrimaryButton(title: "Continue", enabled: monitor.keyboardAdded != false, action: continueTapped)
-                .padding(.bottom, 12)
-                .onboardingStagger(5)
-        }
-        .task(id: microphoneDone && keyboardDone) {
-            guard OnboardingFixture.autoAdvances, microphoneDone, keyboardDone else { return }
-            try? await Task.sleep(for: .seconds(0.8))
-            guard !Task.isCancelled else { return }
-            onContinue()
         }
     }
 }
@@ -947,9 +972,12 @@ private struct OnboardingPracticePage: View {
             }
             .accessibilityElement(children: .combine)
 
+            KeyboardSteps(keyboardAdded: true)
+
             OnboardingSecondaryButton(title: "Open Settings", icon: "gearshape.fill") {
                 openSettings(openURL)
             }
+            .frame(maxWidth: HexLayout.compactColumn)
         }
         .padding(16)
         .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
@@ -972,6 +1000,13 @@ enum OnboardingLeft: Equatable {
         if keyboardAdded == false { return .keyboard }
         if !fullAccessOn { return .fullAccess }
         return .nothing
+    }
+
+    /// The step Home's card shows: the keyboard before the microphone, as typing needs only the
+    /// keyboard. Never the model, which Home's Dictate bar sets up and follows.
+    static func homeStep(microphoneGranted: Bool, keyboardAdded: Bool?, fullAccessOn: Bool) -> Self {
+        let keyboard = resolve(modelReady: true, microphoneGranted: true, keyboardAdded: keyboardAdded, fullAccessOn: fullAccessOn)
+        return keyboard == .nothing && !microphoneGranted ? .microphone : keyboard
     }
 
     /// Try again goes back to the practice: worth it once Settings has the microphone or the

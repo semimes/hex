@@ -2163,12 +2163,62 @@
         }
       }
     },
-    "Keyboards  ›  Hex Keyboard  ›  Allow Full Access" : {
+    "Tap Keyboards" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "键盘  ›  Hex Keyboard  ›  允许完全访问"
+            "value" : "轻点“键盘”"
+          }
+        }
+      }
+    },
+    "Turn on Hex Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“Hex Keyboard”"
+          }
+        }
+      }
+    },
+    "Add the Hex keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Hex 键盘"
+          }
+        }
+      }
+    },
+    "Switch to the Hex keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 Hex 键盘"
+          }
+        }
+      }
+    },
+    "Type and talk with Hex in any app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在任何 App 中用 Hex 打字和说话。"
+          }
+        }
+      }
+    },
+    "Your voice never leaves this iPad." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的声音不会离开这台 iPad。"
           }
         }
       }

@@ -204,7 +204,10 @@ struct OnboardingFailure: View {
 /// The lock line under Setting up Hex and the permissions.
 struct OnboardingPrivacyLine: View {
     var body: some View {
-        Label("Your voice never leaves this iPhone.", systemImage: "lock")
+        Label(
+            KeyboardSettingsPage.runsOnIPad ? "Your voice never leaves this iPad." : "Your voice never leaves this iPhone.",
+            systemImage: "lock"
+        )
             .font(.subheadline)
             .foregroundStyle(HexTheme.textMuted)
             .multilineTextAlignment(.center)
@@ -278,7 +281,7 @@ struct OnboardingPermissionRow: View {
     }
 }
 
-/// The one filled action on a page.
+/// The one filled action on a page, no wider than an iPhone's column in a wide window.
 struct OnboardingPrimaryButton: View {
     let title: LocalizedStringKey
     var enabled = true
@@ -296,6 +299,8 @@ struct OnboardingPrimaryButton: View {
         .buttonStyle(OnboardingPressStyle())
         .disabled(!enabled)
         .animation(HexMotion.reducedFade, value: enabled)
+        .frame(maxWidth: HexLayout.compactColumn)
+        .frame(maxWidth: .infinity)
     }
 }
 

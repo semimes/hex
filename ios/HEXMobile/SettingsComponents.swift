@@ -4,8 +4,12 @@ import SwiftUI
 enum HexLayout {
     /// An iPhone's column.
     static let compactColumn: CGFloat = 500
-    /// A wide window's: the settings pages and onboarding.
+    /// A wide window's: the settings pages, and Home where it's too narrow for two columns.
     static let wideColumn: CGFloat = 680
+    /// Home's two columns together, so its rows don't stretch across a turned iPad.
+    static let homeWidth: CGFloat = 1100
+    /// The narrowest either of Home's two columns gets, about the smallest iPhone's.
+    private static let homeColumnMinimum: CGFloat = 320
 
     /// The column a screen's content sits in: 500 pt on an iPhone, 680 in a wide window.
     static func column(for sizeClass: UserInterfaceSizeClass?) -> CGFloat {
@@ -16,6 +20,15 @@ enum HexLayout {
     /// it takes the whole safe area; an iPhone keeps its 500 pt.
     static func practiceColumn(for sizeClass: UserInterfaceSizeClass?) -> CGFloat? {
         sizeClass == .regular ? nil : compactColumn
+    }
+
+    /// Whether Home has room for two columns: by the window's own width, as an iPad's Split View
+    /// can be a regular width and still too narrow, and never at the accessibility text sizes.
+    static func homeHasTwoColumns(
+        width: CGFloat, sizeClass: UserInterfaceSizeClass?, typeSize: DynamicTypeSize = .large
+    ) -> Bool {
+        sizeClass == .regular && !typeSize.isAccessibilitySize
+            && width >= 2 * homeColumnMinimum + 3 * HexTheme.pageMargin
     }
 }
 
@@ -392,8 +405,9 @@ struct SettingsSegments<Item: Hashable>: View {
 /// Simulator scenes for the home screen and its pages (`--snap-state <name>`):
 ///
 /// - `settings-home`: home, everything ready. `setup`: home, keyboard added but Full Access
-///   not confirmed yet. `setup-sheet`: the same, with the setup sheet open;
-///   `setup-sheet-microphone`: the sheet before iOS has asked for the microphone.
+///   not confirmed yet; `setup-keyboard`: before the keyboard is added. `setup-sheet`: `setup`
+///   with the setup sheet open; `setup-sheet-keyboard`: the sheet before the keyboard is added;
+///   `setup-sheet-microphone`: before iOS has asked for the microphone.
 ///   A scene with `-noaccess` (`setup-sheet-noaccess`, `settings-keyboard-noaccess`) has the
 ///   keyboard report Full Access off.
 /// - `settings-<page>` opens a page (`dictation`, `keyboard`, `privacy`, `experiments`) with
