@@ -183,6 +183,34 @@ final class KeyboardThemeTests: XCTestCase {
         }
     }
 
+    /// Whatever colours a made theme picks, Automatic labels read at 4.5:1 on every state of its
+    /// keys and dimmed on the space bar, and the return key's glyph at 3:1.
+    func testEveryMadeThemeKeepsItsLabelsLegible() {
+        let steps: [UInt32] = [0x00, 0x33, 0x66, 0x99, 0xCC, 0xFF]
+        for r in steps {
+            for g in steps {
+                for b in steps {
+                    let color = RGB(r << 16 | g << 8 | b)
+                    let style = KeyboardThemeDocument(name: "Any", keys: color, returnKey: color).style
+                    let palette = FullKeyboardPalette(isDark: false, style: style)
+                    for (role, fill) in [
+                        ("pressed", palette.keyPressedFill), ("held", palette.keyHeldFill),
+                        ("special key held", palette.functionHeldFill), ("space held", palette.spaceHeldFill),
+                        ("pop-up", palette.bubbleFill), ("accent choice", palette.accentSelectFill),
+                    ] {
+                        XCTAssertGreaterThanOrEqual(contrast(palette.keyText, fill), 4.5, "\(color.string) \(role)")
+                    }
+                    let muted = over(palette.keyTextMuted, palette.keyFill)
+                    XCTAssertGreaterThanOrEqual(contrast(muted, palette.keyFill), 4.45, "\(color.string) space bar's language")
+                    XCTAssertGreaterThanOrEqual(contrast(palette.actionInk, palette.actionFill), 3, "\(color.string) return key")
+                }
+            }
+        }
+        for preset in KeyboardTheme.allCases {
+            XCTAssertEqual(FullKeyboardPalette(isDark: true, theme: preset).actionInk, .white, preset.rawValue)
+        }
+    }
+
     /// A theme draws no panel of its own: the keyboard's background stays clear over iOS's
     /// glass with every theme, and the palette still follows the field's light or dark, so the
     /// strip and the emoji panel match the band iOS draws above and below the keys.

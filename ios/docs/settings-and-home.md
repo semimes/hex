@@ -174,11 +174,13 @@ on), for every theme; the previews draw the size the keyboard uses.
 A made theme is one small JSON file (`KeyboardThemeDocument`): `{"format":
 "hex.keyboard-theme", "version": 1, "id", "name", "keys": "#RRGGBB", "returnKey":
 "#RRGGBB", "labels": "automatic|light|dark", "material": "solid|gloss|glass"}`. Pressed,
-held and pop-up colours are derived from `keys` by the presets' OKLCH steps. A newer version
-or another format is refused; an unknown material or labels value reads as Solid or
-Automatic. Made themes are an array under the App Group key `keyboard.themes`, and
-`settings.keyboardTheme` holds a preset's name or `custom:<UUID>`; a missing theme draws
-Automatic, and turning Key colors off draws Automatic without deleting any.
+held and pop-up colours are derived from `keys` by the presets' OKLCH steps, a state whose label
+would drop under 4.5:1 stepping the other way. The space bar's language name is dimmed only as far
+as it reads at 4.5:1, and the return key's glyph is black where white would be under 3:1
+(`KeyboardLegibility.swift`). A newer version or another format is refused; an unknown material
+or labels value reads as Solid or Automatic. Made themes are an array under the App Group key
+`keyboard.themes`, and `settings.keyboardTheme` holds a preset's name or `custom:<UUID>`; a
+missing theme draws Automatic, and turning Key colors off draws Automatic without deleting any.
 
 ## What's new (`HEXMobile/WhatsNew/`)
 

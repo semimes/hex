@@ -52,7 +52,7 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Sidekick: on, and floating over the keys now (`FullKeyboardView+Sidekick`).
     var sidekickOn = false
     var sidekick: SidekickView?
-    var sidekickPage = SidekickPage.main
+    var sidekickPage = SidekickPage.main { didSet { if sidekickPage != oldValue { activeSidekick?.turnPage() } } }
     var sidekickReload: DispatchWorkItem?
     /// What Sidekick's Undo can take back, and whether it is doing so (`FullKeyboardView+Undo`).
     var undoStack = KeyboardUndoStack()

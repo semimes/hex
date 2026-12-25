@@ -79,18 +79,28 @@ final class SidekickHost: UIView {
             }
             return
         }
-        let view = pinned ?? SidekickView()
-        view.frame = column
-        view.palette = keyboard.palette
-        view.metrics = layout.metrics
-        view.hexLeads = leading
-        if pinned == nil {
+        if let pinned { return place(pinned, in: column, layout: layout, leading: leading) }
+        // Laid out in place first: pinning animates this layout, and a new view's cells would
+        // otherwise start from its corner. It fades in there as the keys make room.
+        let view = SidekickView()
+        UIView.performWithoutAnimation {
+            place(view, in: column, layout: layout, leading: leading)
             pinned = view
             view.isPinned = true
             addSubview(view)
             keyboard.dismissStyleMenu()
             keyboard.fill(view)
             keyboard.syncJoinsUnfoldedKeyboard()
+            view.layoutIfNeeded()
+            view.alpha = 0
         }
+        view.alpha = 1
+    }
+
+    private func place(_ view: SidekickView, in column: CGRect, layout: KeyboardLayout, leading: Bool) {
+        view.frame = column
+        view.palette = keyboard.palette
+        view.metrics = layout.metrics
+        view.hexLeads = leading
     }
 }

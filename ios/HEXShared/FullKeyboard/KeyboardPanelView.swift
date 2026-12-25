@@ -241,7 +241,7 @@ final class KeyboardPanelView: UIView {
                 label.textColor = palette.keyText
             case .accent:
                 backgroundColor = isHighlighted ? palette.actionPressedFill : palette.actionFill
-                label.textColor = .white
+                label.textColor = palette.actionInk
             case .plain:
                 backgroundColor = isHighlighted ? palette.chipFill : .clear
                 label.textColor = palette.textMuted

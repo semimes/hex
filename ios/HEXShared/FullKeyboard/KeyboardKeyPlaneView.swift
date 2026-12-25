@@ -188,7 +188,7 @@ final class KeyboardKeyPlaneView: UIView {
                 let ink: UIColor = if !returnIsEnabled {
                     palette.returnDisabledInk
                 } else if activeAction {
-                    .white
+                    palette.actionInk
                 } else {
                     palette.keyText
                 }
@@ -1087,11 +1087,11 @@ final class KeyCalloutView: UIView {
             context.restoreGState()
         }
 
+        let shown = labelStyle.shows ?? label
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: labelStyle.font,
+            .font: labelStyle.font.fitting(shown, width: balloon.bubble.width - 8),
             .foregroundColor: palette.keyText,
         ]
-        let shown = labelStyle.shows ?? label
         let size = (shown as NSString).size(withAttributes: attributes)
         (shown as NSString).draw(
             at: CGPoint(x: balloon.bubble.midX - size.width / 2, y: balloon.bubble.midY - size.height / 2 + labelStyle.yOffset),

@@ -178,14 +178,19 @@ final class SidekickView: UIView {
     func open(_ id: SidekickPanelID) {
         guard panels.contains(where: { $0.id == id }) else { return }
         if id != current {
+            if current != nil { turnPage() }
             endSession()
             note = nil
-            body.contentOffset = .zero
         }
         current = id
         for tab in tabs { tab.isOpen = tab.panel.id == id }
         shownContent = nil
         reload()
+    }
+
+    /// Another panel, or another page of the open one, is about to show: it starts at its top.
+    func turnPage() {
+        body.contentOffset = .zero
     }
 
     /// Asks for the open panel again, drawing it only where something shows differently, so a
@@ -437,6 +442,9 @@ final class SidekickView: UIView {
         }
         body.contentSize = CGSize(width: area.width, height: max(0, CGFloat(rows.count) * (height + Self.gap) - Self.gap))
         body.alwaysBounceVertical = body.contentSize.height > area.height + 0.5
+        // Fewer rows than before, as after a paste: no staying scrolled past the last one.
+        let end = max(0, body.contentSize.height - area.height)
+        if body.contentOffset.y > end, !body.isTracking, !body.isDecelerating { body.contentOffset.y = end }
         session?.view.frame = area
     }
 
@@ -496,7 +504,7 @@ final class SidekickView: UIView {
 
         private func refresh() {
             pill.backgroundColor = isHovered ? palette.actionFill : isOpen ? palette.keyFill : isHighlighted ? palette.chipFill : .clear
-            let ink = isHovered ? .white : isOpen ? palette.keyText : palette.textMuted
+            let ink = isHovered ? palette.actionInk : isOpen ? palette.keyText : palette.textMuted
             icon.tintColor = ink
             name.textColor = ink
             accessibilityTraits = isOpen ? [.button, .selected] : .button
@@ -581,8 +589,8 @@ final class SidekickView: UIView {
             case .danger: UIColor(HexTheme.danger)
             default: onKey ? palette.keyText : palette.textBase
             }
-            label.textColor = isHovered ? .white : ink
-            icon.tintColor = isHovered ? .white : (onKey ? palette.keyTextMuted : cell.look == .tool ? palette.textBase : palette.textMuted)
+            label.textColor = isHovered ? palette.actionInk : ink
+            icon.tintColor = isHovered ? palette.actionInk : (onKey ? palette.keyTextMuted : cell.look == .tool ? palette.textBase : palette.textMuted)
             for view in [label, icon] as [UIView] { view.alpha = cell.enabled ? 1 : 0.35 }
         }
 
