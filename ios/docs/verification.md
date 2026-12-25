@@ -301,6 +301,17 @@ What the simulator proves and what only a physical iPhone can.
   GPU memory, not on an iPhone's; `keyboard-capture-probe.log` records each
   step's footprint, peak and headroom, and keeps only its newest 256 KB once it
   passes 512 KB.
+- **Key pop-up and accent bitmaps:** The key pop-up's view and the held key's accents'
+  each cover the whole keyboard so the bubble can sit over any key, and each drew itself,
+  so iOS kept a bitmap of the whole keyboard for each: 3.5 MB on an iPhone 17 Pro upright
+  (1206 x 759 pixels, 4 bytes each), more with the number row or on an iPad. The pop-up's
+  was there from the keyboard's first frame, also on a docked iPad, which shows no pop-up,
+  and was cleared and filled again for every key; the accents' came with the first held key
+  and stayed. The emoji panel held its own two the same way. Each now draws in a view the
+  size of its bubble and shadow (`CalloutCanvas`): about 0.3 MB for a pop-up, kept between
+  keys, and an accent menu's only while it is open. `CalloutCanvasTests` check that each
+  bubble is drawn where it was. These sizes are computed from the views' sizes; the change
+  is unmeasured (no `footprint` run, and the numbers above are from before it).
 - **Without Full Access:** Verified in the simulator with the keyboard in a
   real hosted field (`--snap-state hosted-keyboard`) and Full Access off: a
   fresh install mounts the full keyboard and offers no in-keyboard dictation;

@@ -392,7 +392,9 @@ nonisolated struct AccentMenu: Equatable, Sendable {
     }
 }
 
-/// Floating callout view that renders an active `AccentMenu` over the key plane.
+/// Floating callout view that renders an active `AccentMenu` over the key plane. It covers the
+/// keys but holds no bitmap of them: the menu is drawn in `canvas`, which is only as large as
+/// the menu and is freed when the menu closes.
 @MainActor
 final class AccentCalloutView: UIView {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
@@ -401,13 +403,21 @@ final class AccentCalloutView: UIView {
     var optionFontSize: CGFloat = 22 { didSet { setNeedsDisplay() } }
     /// An option set apart from the rest by a hairline (an emoji's untoned form).
     var separatedOption: String? { didSet { setNeedsDisplay() } }
+    private let canvas = CalloutCanvas()
+    static let shadowOffset = CGSize(width: 0, height: 1)
+    static let shadowBlur: CGFloat = 6
+    /// The skin-tone picker's shadow.
+    static let fixedShadowOffset = CGSize(width: 0, height: 3)
+    static let fixedShadowBlur: CGFloat = 10
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
         backgroundColor = .clear
         isUserInteractionEnabled = false
-        contentMode = .redraw
+        canvas.freesBitmapWhenHidden = true
+        canvas.draws = { [weak self] context in self?.drawMenu(in: context) }
+        addSubview(canvas)
     }
 
     @available(*, unavailable)
@@ -417,19 +427,41 @@ final class AccentCalloutView: UIView {
         guard menu != self.menu else { return }
         self.menu = menu
         isHidden = menu == nil
-        setNeedsDisplay()
+        placeCanvas()
+    }
+
+    /// Around the menu and its shadow, and drawn again.
+    private func placeCanvas() {
+        guard let menu else { return canvas.show(nil, reach: 0, in: self) }
+        let reach = menu.fixedCells
+            ? CalloutCanvas.shadowReach(blur: Self.fixedShadowBlur, offset: Self.fixedShadowOffset)
+            : CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset)
+        canvas.show(menu.cellFrames.reduce(menu.bubbleFrame) { $0.union($1) }, reach: reach, in: self)
+    }
+
+    /// The canvas's frame, for tests: empty while no menu shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        placeCanvas()
+    }
+
+    /// The menu is the canvas's to draw, and only while it shows: this view draws nothing itself.
+    override func setNeedsDisplay() {
+        if !canvas.isHidden { canvas.setNeedsDisplay() }
     }
 
     /// Apple's options are 21.5 pt, selected or not.
     static let font = UIFont.systemFont(ofSize: 21.5, weight: .regular)
 
-    override func draw(_ rect: CGRect) {
-        guard let menu, let context = UIGraphicsGetCurrentContext() else { return }
+    private func drawMenu(in context: CGContext) {
+        guard let menu else { return }
         if menu.fixedCells { return drawFixed(menu, in: context) }
         let pill = UIBezierPath(roundedRect: menu.bubbleFrame, cornerRadius: AccentMenu.cornerRadius)
 
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: palette.bubbleShadow.cgColor)
+        context.setShadow(offset: Self.shadowOffset, blur: Self.shadowBlur, color: palette.bubbleShadow.cgColor)
         context.addPath(pill.cgPath)
         context.setFillColor(palette.bubbleFill.cgColor)
         context.fillPath()
@@ -480,7 +512,7 @@ final class AccentCalloutView: UIView {
         let pill = UIBezierPath(roundedRect: menu.bubbleFrame, cornerRadius: 12)
 
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 3), blur: 10, color: palette.popupShadow.cgColor)
+        context.setShadow(offset: Self.fixedShadowOffset, blur: Self.fixedShadowBlur, color: palette.popupShadow.cgColor)
         context.addPath(pill.cgPath)
         context.setFillColor(palette.popupFill.cgColor)
         context.fillPath()

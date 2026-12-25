@@ -1011,19 +1011,24 @@ private final class GlyphFadeTicker: NSObject {
     }
 }
 
-/// The pop-up balloon over a pressed key in portrait.
+/// The pop-up balloon over a pressed key in portrait. It covers the keys but holds no bitmap
+/// of them: the bubble is drawn in `canvas`, which is only as large as the bubble.
 @MainActor
 final class KeyCalloutView: UIView {
     var palette = FullKeyboardPalette(isDark: false)
     private var balloon: KeyBalloon?
     private var label = ""
+    private let canvas = CalloutCanvas()
+    static let shadowOffset = CGSize(width: 0, height: 1)
+    static let shadowBlur: CGFloat = 6
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
         backgroundColor = .clear
         isUserInteractionEnabled = false
-        contentMode = .redraw
+        canvas.draws = { [weak self] context in self?.drawBubble(in: context) }
+        addSubview(canvas)
     }
 
     @available(*, unavailable)
@@ -1035,7 +1040,29 @@ final class KeyCalloutView: UIView {
         self.balloon = balloon
         self.label = label
         labelStyle = style
-        setNeedsDisplay()
+        placeCanvas()
+    }
+
+    /// Around the bubble and its shadow, and drawn again.
+    private func placeCanvas() {
+        canvas.show(
+            balloon?.bubble,
+            reach: CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset),
+            in: self
+        )
+    }
+
+    /// The canvas's frame, for tests: empty while no bubble shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        placeCanvas()
+    }
+
+    /// The bubble is the canvas's to draw, and only while it shows: this view draws nothing itself.
+    override func setNeedsDisplay() {
+        if !canvas.isHidden { canvas.setNeedsDisplay() }
     }
 
     /// How long the pop-up stays after the finger lifts, as Apple's does.
@@ -1059,11 +1086,11 @@ final class KeyCalloutView: UIView {
     /// own font scaled the same way.
     private(set) var labelStyle = KeyCalloutView.letterStyle
 
-    override func draw(_ rect: CGRect) {
-        guard let balloon, let context = UIGraphicsGetCurrentContext() else { return }
+    private func drawBubble(in context: CGContext) {
+        guard let balloon else { return }
         let path = Self.path(for: balloon)
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: palette.bubbleShadow.cgColor)
+        context.setShadow(offset: Self.shadowOffset, blur: Self.shadowBlur, color: palette.bubbleShadow.cgColor)
         context.addPath(path)
         context.setFillColor(palette.bubbleFill.cgColor)
         context.fillPath()
