@@ -5,8 +5,11 @@ Sources:
 - emoji-test.txt 18.0 (Unicode License v3): the emoji, their order, groups, versions
   and skin tones
 - CLDR 49 annotations and annotationsDerived (Unicode License v3): names and keywords
-  in English, Norwegian, Spanish and German
-- scripts/emoji-aliases-en.txt (Hex's own): chat words such as "congrats" and "bday"
+  in English, Norwegian, Spanish, German and Romanian
+- scripts/emoji-aliases-<lang>.txt (Hex's own): chat words such as "congrats" and "bday";
+  English's join every language's index
+- scripts/emoji-lookalikes-ro.txt (Hex's own): words that name an emoji in Romanian or in
+  English and mean something else in the other
 
     scripts/build-emoji-data.py [--sources DIR] [--no-aliases] [--out DIR]
 
@@ -34,7 +37,7 @@ EMOJI_TEST_SHA256 = "8f3735cda1f92a779d78af67cf86066bb1f07143dc22f2ac29394d9bc57
 CLDR_TAG = "release-49"
 CLDR_BASE = f"https://raw.githubusercontent.com/unicode-org/cldr/{CLDR_TAG}/common"
 # Hex's keyboard layouts; CLDR files Norwegian Bokmål under "no".
-LANGUAGES = {"en": "en", "nb": "no", "es": "es", "de": "de"}
+LANGUAGES = {"en": "en", "nb": "no", "es": "es", "de": "de", "ro": "ro"}
 HERE = pathlib.Path(__file__).resolve().parent
 
 # The panel's categories, in the order its bar shows them.
@@ -65,7 +68,14 @@ og jeg du det er en et ei som pa til med har av ikke vi de den seg for om fra va
 el la los las un una y o que de del en es por con para lo se su al mi tu yo muy ya
 der die das und ist ich nicht ein eine zu mit sich auf fur dem den im es wir ihr sie aber auch so
 """.split()
-STOP = set(STOPWORDS)
+# Romanian's, only in its own index: the other four share the list above.
+ROMANIAN_STOPWORDS = """
+ale am ar are as asa asta astea asta atat au ba ca cam care ce cea cel cei cele cine cu cum da daca dar de deci
+deja din doar dupa ea ei el eu fara fi fie fost foarte iar ii il imi in inca isi iti la le lui mai mea mei mele meu
+mi mult multa ne nici noi noua nu numai o ori pai pana pe pentru prin sa sau se si spre sub sunt sunteti suntem ta tai
+tale tau te ti toata toate tot toti tu un una unde unei unor unui va vei veti voi vom vor vreau
+""".split()
+RULES = ("never", "en", "ro", "spelled")
 
 
 def fold(text):
@@ -138,6 +148,25 @@ def parse_emoji(text):
     return bases
 
 
+def read_lookalikes(path):
+    """Each rule's words; "spelled" keeps the marks, by the word they fold to."""
+    found = {rule: set() for rule in RULES}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if raw and not raw.startswith("#"):
+            rule, listed = raw.split(":", 1)
+            found[rule].update(listed.split())
+    return found
+
+
+def read_aliases(path, position):
+    aliases = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if raw and not raw.startswith("#"):
+            word, targets = raw.split("\t")
+            aliases.append((word, [position[e] for e in targets.split(" ") if e in position]))
+    return aliases
+
+
 def to_string(points):
     return "".join(chr(p) for p in points)
 
@@ -172,7 +201,8 @@ def family(name):
 
 
 class Index:
-    def __init__(self, count):
+    def __init__(self, count, stopwords):
+        self.stopwords = stopwords
         self.words = {}  # key -> {entry: weight}
         self.phrases = {}
         self.alias_keys = set()
@@ -189,7 +219,7 @@ class Index:
         for part in parts:
             if part not in self.search_names[entry]:
                 self.search_names[entry].append(part)
-        content = [p for p in parts if p not in STOP and len(p) >= 2]
+        content = [p for p in parts if p not in self.stopwords and len(p) >= 2]
         # A one-word name ("pizza") is the strongest match there is.
         weight = 1.0 if len(content) <= 1 else 0.75
         if len(content) == 1:
@@ -204,7 +234,7 @@ class Index:
         for part in parts:
             if part not in self.search_keywords[entry] and part not in self.search_names[entry]:
                 self.search_keywords[entry].append(part)
-        content = [p for p in parts if p not in STOP and len(p) >= 2]
+        content = [p for p in parts if p not in self.stopwords and len(p) >= 2]
         if len(parts) > 1:
             if len(parts) <= 4:
                 self._add(self.phrases, " ".join(parts), entry, 0.85 * scale)
@@ -253,23 +283,25 @@ def main():
     ordered = [b for _, b in sorted(enumerate(bases), key=lambda item: (CATEGORIES[item[1][1]], item[0]))]
     position = {to_string(b[0]): i for i, b in enumerate(ordered)}
     tables = {lang: annotations(ann[lang], der[lang]) for lang in LANGUAGES}
-    aliases = []
+    aliases = {}
     if not args.no_aliases:
-        for raw in (HERE / "emoji-aliases-en.txt").read_text(encoding="utf-8").splitlines():
-            if raw and not raw.startswith("#"):
-                word, targets = raw.split("\t")
-                aliases.append((word, [position[e] for e in targets.split(" ") if e in position]))
+        aliases = {lang: read_aliases(HERE / f"emoji-aliases-{lang}.txt", position) for lang in ("en", "ro")}
+    lookalikes = read_lookalikes(HERE / "emoji-lookalikes-ro.txt")
 
     families = {}
     for lang in LANGUAGES:
         langs = [lang] if lang == "en" else [lang, "en"]
-        index = Index(len(ordered))
+        stopwords = STOPWORDS
+        if lang == "ro":
+            stopwords = list(dict.fromkeys(STOPWORDS + ROMANIAN_STOPWORDS))
+        index = Index(len(ordered), set(stopwords))
         english_names = []
         for i, (points, _, _, test_name, _) in enumerate(ordered):
             emoji = to_string(points)
             for rank, source in enumerate(langs):
-                # English beside another layout counts a little less than the layout's own words.
-                scale = 1.0 if rank == 0 else 0.85
+                # English beside another layout counts a little less than the layout's own words,
+                # except beside Romanian, whose keyboard types both languages alike.
+                scale = 1.0 if rank == 0 or lang == "ro" else 0.85
                 name, keywords = tables[source].get(emoji.replace("️", ""), ("", []))
                 if source == "en":
                     english_names.append(name or test_name)
@@ -280,18 +312,26 @@ def main():
                 index.name(name, i, scale)
                 for keyword in keywords:
                     index.keyword(keyword, i, scale)
-        if langs[-1] == "en":
-            for word, entries in aliases:
+        if lang == "ro":
+            # Search still finds them: it reads each emoji's own words.
+            for word in lookalikes["never"]:
+                index.words.pop(word, None)
+        for source in langs:
+            for word, entries in aliases.get(source, []):
                 index.alias(word, entries)
 
         lines = [
             "# Generated by scripts/build-emoji-data.py; do not edit.\n",
             "# Unicode emoji-test.txt 18.0 and CLDR 49 (Unicode License v3, LICENSE-Unicode.txt),\n",
-            "# and Hex's own chat words (scripts/emoji-aliases-en.txt).\n",
+            f"# and Hex's own chat words (scripts/emoji-aliases-{'ro.txt, -' if lang == 'ro' else ''}en.txt).\n",
             "# S stopwords; E emoji, category, version, skin tones, family, name, search words\n",
             "# (name's | keywords'); W word, entry:weight...; P phrase, entry:weight...\n",
-            "S\t" + " ".join(STOPWORDS) + "\n",
+            "S\t" + " ".join(stopwords) + "\n",
         ]
+        if lang == "ro":
+            lines.insert(-1, "# L words of one of the two languages (en, ro) or only as spelled (EmojiLookalikes)\n")
+            for rule in RULES[1:]:
+                lines.append(f"L\t{rule}\t{' '.join(sorted(lookalikes[rule]))}\n")
         for i, (points, group, version, _, tones) in enumerate(ordered):
             name = english_names[i]
             family_id = families.setdefault(family(name), len(families))

@@ -1,0 +1,15 @@
+# Words that name an emoji in one of the Romanian keyboard's two languages and mean something
+# else in the other, or in Romanian without its marks. One rule a line, then its words.
+#
+# never: too common in another sense to say anything about an emoji.
+# en: an emoji's word in English only ("cat" 🐱; Romanian "cât" is "how much").
+# ro: an emoji's word in Romanian only ("nor" ☁️).
+# spelled: an emoji's word only with these marks ("pește" 🐟; "peste" is "over").
+
+never: limba leu pana cupa pica tasta buton semnul far rosie za cancer mate luna plina
+never: jos sus plus textul dansul vamale trening naturale familiale ideale
+en: ai cat no drum camera home star house fire hot look rock ten sun man bat great deal seat ram key leo late done game
+en: sari lime mom rip label won bone leg plane pet salt bell fly foot jar arrow crown pick pot dna cook tea ill nap ray cute trip pie rose
+ro: case nor pat nod lift sake slap casa paine pita caro cal val pace vapor castor brad mere suc rac elan zar os
+ro: serial tort pup dorm carte genial duh bani vara stele joc slip ceas bomba microscop
+spelled: pește fată prinț rât mătură cocoș ușă ușa ață paște paști râs râd măr plâns rață șort duș

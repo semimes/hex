@@ -1,0 +1,329 @@
+# Hex's own Romanian chat words for emoji: written for Hex, not Unicode data.
+# word<TAB>emoji, best first. Spelled with their marks; the index drops them.
+mersi	🙏 😊 ❤️
+mulțumesc	🙏 😊 ❤️
+mulțumim	🙏 😊 ❤️
+mulțumiri	🙏 😊 ❤️
+mulțam	🙏 😊
+scuze	😔 🙏 😅
+iartă-mă	😔 🙏 🥺
+îmi pare rău	😔 🙏 😢
+te rog	🙏 🥺
+felicitări	🎉 🥳 👏 🍾
+la mulți ani	🎂 🎉 🥳 🎁
+lma	🎂 🎉 🥳 🎁
+zi de naștere	🎂 🎉 🥳 🎁
+aniversare	🎂 🎉 🥳
+aniversarea	🎂 🎉 🥳
+petrecere	🎉 🥳 🎊
+petreceri	🎉 🥳 🎊
+cadou	🎁
+cadouri	🎁 🎄
+cadoul	🎁
+crăciun	🎄 🎅 🎁
+crăciunul	🎄 🎅 🎁
+crăciun fericit	🎄 🎅 🎁
+moș crăciun	🎅 🎁 🎄
+sărbători fericite	🎄 ✨ 🎁
+sărbători	🎄 ✨ 🎁
+brad	🎄 🌲
+bradul	🎄 🌲
+revelion	🎆 🥂 🎉 🍾
+revelionul	🎆 🥂 🎉 🍾
+an nou fericit	🎆 🥂 🎉 🍾
+paște	🐣 🐰 🥚
+paști	🐣 🐰 🥚
+paște fericit	🐣 🐰 🥚
+mărțișor	🌷 🌸
+nuntă	💒 💍 👰
+nunta	💒 💍 👰
+botez	👶 🎉
+iubesc	❤️ 😍 🥰 😘
+te iubesc	❤️ 😍 🥰 😘
+iubire	❤️ 😍 🥰
+iubirea	❤️ 😍 🥰
+dragoste	❤️ 💕 🥰
+dragostea	❤️ 💕 🥰
+iubi	❤️ 😘 🥰
+iubita	❤️ 😘 🥰
+iubitul	❤️ 😘 🥰
+inimă	❤️ 💕 💖
+inimi	💕 ❤️ 💖
+inimioară	❤️ 💕 💖
+inimioare	💕 ❤️ 💖
+sărut	😘 💋 😚
+săruturi	😘 💋
+pup	😘 💋 😚
+te pup	😘 💋 😚
+pupici	😘 💋 😚
+îmbrățișare	🤗 🫂
+îmbrățișări	🤗 🫂 ❤️
+mi-e dor	🥺 😢 💕
+râd	😂 🤣 😆
+râs	😂 🤣 😆
+mor de râs	🤣 😂 💀
+amuzant	😂 🤣 😆
+glumă	😂 😜
+glume	😂 😜
+zâmbet	😊 😄
+zâmbește	😊 😄
+fericit	😊 😄 😁
+fericită	😊 😄 😁
+fericiți	😊 😄 😁
+fericire	😊 🥰 😄
+bucurie	😊 🥳 😄
+trist	😢 😔 😞
+tristă	😢 😔 😞
+tristețe	😢 😔 😞
+plâng	😭 😢
+plânge	😭 😢
+plâns	😭 😢
+supărat	😠 😞 😤
+supărată	😠 😞 😤
+nervos	😡 😠 😤
+nervoasă	😡 😠 😤
+enervat	😤 😡 🙄
+enervant	🙄 😤 😒
+obosit	😴 🥱 😩
+obosită	😴 🥱 😩
+somn	😴 💤 🥱
+somn ușor	😴 🌙 💤
+dorm	😴 💤 🛌
+plictisit	🥱 😑 😐
+bolnav	🤒 🤧 😷
+bolnavă	🤒 🤧 😷
+răcit	🤧 🤒 😷
+răcită	🤧 🤒 😷
+frig	🥶 ❄️
+caniculă	🥵 ☀️ 🔥
+căldură	🥵 ☀️ 🔥
+speriat	😱 😨 😰
+speriată	😱 😨 😰
+frică	😨 😱 😰
+emoții	😬 😰 🥹
+șoc	😱 😮 😳
+șocat	😱 😮 😳
+șocată	😱 😮 😳
+uau	😮 🤩 😲
+doamne	🙏 😱
+rușine	🙈 😳
+jenant	😬 😅 🙈
+nebun	🤪 😜 🤯
+nebună	🤪 😜 🤯
+nebunie	🤯 🤪
+gelos	😒 😤 💚
+geloasă	😒 😤 💚
+frumos	😍 🤩 ✨
+frumoasă	😍 🤩 ✨
+frumusețe	😍 ✨ 🤩
+drăguț	🥰 😍 🥹
+drăguță	🥰 😍 🥹
+drăgălaș	🥰 😍 🥹
+superb	😍 🤩 ✨
+superbă	😍 🤩 ✨
+minunat	🤩 😍 ✨
+minunată	🤩 😍 ✨
+genial	🤩 🔥 👏
+genială	🤩 🔥 👏
+mișto	😎 👍 🔥
+tăricel	💪
+puternic	💪
+puternică	💪
+mândru	🥹 👏 💪
+mândră	🥹 👏 💪
+gata	✅ 🙌
+sigur	👍 👌
+desigur	👍 👌
+bineînțeles	👍 👌
+salut	👋 😊
+salutare	👋 😊
+ceau	👋 😘
+pa pa	👋 😘
+la revedere	👋 😢
+bună ziua	👋 😊
+bună seara	👋 🌙
+bună dimineața	☀️ ☕ 🌅
+neața	☀️ ☕ 🌅
+dimineața	☀️ ☕ 🌅
+noapte bună	🌙 😴 💤
+noapte	🌙 😴 🌃
+noaptea	🌙 😴 🌃
+drum bun	🚗 👋 🛣️
+poftă bună	😋 🍽️
+succes	🍀 🤞 💪
+baftă	🍀 🤞
+mult succes	🍀 🤞 💪
+țin pumnii	🤞 🍀
+noroc	🍀 🥂 🍻
+sănătate	🥂 💪
+speranță	🤞 🙏
+rugăciune	🙏
+pace	🕊️ ✌️ ☮️
+secret	🤫 🙊
+idee	💡 🤔
+idei	💡 🤔
+mă gândesc	🤔 💭
+cafea	☕
+cafeaua	☕
+cafele	☕
+cafeluță	☕
+ceai	🍵 ☕
+ceaiul	🍵 ☕
+bere	🍺 🍻
+berea	🍺 🍻
+beri	🍻 🍺
+vinul	🍷 🥂
+șampanie	🍾 🥂
+apă	💧 🚰
+lapte	🥛
+suc	🧃 🥤
+mâncare	🍽️ 😋 🍔
+mâncarea	🍽️ 😋 🍔
+foame	😋 🍽️ 🤤
+delicios	😋 🤤 👌
+delicioasă	😋 🤤 👌
+mic dejun	🍳 🥞 ☕
+prânz	🍽️ 🥗 🥪
+cină	🍽️ 🍝 😋
+supă	🍲 🥣
+ciorbă	🍲 🥣
+grătar	🍖 🔥 🥩
+friptură	🥩 🍖
+salată	🥗
+brânză	🧀
+cartofi prăjiți	🍟
+cartofi	🥔 🍟
+pâine	🍞 🥖
+ouă	🥚 🍳
+tort	🎂 🍰
+prăjitură	🍰 🧁
+prăjituri	🍰 🧁
+înghețată	🍦 🍨
+ciocolată	🍫
+măr	🍎 🍏
+mărul	🍎 🍏
+mere	🍎 🍏
+căpșuni	🍓
+pepene	🍉
+portocală	🍊
+portocale	🍊
+cocos	🥥
+pește	🐟 🐠
+peștele	🐟 🐠
+pești	🐟 🐠
+câine	🐶 🐕
+câini	🐶 🐕
+cățel	🐶 🐕 🥰
+cățeluș	🐶 🐕 🥰
+pisică	🐱 🐈
+pisici	🐱 🐈
+pisicuță	🐱 🐈 🥰
+motan	🐱 🐈
+floare	🌸 🌷 💐
+flori	💐 🌸 🌷
+copac	🌳 🌲
+copaci	🌳 🌲
+pădure	🌲 🌳
+grădină	🌻 🌱 🪴
+natură	🌿 🌲 🍃
+soare	☀️ 🌞 😎
+stele	⭐ ✨ 🌟
+ploaie	🌧️ ☔ ☂️
+plouă	🌧️ ☔ ☂️
+furtună	⛈️ 🌩️ 🌪️
+ninge	❄️ ☃️ 🌨️
+ninsoare	🌨️ ❄️ ☃️
+zăpadă	❄️ ☃️ 🌨️
+vară	☀️ 🏖️ 😎
+iarnă	❄️ ⛄ 🥶
+primăvară	🌸 🌷 🌱
+toamnă	🍂 🍁
+plajă	🏖️ 🌊 ☀️ 🏝️
+vacanță	🏖️ ✈️ 🌴 ☀️
+concediu	🏖️ ✈️ 🌴 ☀️
+zbor	✈️ 🛫
+aeroport	✈️ 🛫 🧳
+excursie	✈️ 🧳 🗺️
+mașină	🚗
+mașini	🚗 🚙
+trafic	🚗 🚦 😩
+casă	🏠 🏡
+acasă	🏡 🏠 🛋️
+fotbal	⚽ 🏆 🥅
+meci	⚽ 🏆 🎾
+antrenament	💪 🏋️ 🔥
+alerg	🏃 👟 💨
+alergat	🏃 👟 💨
+muzică	🎶 🎵 🎧
+melodie	🎵 🎶 🎤
+cântec	🎵 🎶 🎤
+concert	🎤 🎸 🎶 🤘
+dans	💃 🕺 🪩
+dansez	💃 🕺 🪩
+dansăm	💃 🕺 🪩
+filme	🎬 🍿
+serial	📺 🍿
+joc	🎮 🎲
+jocuri	🎮 🎲
+carte	📖 📚
+cărți	📚 📖
+citesc	📖 📚 🤓
+școală	🏫 📚 🎒
+facultate	🎓 📚
+absolvire	🎓 🥳 🎉
+examen	📝 📚 😬
+examene	📝 📚 😬
+teme	📚 ✏️ 😩
+bani	💰 💸 🤑
+salariu	💰 💸
+muncă	💼 💻 😩
+birou	💼 🏢 💻
+ședință	📅 💼 🗓️
+întârziat	⏰ 🏃 😬
+întârziere	⏰ 🏃 😬
+grăbit	🏃 ⏰ 💨
+aștept	⏳ 🙏
+ceas	⏰ ⌚
+telefon	📱 📞
+mesaj	💬 📱
+mesaje	💬 📱
+parolă	🔒 🔑
+baterie	🔋 🪫
+poză	📸 📷
+poze	📸 📷
+cumpărături	🛍️ 🛒 💳
+pachet	📦 🚚
+colet	📦 🚚
+livrare	🚚 📦
+familie	👪 ❤️ 🏡
+familia	👪 ❤️ 🏡
+mamă	👩 ❤️ 💐
+tată	👨 ❤️
+bebe	👶 🍼 🥰
+bebeluș	👶 🍼 🥰
+copii	🧒 👧 👦
+însărcinată	🤰 👶 🍼
+medic	🧑‍⚕️ 🩺 🏥
+doctoriță	👩‍⚕️ 🩺 🏥
+medicamente	💊 🩹
+durere	😣 🤕
+doare	😣 🤕
+baie	🛁 🛀
+duș	🚿 🛁
+unghii	💅
+rochie	👗 💃
+pantofi	👟 👠
+adidași	👟
+tunsoare	💇 ✂️
+artă	🎨 🖌️
+știri	📰 🗞️
+poliție	🚓 👮 🚨
+alarmă	⏰ 🚨
+ambulanță	🚑 🚨
+victorie	✌️ 🏆 🎉
+câștigat	🏆 🎉 🥇
+magie	✨ 🪄
+energie	⚡ 💪
+foc	🔥
+românia	🇷🇴
+bucurești	🇷🇴 🏙️
