@@ -886,7 +886,9 @@ name's), a word you put back, your text replacements and swiped words are left. 
 keys and Romanian beside them, a word English lacks takes Romanian's marks, as does one the
 words around lean Romanian on (a word with ă â î ș ț, or one only Romanian knows; even, the
 bilingual lean), or, with nothing either way and English leaving it, one rare in English that
-Romanian writes with marks at least 95% of the time ("si" is "și"); after English words nothing
+Romanian writes with marks at least 95% of the time and, by the two typing models, uses at least
+as often as English uses the plain word ("si" is "și" and "maine" is "mâine"; "tie", "rational" and
+"polite" stay, as "ție", "rațional" and "polițe" are the rarer); after English words nothing
 does ("the cat" stays) until Romanian words follow: once space finishes a word, a plain word up to
 three before the last two takes its marks when the two words after it lean Romanian (by two for
 a word English uses often) and, with the two before it, not English (`respellEarlierRomanian`:

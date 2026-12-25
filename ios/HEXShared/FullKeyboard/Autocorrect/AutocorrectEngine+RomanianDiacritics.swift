@@ -99,6 +99,11 @@ nonisolated enum RomanianDiacritics {
         return total > 0 ? family.filter { $0.0 != plain }.reduce(0) { $0 + $1.1 } / total : 0
     }
 
+    /// `plain`'s commonest spelling with a mark; nil for a word the list lacks or only has plain.
+    static func marked(_ plain: String, in list: HexWordList) -> String? {
+        list.text(of: plain).flatMap { line in spellings(line.prefix { $0 != "|" }).first { $0.0 != plain }?.0 }
+    }
+
     @MainActor static var bundled: HexWordList? { HexWordList.bundled("ro", "diacritics") }
 }
 
@@ -129,9 +134,22 @@ extension AutocorrectEngine {
         guard leans == 0 else { return leans > 0 }
         if fixed { return false }
         if !knowsAsTyped(token) { return true }
-        // A word rare in English that Romanian nearly always writes with its marks ("si" is "și").
+        // A word rare in English that Romanian nearly always writes with its marks ("si" is "și"),
+        // and uses at least as much as English uses the plain word: "tie", "rational" and "polite"
+        // stay, as "ție", "rațional" and "polițe" are the rarer. The share alone without both models.
         guard !isCommon(token), let list = RomanianDiacritics.bundled else { return false }
-        return RomanianDiacritics.markedShare(of: RomanianDiacritics.fold(token.lowercased()), in: list) >= 0.95
+        let plain = RomanianDiacritics.fold(token.lowercased())
+        guard RomanianDiacritics.markedShare(of: plain, in: list) >= 0.95 else { return false }
+        guard let english = modelCost(of: token), let marked = RomanianDiacritics.marked(plain, in: list),
+              let romanian = partner.modelCost(of: marked) else { return true }
+        return romanian <= english && romanian < .infinity
+    }
+
+    /// -ln P of `word` in this language's typing model (`isCommon`'s): infinite for a word it
+    /// lacks, nil without a model.
+    private func modelCost(of word: String) -> Double? {
+        guard let model = contextModel ?? decoder?.model, model.language == language.rawValue else { return nil }
+        return model.index(of: word.lowercased()).map { model.unigramCost($0) } ?? .infinity
     }
 
     /// Above zero the words lean Romanian: a word with ă, â, î, ș or ț, or one only Romanian
