@@ -21,6 +21,8 @@ nonisolated struct SidekickPanelID: RawRepresentable, Hashable, Sendable {
 
     static let dictation = SidekickPanelID(rawValue: "dictation")
     static let clipboard = SidekickPanelID(rawValue: "clipboard")
+    /// Settings › Labs › Text editing.
+    static let editing = SidekickPanelID(rawValue: "editing")
     static let macros = SidekickPanelID(rawValue: "macros")
     static let settings = SidekickPanelID(rawValue: "settings")
 
@@ -35,11 +37,13 @@ nonisolated struct SidekickPanel: Equatable, Identifiable, Sendable {
     let name: String
     let symbol: String
 
-    /// Every panel in the order they start in: the first sits nearest the Hex key.
-    static func all(scripts: [KeyboardPanel]) -> [SidekickPanel] {
+    /// Every panel in the order they start in: the first sits nearest the Hex key. `editing`:
+    /// Settings › Labs › Text editing is on.
+    static func all(scripts: [KeyboardPanel], editing: Bool) -> [SidekickPanel] {
         [
             SidekickPanel(id: .dictation, name: String(localized: "Dictation"), symbol: "sparkles"),
             SidekickPanel(id: .clipboard, name: String(localized: "Clipboard"), symbol: "doc.on.clipboard"),
+        ] + (editing ? [SidekickPanel(id: .editing, name: String(localized: "Editing"), symbol: "arrow.up.and.down.and.arrow.left.and.right")] : []) + [
             SidekickPanel(id: .macros, name: String(localized: "Macros"), symbol: "text.badge.plus"),
         ] + scripts.map { panel in
             let symbol = switch KeyboardPanel.starters.firstIndex(where: { $0.id == panel.id }) {
@@ -68,6 +72,9 @@ struct SidekickSettings {
     /// Simulator scenes pass `--experiment-sidekick`.
     static let launchArgument = "--experiment-sidekick"
 
+    private static let textEditingKey = "experiments.textEditing"
+    static let textEditingLaunchArgument = "--experiment-text-editing"
+
     private let defaults: UserDefaults?
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
@@ -86,6 +93,12 @@ struct SidekickSettings {
         }
     }
 
+    /// Settings › Labs › Text editing (off by default): the Editing panel is one of Sidekick's.
+    var textEditing: Bool {
+        get { defaults?.bool(forKey: Self.textEditingKey) == true }
+        nonmutating set { defaults?.set(newValue, forKey: Self.textEditingKey) }
+    }
+
     var placement: SidekickPlacement {
         get {
             AdaptiveRules.active.sidekickPlacement
@@ -97,7 +110,7 @@ struct SidekickSettings {
     /// Every panel in your order. One the saved order doesn't know (new, or never moved) goes
     /// where it starts, after the panel it follows there.
     func ordered(scripts: [KeyboardPanel]) -> [SidekickPanel] {
-        let all = SidekickPanel.all(scripts: scripts)
+        let all = SidekickPanel.all(scripts: scripts, editing: textEditing)
         let saved = defaults?.stringArray(forKey: Self.orderKey) ?? []
         var out = saved.compactMap { raw in all.first { $0.id.rawValue == raw } }
         for (index, panel) in all.enumerated() where !out.contains(where: { $0.id == panel.id }) {
@@ -126,6 +139,7 @@ struct SidekickSettings {
 
     func applyLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
         if arguments.contains(Self.launchArgument) { isEnabled = true }
+        if arguments.contains(Self.textEditingLaunchArgument) { textEditing = true }
     }
 }
 

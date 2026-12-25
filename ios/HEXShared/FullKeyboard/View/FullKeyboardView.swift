@@ -57,6 +57,8 @@ final class FullKeyboardView: UIView {
     /// What Sidekick's Undo can take back, and whether it is doing so (`FullKeyboardView+Undo`).
     var undoStack = KeyboardUndoStack()
     var takingBack = false
+    /// Sidekick's Editing panel, once used (`FullKeyboardView+TextEditing`).
+    var textEditing: TextEditingCursor?
     /// The last copy, not pasted yet: the strip offers it beside the words while Sidekick is on.
     var freshClip: FreshClip?
     private(set) var palette = FullKeyboardPalette(isDark: false)

@@ -1529,6 +1529,7 @@ or any macro while text is selected, waits for a tap, since Undo can't always br
 | --- | --- |
 | Dictation | Styles, the dictation language (hold one to remove it) and translation |
 | Clipboard | The newest clips, Undo and All clips; with Clipboard history off, a button that turns it on, and Paste |
+| Editing | Cursor keys, Select, Undo, Redo, Cut, Copy and Paste, while its lab is on (Text editing below) |
 | Macros | The macros (below), Undo and Edit |
 | Calculator, Symbols, your own | Script panels (see Panels below) |
 | Settings | Normal, Left, Right, Split and Compact, profiles while their lab is on, the keyboard language, Hide, Settings and Open Hex |
@@ -1557,9 +1558,40 @@ still what it left; elsewhere Undo is dimmed. At most 40 steps, in memory only, 
 or the keyboard, and nothing from a password field.
 
 Scenes, with `--experiment-sidekick`: `full-keyboard-sidekick[-dark]`, `-clipboard`, `-macros`,
-`-calculator`, `-symbols`, `-settings`, `-beside`, `-closed`, `-clip`, `-no-access` and `-no-history`
+`-calculator`, `-symbols`, `-settings`, `-editing[-select]` (with `--experiment-text-editing`), `-beside`, `-closed`, `-clip`, `-no-access` and `-no-history`
 after `sidekick`; `settings-sidekick[-on]`. The app is iPhone-only, so its scenes on an iPad show a
 narrow window.
+
+## Text editing (Sidekick, Settings › Labs › Text editing)
+
+Off until turned on (`SidekickSettings.textEditing`, `experiments.textEditing`): a panel after
+Clipboard, to hide and move like the others. Arrows and word jumps go on while held, as fast as the
+app answers. Nothing here closes Sidekick unless a slide off the Hex key let go on Undo, Redo, Cut,
+Copy or Paste.
+
+An app shares only the sentence or line around its cursor, a few milliseconds after each move, and
+ignores a move past the text's start or end. So `TextEditingCursor` reads, moves over what it read,
+and waits up to 150 ms for the app's text to change before the next move:
+
+- **Left, Right, Word** go over what's shared, or one past it, which is a line break.
+- **Up, Down** lay the text out as the space bar's cursor does (`TrackpadCursor.Layout`), so a line
+  the field wraps is an estimate. On the first or last line they go to the text's start or end.
+- **Start, End** go on, a sentence or line at a time, until three moves go unanswered. Another tap
+  stops them.
+- An emoji is its UTF-16 units in a text view and one character in Safari (WebKit's
+  `moveSelectionByOffset`). A move that lands wrong is put right, and the field remembered.
+
+**Select** is the panel's own range (`EditingRange`), as a keyboard can't select in an app: the text
+the cursor passed since, shown over the keys. It's let go once the app
+shares anything but what it did after the panel's last move (you tapped elsewhere, or the text
+changed), on typing, and with the panel. There's no Select all, as no app shares all of its text.
+
+**Cut and Copy** take the range, or what's selected in the app when it's one sentence or line at
+most. Of three or more over 64 UTF-16 units, `selectedText` is the first and the last joined, and
+nothing tells, so a cut would lose the middle. Then the panel points to the app's own menu. Cut,
+Copy and Paste need Full Access and are left out without it.
+
+**Redo** puts back what Undo took, until the next edit, with the cursor where Undo left it.
 
 ## Macros (Sidekick)
 

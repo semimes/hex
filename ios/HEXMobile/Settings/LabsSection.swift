@@ -417,6 +417,14 @@ struct LabsSection: View {
                 .buttonStyle(.plain)
             }
         }
+        lab(on: { _ = revision; return SidekickSettings().textEditing }()) {
+            SettingsToggleRow(
+                title: String(localized: "Text editing"),
+                detail: String(localized: "Adds an Editing panel: move the cursor by letter, word or line, select, cut, copy, paste, undo and redo"),
+                overrideReason: on ? nil : String(localized: "Needs Sidekick"),
+                isOn: toggleBinding({ SidekickSettings().textEditing }, { SidekickSettings().textEditing = $0 })
+            )
+        }
     }
 
     @ViewBuilder

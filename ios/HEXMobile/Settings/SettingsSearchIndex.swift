@@ -319,6 +319,11 @@ extension SettingsSearch {
                 String(localized: "Slide off the Hex key for dictation, your clipboard, macros, a calculator, symbols and keyboard settings. Let go on what you want."),
                 "tools in the bar toolbar menu side column panel undo ipad"
             ).on(.sidekick),
+            lab(
+                String(localized: "Text editing"),
+                String(localized: "Adds an Editing panel: move the cursor by letter, word or line, select, cut, copy, paste, undo and redo"),
+                "arrows cursor select copy cut paste undo redo sidekick panel"
+            ).on(.sidekick),
         ]
     }
 

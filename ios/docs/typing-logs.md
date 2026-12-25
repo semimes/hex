@@ -200,8 +200,9 @@ cursor, for every `edit` (and `dictation`) line remove `deleted` (a string;
 | `return` | `inserted`: `"\n"`, `returnKeyType`, `send` (the key said Send); `ignored: true` and no `inserted` when the key was disabled (empty field) |
 | `paste` | `inserted`: the strip's Paste chip |
 | `undo` | `deleted` (what went in last), `inserted` (what it had replaced): the bar's Undo tool |
+| `redo` | `deleted` and `inserted`, as `undo`: Redo in Sidekick's Editing panel put back what Undo took |
 | `undo_dictation` | `deleted` (the dictation), or `deletedCount` when the host showed only its end |
-| `cursor` | `offset`: UTF-16 units the cursor moved (negative is left); `src`: absent for the spacebar trackpad (including its settle when a selection starts), `selection` (Two-thumb selection's Copy, or its Delete moving to the range's end), `selection_cut` and `selection_dictate` (the same move before their delete) |
+| `cursor` | `offset`: UTF-16 units the cursor moved (negative is left); `src`: absent for the spacebar trackpad (including its settle when a selection starts), `selection` (Two-thumb selection's Copy, or its Delete moving to the range's end), `selection_cut` and `selection_dictate` (the same move before their delete), `editing` (Sidekick's Editing panel, whose Cut also writes a `delete` with this `src`) |
 
 ### `candidates`
 
@@ -260,7 +261,8 @@ Taps that aren't text: `action`:
   `dictation_stop` (`from: hex_key_release` when lifting a push-to-talk hold
   ends it), `dictation_cancel`;
 - `sidekick` (opened off the Hex key; `pinned`: it was already beside the keys), `sidekick_pin`
-  (`on`), `panel_insert` (never the panel's name or text), `adaptive_rules` (`changes`: how many settings the matching rules now
+  (`on`), `panel_insert` (never the panel's name or text),
+  `text_editing` (`action`: `cut` or `copy`, in Sidekick's Editing panel), `adaptive_rules` (`changes`: how many settings the matching rules now
   change; never the rules' names);
 - `next_keyboard` (strip chip), `globe`, `undo_dictation` (`applied: false` when
   the text had changed), `touches_cancelled` (`count`);

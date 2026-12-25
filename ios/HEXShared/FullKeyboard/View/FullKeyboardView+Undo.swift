@@ -17,6 +17,7 @@ extension FullKeyboardView {
 
     /// A field, or the keyboard, came or went. Nothing is kept of a password.
     func startUndo() {
+        textEditing?.stop()
         guard engine.target.isSecureTextEntry != true else { return undoStack = KeyboardUndoStack() }
         undoStack.start(engine.typingContext, raw: hostTextBefore)
     }
@@ -24,6 +25,7 @@ extension FullKeyboardView {
     /// Keeps up with the keys' edits (`engine.onEdit`).
     func noteEditForUndo() {
         guard sidekickOn, !takingBack, engine.target.isSecureTextEntry != true else { return }
+        textEditing?.stop()
         undoStack.edited(engine.typingContext, raw: hostTextBefore)
     }
 
@@ -60,5 +62,25 @@ extension FullKeyboardView {
         undoStack.tookBack(leaving: String((before ?? "").dropLast(step.inserted.count)) + step.removed)
         typingLog?.context("undo")
         if canUndo == false { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+    }
+
+    var canRedo: Bool {
+        guard engine.target.selectedText?.isEmpty ?? true else { return false }
+        return undoStack.nextRedo(before: engine.typingContext) != nil
+    }
+
+    /// Puts back what Undo last took back.
+    func redo() {
+        let before = engine.typingContext
+        guard let step = undoStack.nextRedo(before: before) else { return }
+        typingLog?.edit("redo", [
+            TypingLogField("deleted", .string(step.removed)),
+            TypingLogField("inserted", .string(step.inserted)),
+        ])
+        takingBack = true
+        engine.takeBack(step.removed.count, putting: step.inserted)
+        takingBack = false
+        undoStack.putBack(leaving: String((before ?? "").dropLast(step.removed.count)) + step.inserted)
+        typingLog?.context("redo")
     }
 }
