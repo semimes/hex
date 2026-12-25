@@ -9,7 +9,7 @@ rm -f $GIT_INDEX_FILE
 git read-tree HEAD
 git add -A -- ios android 2>/dev/null
 mkdir -p /tmp/rosim/snap/scratch/romanian-diacritics
-cp /tmp/rosim/*.py /tmp/rosim/*.sh /tmp/rosim/swiftcheck/make.sh /tmp/rosim/swiftcheck/main.swift /tmp/rosim/snap/scratch/romanian-diacritics/ 2>/dev/null || true
+cp /tmp/rosim/*.py /tmp/rosim/*.sh /tmp/rosim/pr-body.md /tmp/rosim/swiftcheck/make.sh /tmp/rosim/swiftcheck/main.swift /tmp/rosim/swiftcheck/stubs.swift /tmp/rosim/swiftcheck/typecheck.sh /tmp/rosim/swiftcheck/xctest.sh /tmp/rosim/snap/scratch/romanian-diacritics/ 2>/dev/null || true
 cp /tmp/rosim/*.log /tmp/rosim/snap/scratch/romanian-diacritics/ 2>/dev/null || true
 git show romanian-word-forms-wip:scratch/romanian-diacritics/README.md > /tmp/rosim/snap/scratch/romanian-diacritics/README.md
 for f in /tmp/rosim/snap/scratch/romanian-diacritics/*; do

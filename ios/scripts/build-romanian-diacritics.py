@@ -57,6 +57,7 @@ ROMANIAN = str.maketrans(dict.fromkeys([*map(chr, range(128)), *'ăâîșțĂÂ�
 START, END = '^', '$'
 MAX_FAMILIES = 60000
 MIN_SHARE = 0.02       # a family is ambiguous when its second spelling has this share or more
+MIN_SECOND = 5000      # ... or was seen this often ("in" beside "în", "si" beside "și")
 MIN_CONTEXT = 3        # contexts seen fewer times are left out
 MAX_CONTEXTS = 600     # per family and side
 SHIP_CONTEXT = 6       # contexts seen fewer times are left out of the shipped list
@@ -317,11 +318,16 @@ def main():
     del seen
     # Pass 2: the words around the ambiguous ones only (two spellings, the second common enough),
     # and around every form in "a" or "ă" together.
-    families = [(p, c) for p, c in spellings.items() if any(s != p for s in c)]
+    def two_spellings(c):
+        return len(c) >= 2 and c.most_common(2)[1][1] >= min(MIN_SHARE * sum(c.values()), MIN_SECOND)
+
+    # A word written plain but for a slip ("fi" beside a "fî" seen 11 times) is left out: nothing
+    # would choose or offer its marked spelling.
+    families = [(p, c) for p, c in spellings.items()
+                if any(s != p for s in c) and (c.most_common(1)[0][0] != p or two_spellings(c))]
     families.sort(key=lambda pc: -sum(pc[1].values()))
     families = families[:MAX_FAMILIES]
-    ambiguous = {p: c for p, c in families
-                 if len(c) >= 2 and c.most_common(2)[1][1] >= MIN_SHARE * sum(c.values())}
+    ambiguous = {p: c for p, c in families if two_spellings(c)}
     sides = {s: side for _, c in families for s, side in forms(c).items()}
     left = collections.defaultdict(collections.Counter)
     right = collections.defaultdict(collections.Counter)
