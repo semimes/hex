@@ -716,6 +716,7 @@ enum SettingsSnapshotFixture {
         keyboard.customLayouts = opensKeyboardLayouts != nil
         keyboard.keyboardProfiles = opensKeyboardLayouts != nil
         if opensKeyboardLayouts != nil { LayoutEditorFixture.seed() }
+        KeyboardSetupFixture.seed()
         #endif
     }
 }

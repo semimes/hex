@@ -122,8 +122,9 @@ keeps the raw value `keyboard`, which links and scenes open):
   and the macros (see keyboard.md › Sidekick). Labs: Sidekick. Home's row says when Sidekick
   is off and still opens the page, for Clipboard history.
 - **Profiles and rules** (`LabsOnlySettingsPage`): Labs only: Keyboard profiles (Profiles under
-  it) and Adaptive rules (off; while it's on the rules, each opening its editor with When and
-  Then menus, and Add rule; see keyboard.md › Adaptive rules).
+  it), Adaptive rules (off; while it's on the rules, each opening its editor with When and
+  Then menus, and Add rule; see keyboard.md › Adaptive rules) and Keyboard setup file (off; while
+  it's on, its page to export, import and choose a packs folder; see keyboard.md › Keyboard setup file).
 - **Typing statistics** (`LabsOnlySettingsPage`): Labs only: Typing statistics (off; while
   it's on, today's words, speed and streak, the week's words and Reset statistics; see
   keyboard.md › Typing statistics). Home's row shows today's words while it's on.
@@ -154,6 +155,8 @@ except the default-on Labs switches, written off without `-on` so Labs renders a
 opens Record typing logs' consent dialog. `--experiment-keyboard-themes` turns
 Key colors on, and `--keyboard-theme automatic|black|white|navy|forest|ember|burgundy`
 picks a preset; `--keyboard-theme '<theme file JSON>'` saves that theme and picks it.
+`settings-profiles-setup[-export|-import]` opens Profiles and rules › Keyboard setup file with a
+packs folder of two files (its export page, or the review of a sample file).
 `settings-look-themes[-edit][-light]` opens Look › Key colors › Theme with two made
 themes (`-edit`: the first in the builder; `-light`: previews on light glass).
 A theme colours the keys only (every keycap, special keys included, their

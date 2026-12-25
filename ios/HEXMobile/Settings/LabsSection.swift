@@ -435,6 +435,16 @@ struct LabsSection: View {
             AdaptiveRulesSettingsSection(revision: $revision)
         }
         .id("adaptiveRules")
+
+        lab(on: { _ = revision; return KeyboardSetupLab.isOn }()) {
+            SettingsToggleRow(
+                title: String(localized: "Keyboard setup file"),
+                detail: String(localized: "Move your whole keyboard between devices as one file, see what a file changes first, and import packs from a folder"),
+                isOn: toggleBinding({ KeyboardSetupLab.isOn }, { KeyboardSetupLab.isOn = $0 })
+            )
+        } settings: {
+            KeyboardSetupRow()
+        }
     }
 
     @ViewBuilder
