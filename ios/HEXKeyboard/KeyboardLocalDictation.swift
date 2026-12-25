@@ -25,6 +25,12 @@ final class KeyboardLocalDictation {
         /// Whether the preview showed words for this dictation when it stopped, which Labs ›
         /// Show what goes in needs to hold the text it inserts (`ShowWhatGoesInSettings`).
         var previewShown = false
+        /// When the stop was asked for (✓, or a push-to-talk release).
+        var stopAskedAt: TimeInterval?
+        /// The probe log's time since then: the last audio, the microphone closed, the text in.
+        var sinceStop: String {
+            stopAskedAt.map { "\(Int(((Date().timeIntervalSince1970 - $0) * 1000).rounded())) ms after the stop" } ?? "no stop asked"
+        }
 
         init(id: String, document: UUID?, preferences: DictationPipeline.Preferences) {
             self.id = id
@@ -322,7 +328,8 @@ final class KeyboardLocalDictation {
     }
 
     func markDelivered(resultID: String) {
-        if case .finished(_, let result) = session, result.id == resultID {
+        if case .finished(let job, let result) = session, result.id == resultID {
+            KeyboardProbeLog.shared.write("text in, \(job.sinceStop)")
             setSession(.idle)
         }
     }
@@ -803,8 +810,14 @@ final class KeyboardLocalDictation {
                     break
                 }
             }
-        case .stopped:
+        case .lastAudio:
             finishRecording(jobID: jobID)
+        case .stopped:
+            // Without a last buffer (a context that wasn't running), the stop itself ends it.
+            finishRecording(jobID: jobID)
+            if let job = session.job, job.id == jobID {
+                log.write("microphone closed, \(job.sinceStop)")
+            }
         case .failed(let message):
             guard isCapturing(jobID) else { return }
             capture?.stop(discardPendingBuffer: true)
@@ -855,6 +868,7 @@ final class KeyboardLocalDictation {
 
     func stop() {
         guard case .active(var state) = session else { return }
+        state.job.stopAskedAt = state.job.stopAskedAt ?? Date().timeIntervalSince1970
         switch state.resources {
         case .awaitingAudioSession, .awaitingPage, .awaitingFirstAudio:
             guard !state.stopRequested else { return }
@@ -1108,6 +1122,8 @@ final class KeyboardLocalDictation {
     private func finishRecording(jobID: String) {
         releaseSend(sent: false)
         guard case .active(let state) = session, state.job.id == jobID else { return }
+        // The page hasn't been asked to start this one: the last one's microphone just closed.
+        if case .awaitingAudioSession = state.resources { return }
         guard case .streaming(var sink, let startedAt) = state.resources else {
             stopUnstartedCapture(reason: "stopped before audio arrived")
             return
@@ -1132,7 +1148,7 @@ final class KeyboardLocalDictation {
             )
             return
         }
-        KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames) \(KeyboardProbeLog.memory())")
+        KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames), last audio \(job.sinceStop) \(KeyboardProbeLog.memory())")
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
         #endif

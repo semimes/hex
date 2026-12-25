@@ -329,9 +329,9 @@ recording (FluidAudio 0.18.5): past one 15 s window, windows whose audio a read 
 decoded aren't decoded again. Each read needs the room a transcription of that much audio
 does (`KeyboardParakeetBudget.allowsTranscription`) and is skipped without it; four reads in
 a row that can't run give up, keeping the words shown. Past `longestAudio` (90 s) no more
-reads, since the text is Apple's from there. The dictation's own read waits for a read still
-running and no new one starts meanwhile, so it never goes to Apple's speech recognition for
-"another transcription running". Unmeasured on an iPhone: the reads' battery, heat and how far
+reads, since the text is Apple's from there. The dictation's own read stops a read still
+running at its next step and waits for it, and no new one starts meanwhile, so it never goes
+to Apple's speech recognition for "another transcription running". Unmeasured on an iPhone: the reads' battery, heat and how far
 behind the words are. **Into field**:
 the words are typed into the field as they come
 (`LiveFieldTyping`), only the changed tail retyped. It keeps exactly what it typed and
@@ -1147,7 +1147,11 @@ app, a warm session and the Action Button each kept 59.8 s.
   sounded could lose its end. The stop now waits for that buffer (at most 85 ms,
   250 ms for a context that went quiet) before it lets the microphone go, so the
   spinner shows that much later; a start meanwhile waits for it. The keyboard
-  hiding still finishes at once.
+  hiding still finishes at once. The page says when that buffer is in (`last`)
+  and the keyboard reads the recording from there, while the page closes the
+  microphone (`stopped`). Both name the start they end, so a microphone still
+  closing never ends the dictation begun after it. The probe log times the last
+  audio, the closed microphone and the text going in from the stop.
 - An in-keyboard capture that another sound interrupts waits for it instead
   of ending: a notification, an alarm or a call takes the audio session, and
   WebKit interrupts or suspends the capture page's `AudioContext` and mutes
@@ -1217,7 +1221,7 @@ app, a warm session and the Action Button each kept 59.8 s.
   the pulse mixes, so unducking never pauses it. If it stopped, the pulse is
   non-mixable, for players that honor resume notifications. Done retains the
   final buffer; cancellation and hide skip it. Cleanup follows `.stopped` with
-  a 150 ms GPU settle (300 ms teardown fallback); hide uses a 60 ms fast path. Unverified on an iPhone: the simulator has no audio
+  a 150 ms GPU settle (1 s teardown fallback); hide uses a 60 ms fast path. Unverified on an iPhone: the simulator has no audio
   interruptions.
 
 ## Action Button, Control Center, Back Tap & Live Activity

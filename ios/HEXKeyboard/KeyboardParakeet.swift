@@ -326,9 +326,11 @@ final class KeyboardParakeet {
         guard let choice = Self.choice() else { return nil }
         // A live-words read still running ends first, so the dictation never goes to Apple's
         // speech recognition for it; no new one starts meanwhile (talk, Send, talk keeps the
-        // capture and its live words going).
+        // capture and its live words going). This read's text replaces its words, so it stops
+        // at its next step instead of reading the recording to its end.
         if let preview = previewInFlight {
             dictationWaiting = true
+            preview.cancel()
             _ = await preview.value
             dictationWaiting = false
         }

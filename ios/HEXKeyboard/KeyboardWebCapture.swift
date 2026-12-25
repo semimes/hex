@@ -84,6 +84,9 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
         /// What the page found WebKit able to do, as it loads: Lockdown Mode leaves the keyboard
         /// with no microphone at all (`KeyboardCaptureAvailability`).
         case capability(KeyboardWebCaptureCapability)
+        /// A stop's last buffer is in: the recording is whole, and the page closes the
+        /// microphone next (`stopped`).
+        case lastAudio
         case stopped
         case loaded
         case failed(String)
@@ -97,14 +100,22 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     private var capturing = false
     private var stopWaiters: [() -> Void] = []
     private(set) var isTornDown = false
+    /// How many times the page was asked to start. It names the start each stop ended, so a
+    /// microphone still closing never ends the dictation begun after it.
+    private var starts = 0
+    /// How long closing the microphone may take before WebKit counts as hung. The keyboard
+    /// reads a dictation while its microphone closes, so a slow close costs it nothing, and a
+    /// page taken for hung has to load again for the next one.
+    private static let closePatience: TimeInterval = 1
 
     /// The stopped message follows track.stop and AudioContext.close. If WebKit hangs,
     /// destroy its page before releasing the session rather than racing a live microphone.
     func afterStopped(_ completion: @escaping () -> Void) {
         guard capturing else { completion(); return }
         stopWaiters.append(completion)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
-            guard !stopWaiters.isEmpty else { return }
+        let stopping = starts
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.closePatience) { [self] in
+            guard !stopWaiters.isEmpty, stopping == starts else { return }
             tearDown()
         }
     }
@@ -157,7 +168,8 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
         let label = microphone
             .flatMap { try? JSONEncoder().encode($0) }
             .flatMap { String(data: $0, encoding: .utf8) } ?? "null"
-        webView.evaluateJavaScript("hexStart(\(label), \(builtInFallback), \(voiceIsolation))")
+        starts += 1
+        webView.evaluateJavaScript("hexStart(\(label), \(builtInFallback), \(voiceIsolation), \(starts))")
     }
 
     func attach(to host: UIView) {
@@ -260,7 +272,9 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
                 hasGetUserMedia: (body["mic"] as? Bool) ?? false,
                 hasAudioContext: (body["audio"] as? Bool) ?? false
             )))
-        case "stopped":
+        case "last" where (body["start"] as? Int) == starts:
+            onEvent?(.lastAudio)
+        case "stopped" where (body["start"] as? Int) == starts:
             didStop()
             onEvent?(.stopped)
         case "error":
@@ -276,6 +290,8 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     // A stop waiting for the buffer the processor still holds (`hexStop`), and its end, which a
     // new start waits for.
     let flushed = null, stopping = null;
+    // The number of the last start asked for: a stop's messages carry the one it ended.
+    let asked = 0;
     // For opening the microphone again (`heal`): the capture's constraints, when its track went
     // muted, the next try and its back-off, and the state the keyboard last heard (`report`).
     let constraints = null, mutedAt = 0, reopening = false, nextReopen = 0, backoff = 1000, reported = "";
@@ -358,14 +374,17 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
         backoff = Math.min(8000, backoff * 2);
       }
     }
-    async function hexStart(label, builtIn, voiceIsolation) {
-      while (stopping) await stopping;
+    async function hexStart(label, builtIn, voiceIsolation, number) {
+      asked = number;
       if (running) return;
-      running = true;
-      // A hexStop while this start waits (a slide off the Hex key right after touch-down)
-      // makes it stale: it releases what it opened instead of going on.
+      // A hexStop while this start waits (a slide off the Hex key right after touch-down, or a
+      // cancel while the last microphone still closes) makes it stale: it releases what it
+      // opened instead of going on.
       const start = ++generation;
       const stale = () => start !== generation;
+      while (stopping) await stopping;
+      if (stale()) return;
+      running = true;
       const audio = voiceIsolation ? isolated : base;
       let s = null, c = null;
       try {
@@ -433,9 +452,11 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     }
     // The processor hands audio over 4,096 samples at a time (85 ms at 48 kHz), so at a stop it
     // still holds the end of what was said before the tap: the stop waits for that buffer (at
-    // most 250 ms, for a context that went quiet) before it lets the microphone go. A second
-    // stop meanwhile (the keyboard hiding) stops at once.
+    // most 250 ms, for a context that went quiet) before it lets the microphone go. "last" tells
+    // the keyboard that buffer is in, so it reads the recording while the microphone closes. A
+    // second stop meanwhile (the keyboard hiding) stops at once.
     async function hexStop(discardBuffer = false) {
+      const start = asked;
       generation++;
       const wasRunning = running;
       running = false;
@@ -448,6 +469,7 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
           const timer = setTimeout(() => flushed && flushed(), 250);
           flushed = () => { clearTimeout(timer); flushed = null; resolve(); };
         });
+        post({ type: "last", start });
       }
       try { node && node.disconnect(); source && source.disconnect(); } catch (e) {}
       if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -457,7 +479,7 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
       nextReopen = 0;
       backoff = 1000;
       reported = "";
-      post({ type: "stopped" });
+      post({ type: "stopped", start });
       if (wasRunning) stopping = null;
       done();
     }
