@@ -59,7 +59,7 @@ final class KeyboardSetupMonitor {
                 keyboardAdded = true
                 fullAccess = .unconfirmed
                 microphone = .granted
-            case "onboarding-setup", "onboarding-demo", "onboarding-permissions":
+            case "onboarding-setup", "onboarding-demo", "onboarding-permissions", "setup-keyboard", "setup-sheet-keyboard":
                 keyboardAdded = false
                 fullAccess = .unconfirmed
                 microphone = .undetermined
@@ -179,6 +179,121 @@ struct SetupStatusRow: View {
     }
 }
 
+/// What to tap on Hex's page in iOS Settings, in order. The button that opens it goes below.
+struct KeyboardSteps: View {
+    /// An added keyboard only needs Full Access.
+    let keyboardAdded: Bool
+
+    private var steps: [LocalizedStringKey] {
+        keyboardAdded
+            ? ["Tap Keyboards", "Turn on Allow Full Access"]
+            : ["Tap Keyboards", "Turn on Hex Keyboard", "Turn on Allow Full Access"]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(index + 1, format: .number)
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(HexTheme.textMuted)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.white.opacity(0.09), in: Capsule())
+                    Text(step)
+                        .font(.subheadline)
+                        .foregroundStyle(HexTheme.textBase)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Home's next setup step, with the one button that does it. Closing it leaves Finish setup in
+/// the header.
+struct HomeSetupCard: View {
+    @Environment(\.openURL) private var openURL
+    /// Never `.nothing` or `.model` (`OnboardingLeft.homeStep`).
+    let step: OnboardingLeft
+    let monitor: KeyboardSetupMonitor
+    /// Opens the setup sheet, whose field confirms Full Access.
+    let openSheet: () -> Void
+    let dismiss: () -> Void
+
+    /// Full Access isn't confirmed: only using the Hex keyboard once can.
+    private var needsKeyboardOnce: Bool {
+        step == .fullAccess && monitor.fullAccess == .unconfirmed
+    }
+
+    private var asksForMicrophone: Bool {
+        step == .microphone && monitor.microphone == .undetermined
+    }
+
+    private var title: LocalizedStringKey {
+        switch step {
+        case .microphone: "Microphone"
+        case .fullAccess: needsKeyboardOnce ? "Switch to the Hex keyboard" : "Turn on Allow Full Access"
+        default: "Add the Hex keyboard"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(HexTheme.textBase)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button(action: dismiss) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HexTheme.textMuted)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+            }
+
+            if step == .microphone {
+                detail(asksForMicrophone ? "For dictation" : "Allow the microphone in Settings.")
+            } else if needsKeyboardOnce {
+                detail("Use the Hex keyboard once to finish.")
+            } else {
+                KeyboardSteps(keyboardAdded: step == .fullAccess)
+            }
+
+            // iOS asks for the microphone right after Continue, so it never says Allow (App
+            // Review 5.1.1(iv)).
+            OnboardingPrimaryButton(title: asksForMicrophone || needsKeyboardOnce ? "Continue" : "Open Settings") {
+                if asksForMicrophone {
+                    monitor.requestMicrophone()
+                } else if needsKeyboardOnce {
+                    openSheet()
+                } else {
+                    openSettings(openURL)
+                }
+            }
+        }
+        .padding(16)
+        .background(HexTheme.bgBase, in: RoundedRectangle(cornerRadius: HexTheme.cardRadius, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-setup-card")
+    }
+
+    private func detail(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(HexTheme.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// The setup checklist, opened from home's status line or the keyboard's Open Hex setup.
 struct SetupSheet: View {
     @Environment(\.openURL) private var openURL
@@ -203,21 +318,26 @@ struct SetupSheet: View {
     }
 
     var body: some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .presentationDetents([.height(contentHeight)])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(HexTheme.bgDeep)
-            .preferredColorScheme(.dark)
-            .onChange(of: monitor.fullAccessOn) { _, on in
-                if on { checkFocused = false }
-            }
-            .onAppear { focusCheckSoon() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { focusCheckSoon() }
-            }
+        // Scrolls only where the sheet can't be this tall: a turned iPhone, or large text.
+        ScrollView {
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(contentHeight)])
+        // An iPad centres the sheet and ignores the detent, so it takes its height from here.
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        .presentationDragIndicator(.visible)
+        .presentationBackground(HexTheme.bgDeep)
+        .preferredColorScheme(.dark)
+        .onChange(of: monitor.fullAccessOn) { _, on in
+            if on { checkFocused = false }
+        }
+        .onAppear { focusCheckSoon() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { focusCheckSoon() }
+        }
     }
 
     /// While Full Access is unconfirmed, the field takes focus so the keyboard comes up: Hex,
@@ -227,6 +347,11 @@ struct SetupSheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if needsKeyboardCheck, monitor.fullAccess == .unconfirmed { checkFocused = true }
         }
+    }
+
+    /// Something to turn on in Settings, rather than Full Access to confirm in the field.
+    private var needsKeyboardSettings: Bool {
+        monitor.keyboardAdded == false || monitor.fullAccess == .off
     }
 
     private var fullAccessStatus: String {
@@ -350,7 +475,11 @@ struct SetupSheet: View {
                 }
             }
 
-            if !monitor.keyboardReady || monitor.microphone == .denied || monitor.needsAllowPasteSetting {
+            if needsKeyboardSettings {
+                KeyboardSteps(keyboardAdded: monitor.keyboardAdded != false)
+                    .padding(.horizontal, 4)
+                OnboardingPrimaryButton(title: "Open Settings") { openSettings(openURL) }
+            } else if !monitor.keyboardReady || monitor.microphone == .denied || monitor.needsAllowPasteSetting {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)

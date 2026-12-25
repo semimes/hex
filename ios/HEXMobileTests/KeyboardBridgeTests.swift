@@ -587,6 +587,17 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(left(keyboard: nil), .nothing, "a keyboard not known to be missing isn't left")
     }
 
+    func testHomesSetupCardPutsTheKeyboardFirst() {
+        func step(mic: Bool = true, keyboard: Bool? = true, fullAccess: Bool = true) -> OnboardingLeft {
+            OnboardingLeft.homeStep(microphoneGranted: mic, keyboardAdded: keyboard, fullAccessOn: fullAccess)
+        }
+        XCTAssertEqual(step(), .nothing)
+        XCTAssertEqual(step(mic: false, keyboard: false, fullAccess: false), .keyboard)
+        XCTAssertEqual(step(mic: false, fullAccess: false), .fullAccess)
+        XCTAssertEqual(step(mic: false, keyboard: nil, fullAccess: false), .fullAccess, "iOS doesn't say whether it's added")
+        XCTAssertEqual(step(mic: false), .microphone)
+    }
+
     func testOnboardingPracticeCountsADictationOrAFewTypedWords() {
         XCTAssertFalse(OnboardingPractice.isDone(text: "S", dictated: false, typedWithHex: 1, fullAccessOn: true), "one letter")
         XCTAssertFalse(OnboardingPractice.isDone(text: "See you", dictated: false, typedWithHex: 2, fullAccessOn: true))

@@ -15,9 +15,13 @@ stays failed until Try again) and moves on after a beat. **With Hex**, a
 short demo, moves on by itself. **Let Hex hear you** has two rows, the
 microphone (its pill and the page's Continue say Continue before iOS's
 prompt, never Allow, per App Review 5.1.1(iv)) and the Hex keyboard with
-Full Access (Open Settings, Hex's page); a done row shows only its check,
-and the page moves on once both are done. Continue never needs the
-microphone. **Almost ready** shows only while the model downloads, with
+Full Access (Open Settings, Hex's page), then what to tap there, numbered
+(`KeyboardSteps`); a done row shows only its check,
+and the page moves on once both are done. Its button always does the next
+step: Continue asks for the microphone, then, whatever the answer, it is
+**Open Settings** under **Add the Hex keyboard** until the keyboard is added.
+In a wide window each page but the practice is an iPhone's 500 pt column, at
+most 640 pt tall and centred. **Almost ready** shows only while the model downloads, with
 Continue without a model after a failure or 30 s without progress.
 **Your turn** keeps the keyboard up (in a wide window its field spans the
 keyboard's width) and counts once a dictation arrives or
@@ -69,13 +73,17 @@ notice until the Hex key is tapped.
 
 ## Setup
 
-Home's status line counts the setup steps left ("Finish
-setup · 1 step ›", else "Ready") and opens the same sheet: live status for
+Under Home's header, a card shows the next step with the one button that
+does it (`HomeSetupCard`, `OnboardingLeft.homeStep`): add the keyboard, turn
+on or confirm Full Access, then the microphone. Its ✕ hides it until **Run
+setup again**. Home's status line ("Finish setup ›", else "Ready") stays, and
+opens the setup sheet: live status for
 the keyboard, Full Access, the microphone ("For dictation" with
 **Continue**, which iOS's prompt follows, until it's asked; never a button
 that says Allow, per App Review 5.1.1(iv)), and the speech model, a field to
 switch to Hex in while Full Access is unconfirmed, and **Open Settings**
-(Hex's page in Settings) while the keyboard isn't ready. iOS reports Full
+(Hex's page in Settings) while the keyboard isn't ready, with what to tap
+there above it while the keyboard isn't added or Full Access is off. iOS reports Full
 Access only inside the keyboard, so the keyboard reports it to the App Group
 as it loads, each time it appears and every 5 s while shown
 (`keyboard.fullAccessOn`/`Off`, with when its process started, and

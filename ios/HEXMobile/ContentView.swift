@@ -39,6 +39,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var dictation: DictationController
     @Binding var openedFromKeyboard: Bool
     @Binding var showSetup: Bool
@@ -56,6 +57,8 @@ struct ContentView: View {
     @State private var searchQuery = ""
     @State private var searchTarget: String?
     @FocusState private var searchFocused: Bool
+    /// Home's setup card closed, until setup runs again.
+    @AppStorage("home.setupCard.dismissed") private var setupCardDismissed = false
     @State private var showAcknowledgements = false
     /// What's new, open over Home: once after an update (WhatsNew), or from its row.
     @State private var whatsNew: WhatsNewRelease?
@@ -288,26 +291,41 @@ struct ContentView: View {
         scenePhase == .active && (settingsPath.isEmpty || showSetup)
     }
 
-    /// The header (with its status), Dictate, then the keyboard's preview and the settings groups.
-    /// A wide window puts dictation on the left and the groups on the right.
     private var homeView: some View {
+        GeometryReader { window in
+            homeScroll(twoColumns: HexLayout.homeHasTwoColumns(
+                width: window.size.width, sizeClass: sizeClass, typeSize: typeSize
+            ))
+        }
+        .background(HexTheme.bgDeep.ignoresSafeArea())
+    }
+
+    /// The header (with its status), the next setup step, Dictate, then the keyboard's preview,
+    /// the settings groups and the app's links. A wide window keeps only the settings search and
+    /// groups on the right, and everything else on the left.
+    private func homeScroll(twoColumns: Bool) -> some View {
         ScrollView {
             Group {
-                if sizeClass == .regular {
+                if twoColumns {
                     HStack(alignment: .top, spacing: HexTheme.pageMargin) {
-                        homeDictationColumn
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        homeLinksColumn
+                        VStack(alignment: .leading, spacing: 16) {
+                            homeDictationColumn
+                            homeKeyboardPreview
+                            homeAppLinks
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        homeSettingsColumn(twoColumns: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .frame(maxWidth: HexLayout.homeWidth)
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
                         // Out of the way while searching, so results stay above the keyboard.
                         if !isSearching { homeDictationColumn }
-                        homeLinksColumn
+                        homeSettingsColumn(twoColumns: false)
                             .padding(.top, isSearching ? 0 : 8)
                     }
-                    .frame(maxWidth: HexLayout.compactColumn)
+                    .frame(maxWidth: HexLayout.column(for: sizeClass))
                 }
             }
             .padding(.horizontal, HexTheme.pageMargin)
@@ -324,14 +342,35 @@ struct ContentView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
-        .background(HexTheme.bgDeep.ignoresSafeArea())
     }
 
-    /// Home's dictation column: the header and its status, Dictate, then the transcript,
-    /// notices and the speech model's cards.
+    private var homeSetupStep: OnboardingLeft {
+        OnboardingLeft.homeStep(
+            microphoneGranted: setupMonitor.microphone == .granted,
+            keyboardAdded: setupMonitor.keyboardAdded,
+            fullAccessOn: setupMonitor.fullAccessOn
+        )
+    }
+
+    /// Home's dictation column: the header and its status, the next setup step, Dictate, then the
+    /// transcript, notices and the speech model's cards.
     private var homeDictationColumn: some View {
         VStack(alignment: .leading, spacing: 16) {
             headerRow
+
+            if homeSetupStep != .nothing, !setupCardDismissed {
+                HomeSetupCard(
+                    step: homeSetupStep,
+                    monitor: setupMonitor,
+                    openSheet: { showSetup = true },
+                    dismiss: {
+                        withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
+                            setupCardDismissed = true
+                        }
+                    }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
 
             stageBar
 
@@ -393,9 +432,9 @@ struct ContentView: View {
         settingsPath = [item.page]
     }
 
-    /// A wide window's other column: the settings search, then its results or the settings groups
-    /// and the links below them.
-    private var homeLinksColumn: some View {
+    /// The settings search, then its results or the settings groups. In one column the
+    /// keyboard's preview goes above the groups and the app's links below them.
+    private func homeSettingsColumn(twoColumns: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if SettingsSearch.isEnabled {
                 SettingsSearchField(
@@ -410,13 +449,15 @@ struct ContentView: View {
             if isSearching, !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                 SettingsSearchResults(query: searchQuery, open: openSearchResult)
             } else {
-                homeLinks
+                if !twoColumns { homeKeyboardPreview }
+                homeGroups
+                if !twoColumns { homeAppLinks }
             }
         }
     }
 
-    private var homeLinks: some View {
-        VStack(alignment: .leading, spacing: 16) {
+    private var homeKeyboardPreview: some View {
+        Group {
             // The keyboard as it looks, as Clink's Home starts: a tap opens Look.
             if FullKeyboardSettings().isEnabled {
                 NavigationLink(value: SettingsPage.look) {
@@ -426,7 +467,11 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(String(localized: "Opens Look"))
             }
+        }
+    }
 
+    private var homeGroups: some View {
+        Group {
             ForEach(Array(SettingsPage.homeCards.enumerated()), id: \.offset) { _, pages in
                 SettingsCard {
                     ForEach(Array(pages.enumerated()), id: \.element) { index, page in
@@ -440,7 +485,11 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
 
+    private var homeAppLinks: some View {
+        Group {
             SettingsCard {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -455,6 +504,7 @@ struct ContentView: View {
 
                 Button {
                     OnboardingProgress.save(.setup)
+                    setupCardDismissed = false
                     onboardingPage = .setup
                 } label: {
                     SettingsLinkLabel(title: String(localized: "Run setup again"), icon: "arrow.counterclockwise")
