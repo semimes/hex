@@ -1,11 +1,6 @@
-"""cases.py SENTENCES [--start] > cases.tsv: one case a word (plain, previous, next), as the sims type them."""
+"""cases.py SENTENCES [--no-start] [--end] > cases.tsv: one case a word (plain, previous, next, wanted)."""
 import sys
 sys.path.insert(0, '/tmp/rosim')
-import sim
-start = '--start' in sys.argv
-for words in sim.sentences(sys.argv[1]):
-    folded = [w.lower().translate(sim.FOLD) for w in words]
-    for i, w in enumerate(words):
-        if (i and w[0].isupper()) or len(w) < 2:
-            continue
-        print(folded[i], folded[i - 1] if i else ('^' if start else '-'), folded[i + 1] if i + 1 < len(words) else '-', w.lower(), sep='\t')
+import sim3
+for plain, previous, nxt, want, _ in sim3.cases(sys.argv[1], '--no-start' not in sys.argv, '--end' in sys.argv):
+    print(plain, previous or '-', nxt or '-', want, sep='\t')
