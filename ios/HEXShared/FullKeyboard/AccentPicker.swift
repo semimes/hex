@@ -427,29 +427,7 @@ final class AccentCalloutView: UIView {
         guard menu != self.menu else { return }
         self.menu = menu
         isHidden = menu == nil
-        placeCanvas()
-    }
-
-    /// Around the menu and its shadow, and drawn again.
-    private func placeCanvas() {
-        guard let menu else { return canvas.show(nil, reach: 0, in: self) }
-        let reach = menu.fixedCells
-            ? CalloutCanvas.shadowReach(blur: Self.fixedShadowBlur, offset: Self.fixedShadowOffset)
-            : CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset)
-        canvas.show(menu.cellFrames.reduce(menu.bubbleFrame) { $0.union($1) }, reach: reach, in: self)
-    }
-
-    /// The canvas's frame, for tests: empty while no menu shows.
-    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        placeCanvas()
-    }
-
-    /// The menu is the canvas's to draw, and only while it shows: this view draws nothing itself.
-    override func setNeedsDisplay() {
-        if !canvas.isHidden { canvas.setNeedsDisplay() }
+        setNeedsDisplay()
     }
 
     /// Apple's options are 21.5 pt, selected or not.
@@ -556,4 +534,22 @@ final class AccentCalloutView: UIView {
             )
         }
     }
+
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around the
+    /// menu and its shadow and draws it again, or hides and frees its bitmap while there is none.
+    override func setNeedsDisplay() {
+        guard let menu else { return canvas.show(nil, reach: 0, in: self) }
+        let reach = menu.fixedCells
+            ? CalloutCanvas.shadowReach(blur: Self.fixedShadowBlur, offset: Self.fixedShadowOffset)
+            : CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset)
+        canvas.show(menu.cellFrames.reduce(menu.bubbleFrame) { $0.union($1) }, reach: reach, in: self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        setNeedsDisplay()
+    }
+
+    /// The canvas's frame, for tests: empty while no menu shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
 }

@@ -1040,29 +1040,7 @@ final class KeyCalloutView: UIView {
         self.balloon = balloon
         self.label = label
         labelStyle = style
-        placeCanvas()
-    }
-
-    /// Around the bubble and its shadow, and drawn again.
-    private func placeCanvas() {
-        canvas.show(
-            balloon?.bubble,
-            reach: CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset),
-            in: self
-        )
-    }
-
-    /// The canvas's frame, for tests: empty while no bubble shows.
-    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        placeCanvas()
-    }
-
-    /// The bubble is the canvas's to draw, and only while it shows: this view draws nothing itself.
-    override func setNeedsDisplay() {
-        if !canvas.isHidden { canvas.setNeedsDisplay() }
+        setNeedsDisplay()
     }
 
     /// How long the pop-up stays after the finger lifts, as Apple's does.
@@ -1130,4 +1108,22 @@ final class KeyCalloutView: UIView {
     static func path(for balloon: KeyBalloon) -> CGPath {
         UIBezierPath(roundedRect: balloon.bubble, cornerRadius: 12).cgPath
     }
+
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around the
+    /// bubble and its shadow and draws it again, or hides while there is none.
+    override func setNeedsDisplay() {
+        canvas.show(
+            balloon?.bubble,
+            reach: CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset),
+            in: self
+        )
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        setNeedsDisplay()
+    }
+
+    /// The canvas's frame, for tests: empty while no bubble shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
 }
