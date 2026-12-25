@@ -2,7 +2,9 @@ import Foundation
 
 /// Immutable work handed to the strip's serial queue. UIKit dictionaries, user defaults
 /// and the live word buffer stay on the main actor. Space builds the same snapshot and
-/// runs it synchronously; it never waits for, or consumes, an in-flight strip result.
+/// runs it synchronously; it never waits for, or consumes, an in-flight strip result. One
+/// the strip has finished it does use, when its own snapshot reads exactly as that one did
+/// (`SuggestionSearch+Reuse.swift`).
 nonisolated struct SuggestionSearch: Sendable {
     var decoder: TypingDecoder?
     var keys: TypingDecoder.Keys?
@@ -25,13 +27,16 @@ nonisolated struct SuggestionSearch: Sendable {
         var decision: TypingDecoder.Decision?
         var partnerDecision: TypingDecoder.Decision?
         var completions: [String]
+        /// The search these answer, for a later one that asks the same (`decide(valid:reusing:)`).
+        var search: SuggestionSearch?
     }
 
     func run() -> Result {
         Result(
             decision: decide(valid: valid),
             partnerDecision: needsPartnerDecision && !valid ? decide(valid: true) : nil,
-            completions: completions
+            completions: completions,
+            search: self
         )
     }
 
@@ -48,6 +53,8 @@ nonisolated struct SuggestionSearch: Sendable {
             || ownTerms.contains { $0.caseInsensitiveCompare(word) == .orderedSame }
     }
 
+    /// Reads `decoder`, `keys`, `baseline`, `taps`, `token`, `previous` and
+    /// `vocabularySpellings`, and nothing else: `decidesAs` compares exactly these.
     func decide(valid: Bool) -> TypingDecoder.Decision? {
         guard var decoder, let keys, token.count >= 2, taps.count == token.count,
               !token.contains("'") else { return nil }
