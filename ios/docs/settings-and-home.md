@@ -119,7 +119,7 @@ keeps the raw value `keyboard`, which links and scenes open):
   Steadier key haptics and Trackpad haptics.
 - **Sidekick** (`SidekickSettingsPage`): the panels to order, hide, edit and add, Clipboard
   history with how long to keep clips and Search and groups, which work with Sidekick off too,
-  and the macros (see keyboard.md › Sidekick). Labs: Sidekick. Home's row says when Sidekick
+  and the macros (see keyboard.md › Sidekick). Labs: Sidekick and Text editing. Home's row says when Sidekick
   is off and still opens the page, for Clipboard history.
 - **Profiles and rules** (`LabsOnlySettingsPage`): Labs only: Keyboard profiles (Profiles under
   it) and Adaptive rules (off; while it's on the rules, each opening its editor with When and

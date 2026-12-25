@@ -82,6 +82,7 @@ extension FullKeyboardView {
     func closeSidekick() {
         guard let view = sidekick else { return }
         let covered = sidekickCoversKeys
+        textEditing?.stop()
         view.endSession()
         view.removeFromSuperview()
         sidekick = nil
@@ -149,10 +150,11 @@ extension FullKeyboardView {
 
     // MARK: - Panels
 
-    private var isNarrowSidekick: Bool { sidekickHost?.pinned != nil }
+    var isNarrowSidekick: Bool { sidekickHost?.pinned != nil }
 
     private func sidekickContent(_ id: SidekickPanelID) -> SidekickContent {
         if id != .dictation { sidekickPage = .main }
+        if id != .editing { textEditing?.stop() }
         let isPassword = engine.target.isSecureTextEntry == true
         if isPassword, id != .dictation, id != .settings {
             return SidekickContent(message: String(localized: "Not used in password fields"))
@@ -160,6 +162,7 @@ extension FullKeyboardView {
         switch id {
         case .dictation: return dictationContent()
         case .clipboard: return clipboardContent()
+        case .editing: return editingContent()
         case .macros: return macrosContent()
         case .settings: return settingsContent()
         default:

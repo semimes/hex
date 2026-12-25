@@ -17,6 +17,8 @@ struct KeyboardUndoStack {
     }
 
     private(set) var steps: [Step] = []
+    /// What Undo took back, for Redo, until the next edit.
+    private(set) var undone: [Step] = []
     /// The text before the cursor as the engine reads it, and as the app has it: with its curly
     /// quotes, so a deleted one comes back as it was.
     private var last: (plain: String, raw: String)?
@@ -26,6 +28,7 @@ struct KeyboardUndoStack {
     /// A field with `text` before the cursor.
     mutating func start(_ text: String?, raw: String?) {
         steps = []
+        undone = []
         note(text ?? "", raw)
     }
 
@@ -36,6 +39,7 @@ struct KeyboardUndoStack {
         guard let last else { return note(now, raw) }
         let before = last.plain
         guard now != before else { return }
+        undone = []
         guard let kept = Self.kept(from: before, to: now) else {
             note(now, raw)
             return close()
@@ -64,14 +68,26 @@ struct KeyboardUndoStack {
     /// Text that went in all at once around the keys (a paste, a dictation).
     mutating func inserted(_ text: String, after before: String?) {
         guard !text.isEmpty else { return }
+        undone = []
         close()
         push(Step(removed: "", inserted: text, anchor: String((before ?? "").suffix(Self.anchorLength)), isOpen: false))
         note(SmartPunctuation.plain((before ?? "") + text), nil)
     }
 
+    /// Text the Editing panel took out, however little of it the app showed.
+    mutating func tookOut(_ text: String, leaving now: String?) {
+        guard !text.isEmpty else { return }
+        undone = []
+        close()
+        push(Step(removed: text, inserted: "", anchor: String((now ?? "").suffix(Self.anchorLength)), isOpen: false))
+        note(now ?? "", nil)
+    }
+
     /// The step Undo would take back with `text` before the cursor.
     func next(before text: String?) -> Step? {
         guard let step = steps.last else { return nil }
+        // Taken out where nothing stood before it: the cursor has to be back there.
+        if step.anchor.isEmpty, step.inserted.isEmpty, text?.isEmpty == false { return nil }
         let expected = SmartPunctuation.plain(step.anchor + step.inserted)
         let now = SmartPunctuation.plain(text ?? "")
         if now.hasSuffix(expected) { return step }
@@ -80,7 +96,22 @@ struct KeyboardUndoStack {
     }
 
     mutating func tookBack(leaving text: String) {
-        _ = steps.popLast()
+        if let step = steps.popLast() { undone.append(step) }
+        close()
+        note(SmartPunctuation.plain(text), text)
+    }
+
+    /// The step Redo would put back with `text` before the cursor: only right where Undo left it.
+    func nextRedo(before text: String?) -> Step? {
+        guard let step = undone.last else { return nil }
+        let expected = SmartPunctuation.plain(step.anchor + step.removed)
+        let now = SmartPunctuation.plain(text ?? "")
+        if step.anchor.isEmpty { return now == expected ? step : nil }
+        return now.hasSuffix(expected) || (!now.isEmpty && now.count < step.removed.count && expected.hasSuffix(now)) ? step : nil
+    }
+
+    mutating func putBack(leaving text: String) {
+        if let step = undone.popLast() { steps.append(step) }
         close()
         note(SmartPunctuation.plain(text), text)
     }

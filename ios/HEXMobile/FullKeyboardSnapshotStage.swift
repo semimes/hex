@@ -498,6 +498,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
             case _ where state.hasPrefix("sidekick"):
                 // Settings › Labs › Sidekick (with `--experiment-sidekick`), open on the panel the
                 // scene names: `sidekick`, `-clipboard`, `-macros`, `-calculator`, `-symbols`,
+                // `-editing` (with `--experiment-text-editing`), `-editing-select` with a range,
                 // `-settings`. `-beside` pins it, `-closed` leaves it to a slide, `-clip` offers
                 // the last copy in the bar, and `-no-access` and `-no-history` are what they say.
                 let suite = "snapshot.sidekick"
@@ -526,12 +527,14 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 let panel: SidekickPanelID = switch state.dropFirst("sidekick-".count) {
                 case "clipboard", "no-history": .clipboard
                 case "macros": .macros
+                case "editing", "editing-select": .editing
                 case "calculator": .script(KeyboardPanel.starters[0].id)
                 case "symbols": .script(KeyboardPanel.starters[1].id)
                 case "settings": .settings
                 default: .dictation
                 }
                 view.activeSidekick?.open(panel)
+                if state == "sidekick-editing-select" { view.debugSelectWords(3) }
             case "clipboard", "clipboard-groups", "clipboard-group", "clipboard-search":
                 // Clipboard history with Settings › Labs › Clipboard search and groups on: the
                 // panel, a clip's actions with Group, a group's pill, and a search. In memory,
