@@ -115,8 +115,10 @@ keeps the raw value `keyboard`, which links and scenes open):
   favourites.
 - **Haptics** (`HapticsSettingsPage`): Haptics (the dictation bar uses it too; Strength below it
   while it's on: Light, the default until you choose, Medium or Strong; choosing one plays a
-  key tick at it; with Haptic feel pad on, the pad in its place). Labs: Haptic feel pad,
-  Steadier key haptics and Trackpad haptics.
+  key tick at it; with Haptic feel pad on, the pad in its place). Labs: Key sounds
+  (below the switch while it's on, the packs, your imported clips and Volume; choosing one or
+  letting go of the volume plays it), Haptic feel pad, Steadier key haptics and Trackpad
+  haptics.
 - **Sidekick** (`SidekickSettingsPage`): the panels to order, hide, edit and add, Clipboard
   history with how long to keep clips and Search and groups, which work with Sidekick off too,
   and the macros (see keyboard.md › Sidekick). Labs: Sidekick. Home's row says when Sidekick

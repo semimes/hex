@@ -293,7 +293,7 @@ final class FullKeyboardView: UIView {
             return self.engine.takesStripTouch(at: self.hexKey.convert(point, to: self.plane))
         }
 
-        plane.onKeyDown = { [weak self] _ in self?.keyFeedback() }
+        plane.onKeyDown = { [weak self] kind in self?.keyFeedback(for: kind) }
         plane.onAccentMenuOpened = { [weak self] in self?.selectionFeedback() }
         engine.onSelectionStep = { [weak self] in self?.selectionFeedback() }
         engine.trackpadSelectionState.onHaptic = { [weak self] event in self?.trackpadHaptics.handle(event) }
@@ -1177,9 +1177,10 @@ final class FullKeyboardView: UIView {
     // MARK: - Actions
 
     /// The system key click (`KeyboardInputView`), one for every key, delete and shift too:
-    /// Apple's keyboard plays other sounds for those, but the click is the only keyboard sound
-    /// a keyboard may play. Tests count it.
+    /// Apple's keyboard plays other sounds for those, which `playInputClick` can't. Tests count it.
     var playInputClick: () -> Void = { UIDevice.current.playInputClick() }
+    /// Labs › Key sounds: takes the key's sound over from the click, or returns false to leave it.
+    var playKeySound: (KeyKind?) -> Bool = { _ in false }
 
     /// Releases Core Haptics resources when the keyboard hides or tears down.
     func tearDownKeyHaptics() {
@@ -1187,9 +1188,10 @@ final class FullKeyboardView: UIView {
         coreHapticsTicks = nil
     }
 
-    /// A key went down (or delete repeated): its click, and its tick while haptics are allowed.
-    func keyFeedback() {
-        playInputClick()
+    /// A key went down (or delete repeated): its sound, and its tick while haptics are allowed.
+    /// `kind` is nil for the bar's and the panels' buttons.
+    func keyFeedback(for kind: KeyKind? = nil) {
+        if !playKeySound(kind) { playInputClick() }
         guard allowsHaptics() else { return }
         if usesCoreHapticsKeyTicks {
             activeCoreHapticsTicks().tick(feel: hapticFeel, fallback: playUIKitKeyTick)
