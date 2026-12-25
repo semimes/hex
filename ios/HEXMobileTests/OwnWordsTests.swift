@@ -78,7 +78,7 @@ final class OwnWordsTests: XCTestCase {
         let keyboard = open()
         keyboard.learn("quorvex")
         let settings = TypingJournalSettings(defaults: defaults)
-        settings.erasedAt = Date().timeIntervalSince1970 + 1
+        settings.erasedAt = Date().timeIntervalSince1970.nextUp
         settings.eraseLearnedWords()
         open().add("McKenna")
         XCTAssertEqual(keyboard.words, ["McKenna"])
