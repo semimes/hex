@@ -65,6 +65,12 @@ default to warm the mic also stored) was taken for not chosen where the
 keyboard dictates by itself. A Dictate that opens Hex there brings the `15m`
 default back from that launch, so it warms as before 129.
 
+The keyboard's start, Done and Cancel reach a warm Hex through the App Group with a Darwin
+notification (`KeyboardBridge.commandDarwinNotification`), which wakes Hex's session loop at
+once; the loop also looks every 100 ms, in case the notification is lost or comes before the
+App Group has the command. After Done, Hex starts reading the recording before it releases
+the audio session and restarts the warm engine, both of which hold the main thread.
+
 An explicitly saved non-Off duration also warms when Hex opens or returns to the
 foreground, once the model is ready and microphone access is already allowed.
 It never asks for permission automatically. An accepted in-app recording (at least

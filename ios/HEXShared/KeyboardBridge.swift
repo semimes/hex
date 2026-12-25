@@ -536,6 +536,8 @@ struct KeyboardBridge {
     }
     /// Posted by the keyboard each time it reports Full Access (`recordFullAccess`).
     nonisolated static let fullAccessDarwinNotification = "anomaly.hex.mobile.keyboard.fullAccess"
+    /// The keyboard sent a command: a warm Hex reads it now, not at its next 100 ms turn.
+    nonisolated static let commandDarwinNotification = "anomaly.hex.mobile.keyboard.command"
     /// The keyboard's Darwin notification, forwarded on the main thread once
     /// `forwardFullAccessReports()` has run in the app.
     nonisolated static let fullAccessReported = Notification.Name("KeyboardBridge.fullAccessReported")
@@ -585,6 +587,13 @@ struct KeyboardBridge {
         )
         guard let data = try? encoder.encode(command) else { return }
         defaults?.set(data, forKey: Key.command)
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName(Self.commandDarwinNotification as CFString),
+            nil,
+            nil,
+            true
+        )
     }
 
     func latestCommand() -> KeyboardCommand? {

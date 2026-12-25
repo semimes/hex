@@ -763,28 +763,35 @@ final class DictationController {
         }
         transition(capture: .transcribing(generation: captureGeneration, keyboardJobID: keyboardJobID))
         liveActivity.markTranscribing(startedAt: Date(timeIntervalSince1970: session.startedAt))
+        // The recording is whole, so reading starts before the audio session is handed back:
+        // releasing it and restarting the warm engine hold the main thread.
+        transcriptionTask?.cancel()
+        let activeTranscriber = transcriber
+        let hints = session.preferences.recognitionHints
+        let transcribeStarted = Date()
+        let reading = Task.detached(priority: .userInitiated) {
+            try await activeTranscriber.transcribe(captureURL, vocabulary: hints)
+        }
         restoreAudioAfterCapture()
         publishKeyboardSnapshot()
 
-        let activeTranscriber = transcriber
         // A keyboard's dictation finishes with Hex in the background, and in One shot nothing
         // keeps Hex running once the microphone closes: iOS would suspend it mid-transcription
         // and the text would never reach the keyboard.
         let backgroundTime = keyboardJobID != nil ? BackgroundTime("Keyboard dictation") : nil
 
-        transcriptionTask?.cancel()
         transcriptionTask = Task { [weak self] in
             defer {
                 try? FileManager.default.removeItem(at: captureURL)
                 backgroundTime?.end()
             }
-            let transcribeStarted = Date()
 
             do {
-                let rawText = try await activeTranscriber.transcribe(
-                    captureURL,
-                    vocabulary: session.preferences.recognitionHints
-                )
+                let rawText = try await withTaskCancellationHandler {
+                    try await reading.value
+                } onCancel: {
+                    reading.cancel()
+                }
                 guard let self, self.jobGeneration == captureGeneration, !Task.isCancelled else {
                     return
                 }
@@ -992,8 +999,13 @@ final class DictationController {
     /// session and for any keyboard dictation in flight. The keyboard takes a job whose
     /// heartbeat stops as over (`KeyboardSnapshot.isOrphanedJob`).
     func startKeyboardSessionLoop() {
-        keyboardSessionTask?.cancel()
+        _ = Self.commandObserver
         keepaliveBackoff.reset()
+        runKeyboardSessionLoop()
+    }
+
+    private func runKeyboardSessionLoop() {
+        keyboardSessionTask?.cancel()
         keyboardSessionTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.warmSession.isWarm || self.keyboardJobInFlight else { return }
@@ -1031,6 +1043,25 @@ final class DictationController {
             }
         }
     }
+
+    /// Starts the loop's next turn as soon as the keyboard sends a command. The 100 ms poll
+    /// stays for a notification that never comes, or comes before the App Group has the command.
+    private static let commandObserver: Void = {
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            nil,
+            { _, _, _, _, _ in
+                Task { @MainActor in
+                    let controller = DictationController.shared
+                    guard controller.warmSession.isWarm || controller.keyboardJobInFlight else { return }
+                    controller.runKeyboardSessionLoop()
+                }
+            },
+            KeyboardBridge.commandDarwinNotification as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }()
 
     func processPendingKeyboardCommandForTesting() {
         consumeKeyboardCommand()
