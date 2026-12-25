@@ -26,6 +26,20 @@ final class FullKeyboardView: UIView {
     var allowsHaptics: () -> Bool = { false }
     /// Draws a stand-in backdrop where there is no system keyboard behind the view.
     var drawsBackdrop = false { didSet { applyAppearance() } }
+    /// Hex's settings show this keyboard as a preview (`KeyboardPreview`): the screen the keyboard
+    /// lays out for, which the app's window can't tell (an iPad running Hex in a phone-sized
+    /// column). A preview reads what the keyboard learned but never learns or counts itself.
+    var preview: KeyboardPreviewScreen? { didSet { setNeedsLayout() } }
+    /// Settings' previews: Key size's sliders before they're saved, and a theme's keys.
+    var keySizeOverride: KeyboardKeySize? { didSet { syncNumberRow() } }
+    /// The keys or their state changed (`FullKeyboardEngine.onChange`): a preview's overlay redraws.
+    var onKeysChange: (() -> Void)?
+    var keyStyleOverride: KeyboardKeyStyle? {
+        didSet {
+            keyStyle = keyStyleOverride ?? FullKeyboardSettings().effectiveKeyStyle
+            applyAppearance()
+        }
+    }
     /// The keys typed, deleted, or pasted something (Learn how I type follows dictations).
     var onTextEdit: (() -> Void)?
     /// Undo dictation took the last dictation back.
@@ -450,15 +464,14 @@ final class FullKeyboardView: UIView {
     /// screen's sides, from its window. The Duo's unfolded screen has regular size classes either
     /// way up, so the size classes alone can't tell its postures apart.
     private func syncPosture() {
-        guard let screen = window?.windowScene?.screen ?? window?.screen else { return }
-        let size = screen.bounds.size
+        guard let size = preview?.size ?? (window?.windowScene?.screen ?? window?.screen)?.bounds.size else { return }
         let posture = KeyboardPosture.current(screenSize: size, isFoldable: Self.isFoldable)
         // Sidekick and one-handed mode narrow this view inside their hosts; the platter is the
         // outermost host's width.
         let platterWidth = sidekickHost?.bounds.width ?? (superview as? OneHandedKeyboardHost)?.bounds.width ?? bounds.width
         let inset = posture == .phone ? 0 : max(0, (size.width - platterWidth) / 2)
         let phoneSize = KeyboardPhoneSize.current(screenSize: size)
-        let pad = Self.isPad ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: platterWidth) : nil
+        let pad = (preview?.isPad ?? Self.isPad) ? KeyboardPadPlacement.current(screenSize: size, keyboardWidth: platterWidth) : nil
         let padOrientation = pad.map { KeyboardPadPlacement.orientation(screenSize: size, placement: $0, keyboardWidth: platterWidth) }
         let postureChanges = posture != engine.posture
         let heightChanges = postureChanges || phoneSize != engine.phoneSize
@@ -791,7 +804,12 @@ final class FullKeyboardView: UIView {
             let isLandscape = orientation == .landscape
             engine.typingLog?.viewGeometry(size: bounds.size, safeArea: safeAreaInsets)
             engine.orientation = orientation
-            engine.horizontalInset = isLandscape ? max(safeAreaInsets.left, safeAreaInsets.right) : 0
+            let sideInset = preview?.landscapeInset ?? max(safeAreaInsets.left, safeAreaInsets.right)
+            engine.horizontalInset = isLandscape ? sideInset : 0
+            if preview == nil, isLandscape, let screen = window?.windowScene?.screen {
+                let width = sidekickHost?.bounds.width ?? (superview as? OneHandedKeyboardHost)?.bounds.width ?? bounds.width
+                KeyboardPreviewScreen.noteLandscape(width: width, inset: sideInset, screen: screen.bounds.size)
+            }
             engine.width = bounds.width
             engine.availableHeight = bounds.height - lift
         }
@@ -1125,6 +1143,7 @@ final class FullKeyboardView: UIView {
         plane.invalidateChanges()
         updateCallout()
         refreshStrip()
+        onKeysChange?()
         let showsGlobe = engine.layout.key(.globe) != nil && ((emojiPanel == nil && !showsToolPanel) || routedTarget.isSearching)
         let expectedHex = engine.layout.key(.hex)?.hitFrame.offsetBy(dx: 0, dy: appliedLift)
         if globeButton.isHidden == showsGlobe || (expectedHex != nil && hexKey.frame != expectedHex) {

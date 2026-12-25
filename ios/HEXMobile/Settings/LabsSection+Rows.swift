@@ -278,6 +278,16 @@ extension LabsSection {
             .padding(.bottom, 10)
             .accessibilityIdentifier("adaptive-touch-status")
 
+        // The keys as this keyboard reads your taps now, to try them on.
+        VStack(alignment: .leading, spacing: 8) {
+            KeyboardPreview(showsTouchTargets: true, revision: revision)
+            Text("Dots mark where you tap each letter, which autocorrect reads. With Shift key targets on, the shaded edges type the letter next door. A letter without a dot hasn't moved.")
+                .font(.footnote)
+                .foregroundStyle(HexTheme.textFaint)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+
         SettingsDivider()
 
         SettingsToggleRow(
@@ -303,6 +313,7 @@ extension LabsSection {
             Button("Reset touch learning", role: .destructive) {
                 AdaptiveTouchSettings().requestReset()
                 refreshAdaptiveTouchStatus()
+                revision += 1
             }
         }
     }
