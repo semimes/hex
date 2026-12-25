@@ -113,6 +113,8 @@ struct FullKeyboardSettings {
     /// Simulator scenes pass `--experiment-hold-space-dictates` for Settings › Labs ›
     /// Hold space to dictate.
     static let holdSpaceDictatesLaunchArgument = "--experiment-hold-space-dictates"
+    /// Simulator scenes pass `--smooth-transitions on|off` for Settings › Labs › Smooth transitions.
+    static let smoothTransitionsLaunchArgument = "--smooth-transitions"
     /// Simulator scenes pass `--experiment-row-one-numbers` for Settings › Labs ›
     /// Numbers on row 1.
     static let rowOneNumbersLaunchArgument = "--experiment-row-one-numbers"
@@ -167,6 +169,7 @@ struct FullKeyboardSettings {
         static let gboardDelete = "experiments.gboardDelete"
         static let autocorrectStrength = "experiments.autocorrectStrength"
         static let steadySuggestionBar = "experiments.steadySuggestionBar"
+        static let smoothTransitions = "experiments.smoothTransitions"
         static let bilingualSpaceLabel = "experiments.bilingualSpaceLabel"
         static let hapticFeelPad = "experiments.hapticFeelPad"
         static let bilingualSwipe = "experiments.bilingualSwipe"
@@ -559,6 +562,12 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.steadySuggestionBar) }
     }
 
+    /// Settings › Labs › Smooth transitions (`KeyboardMotion`), off by default.
+    var smoothTransitions: Bool {
+        get { defaults?.object(forKey: Key.smoothTransitions) as? Bool ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.smoothTransitions) }
+    }
+
     /// Settings › Labs › Your tweaks › Both languages on the space bar: while bilingual
     /// autocorrect types two languages at once, the space bar names both ("EN · RO", the one
     /// typing first) rather than only the current one (`KeyboardKeyPlaneView.spaceBilingualLabel`).
@@ -787,6 +796,7 @@ struct FullKeyboardSettings {
     /// `--experiment-dvorak-punctuation` for the Dvorak punctuation keys,
     /// `--experiment-comma-period-keys` for the comma and period keys,
     /// `--experiment-quick-accents` for the quick accents,
+    /// `--smooth-transitions on|off` for Smooth transitions,
     /// `--experiment-row-one-numbers` for the numbers on the iPhone's row 1, and
     /// `--experiment-smart-context` for Smart context autocorrect.
     func applyLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -830,6 +840,9 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.holdSpaceDictatesLaunchArgument) {
             holdSpaceDictates = true
+        }
+        if let index = arguments.firstIndex(of: Self.smoothTransitionsLaunchArgument), index + 1 < arguments.count {
+            smoothTransitions = arguments[index + 1] == "on"
         }
         if arguments.contains(Self.rowOneNumbersLaunchArgument) {
             rowOneNumbers = true

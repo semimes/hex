@@ -604,6 +604,7 @@ enum SettingsSnapshotFixture {
         SidekickSettings().hidden = []
         keyboard.holdSpaceDictates = on
         keyboard.quickAccents = on
+        keyboard.smoothTransitions = on
         keyboard.periodPunctuation = on
         keyboard.emojiShortcodes = on
         keyboard.emojiLettersUnderEmojiKey = on

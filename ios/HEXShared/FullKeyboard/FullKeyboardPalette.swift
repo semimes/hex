@@ -59,10 +59,7 @@ struct FullKeyboardPalette: Equatable {
     var keyText: UIColor { keysAreDark ? .white : .black }
     /// The space bar's language name. On a tinted key, white at 0.7 keeps 5:1 or more where
     /// Automatic's 0.56 over grey keys would drop under 4.5:1.
-    var keyTextMuted: UIColor {
-        guard let colors else { return textMuted }
-        return colors.hasDarkLabels ? Self.rgb(0x525763) : UIColor(white: 1, alpha: 0.7)
-    }
+    var keyTextMuted: UIColor { colors?.mutedLabel ?? textMuted }
 
     /// Unified iOS 26 Liquid Glass keycap fill across letters and modifiers:
     /// `white @ 0.16` composites to `(61,61,63)` on dark `(23,24,26)` and `(94,94,96)` on dark-field `(64,64,66)`.
@@ -121,6 +118,8 @@ struct FullKeyboardPalette: Equatable {
     /// Apple system keyboard action blue (`#007AFF`).
     var actionFill: UIColor { colors?.actionFill ?? Self.rgb(0x007AFF) }
     var actionPressedFill: UIColor { colors?.actionPressedFill ?? Self.rgb(0x0062CC) }
+    /// A glyph or word on `actionFill`: white, or black on a made theme's pale return key.
+    var actionInk: UIColor { colors?.actionTakesDarkInk == true ? .black : .white }
     /// A send, go or search key that's off while the field is empty: Apple's grey (191, 192, 197;
     /// 121 on dark, iOS 27.2).
     /// With a theme, a step lighter than its keys, so it stays one of them.

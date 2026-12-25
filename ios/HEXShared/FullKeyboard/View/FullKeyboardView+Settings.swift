@@ -205,6 +205,7 @@ extension FullKeyboardView {
             engine.korean.isEnabled = kbSettings.koreanKeyboard
             engine.showsKeyPopups = kbSettings.keyPopups
             StripMotion.animatesSuggestions = kbSettings.animateSuggestions
+            KeyboardMotion.isOn = kbSettings.smoothTransitions
             engine.autoCapitalizes = kbSettings.autoCapitalization
             engine.deletesSwipedWordsLetterByLetter = kbSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = kbSettings.quickAccents

@@ -415,9 +415,13 @@ final class AccentCalloutView: UIView {
 
     func show(_ menu: AccentMenu?) {
         guard menu != self.menu else { return }
+        let opens = self.menu == nil
         self.menu = menu
         isHidden = menu == nil
         setNeedsDisplay()
+        if opens, let key = menu?.keyFrame {
+            KeyboardMotion.grow(self, from: KeyboardMotion.calloutScale, about: CGPoint(x: key.midX, y: key.midY), fades: true)
+        }
     }
 
     /// Apple's options are 21.5 pt, selected or not.
@@ -466,7 +470,9 @@ final class AccentCalloutView: UIView {
                 context.fillPath()
                 context.restoreGState()
             }
-            let attributes: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: palette.keyText]
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: Self.font.fitting(option, width: cell.width - 4), .foregroundColor: palette.keyText,
+            ]
             let size = (option as NSString).size(withAttributes: attributes)
             (option as NSString).draw(
                 at: CGPoint(x: cell.midX - size.width / 2, y: cell.midY - size.height / 2),

@@ -57,6 +57,8 @@ final class KeyboardKeyPlaneView: UIView {
     private var glyphFadeLink: CADisplayLink?
     private var lastDrawnLayoutRevision = -1
     private var lastDrawnLayer: KeyboardLayer?
+    /// The next draw shows another page of keys than the one on screen.
+    var drawsAnotherPage: Bool { lastDrawnLayer.map { $0 != engine.layout.layer } ?? false }
     private var lastDrawnUppercase = false
     private var lastDrawnShift = ShiftStateMachine()
     private var lastDrawnPressed: Set<KeyKind> = []
@@ -188,7 +190,7 @@ final class KeyboardKeyPlaneView: UIView {
                 let ink: UIColor = if !returnIsEnabled {
                     palette.returnDisabledInk
                 } else if activeAction {
-                    .white
+                    palette.actionInk
                 } else {
                     palette.keyText
                 }
@@ -1032,6 +1034,8 @@ final class KeyCalloutView: UIView {
     func show(_ balloon: KeyBalloon?, label: String, style: KeyboardKeyPlaneView.LabelStyle? = nil) {
         let style = style ?? Self.letterStyle
         guard balloon != self.balloon || label != self.label || style.size != labelStyle.size || style.yOffset != labelStyle.yOffset else { return }
+        // A pop-up always just shows; with Smooth transitions on, it dissolves as it goes.
+        if balloon == nil { KeyboardMotion.dissolve(self, over: KeyboardMotion.popUp) } else { KeyboardMotion.cut(self) }
         self.balloon = balloon
         self.label = label
         labelStyle = style
@@ -1087,11 +1091,11 @@ final class KeyCalloutView: UIView {
             context.restoreGState()
         }
 
+        let shown = labelStyle.shows ?? label
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: labelStyle.font,
+            .font: labelStyle.font.fitting(shown, width: balloon.bubble.width - 8),
             .foregroundColor: palette.keyText,
         ]
-        let shown = labelStyle.shows ?? label
         let size = (shown as NSString).size(withAttributes: attributes)
         (shown as NSString).draw(
             at: CGPoint(x: balloon.bubble.midX - size.width / 2, y: balloon.bubble.midY - size.height / 2 + labelStyle.yOffset),

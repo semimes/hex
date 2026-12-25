@@ -335,11 +335,13 @@ nonisolated extension KeyboardThemeColors {
     /// shift, delete, globe, emoji or return 0.14, a held space 0.045, the pop-up 0.04, the
     /// accent callout's choice 0.14). Dark keys under white labels step lighter, as on dark
     /// glass; light keys under black labels step darker, as Apple's white keys do. A pressed
-    /// return key is 0.08 darker either way.
+    /// return key is 0.08 darker either way. A state that would lose its label steps the other
+    /// way instead (`state(of:step:label:)`).
     static func derived(keys: UInt32, returnKey: UInt32, hasDarkLabels: Bool) -> KeyboardThemeColors {
         let base = RGB(keys)
         let direction: Double = hasDarkLabels ? -1 : 1
-        func step(_ delta: Double) -> UInt32 { base.shiftingLightness(by: direction * delta).hex }
+        let label = RGB(hasDarkLabels ? 0x000000 : 0xFFFFFF)
+        func step(_ delta: Double) -> UInt32 { state(of: base, step: direction * delta, label: label).hex }
         // The pop-up stands out from the keys around it: lighter on dark keys; on light keys,
         // the keys' own colour, as Apple's white pop-up over white keys.
         return KeyboardThemeColors(

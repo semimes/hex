@@ -190,6 +190,30 @@ final class SidekickTests: XCTestCase {
         }
     }
 
+    /// A long panel scrolled down keeps its place as it changes, but never past its last row, and
+    /// another page starts at its top.
+    func testAPanelNeverStaysScrolledPastItsRows() throws {
+        let sidekick = SidekickView(frame: CGRect(x: 0, y: 0, width: 402, height: 260))
+        var rows = 30
+        sidekick.content = { _ in SidekickContent(rows: (0..<rows).map { [SidekickCell(title: "Row \($0)")] }) }
+        sidekick.setPanels(Array(SidekickPanel.all(scripts: []).prefix(1)))
+        sidekick.layoutIfNeeded()
+        let scrolls = try XCTUnwrap(sidekick.subviews.first).subviews.compactMap { $0 as? UIScrollView }
+        let body = try XCTUnwrap(scrolls.max { $0.contentSize.height < $1.contentSize.height })
+        body.contentOffset.y = 400
+        rows = 29
+        sidekick.reload()
+        sidekick.layoutIfNeeded()
+        XCTAssertEqual(body.contentOffset.y, 400, "still there")
+        rows = 10
+        sidekick.reload()
+        sidekick.layoutIfNeeded()
+        XCTAssertGreaterThan(body.contentSize.height, body.bounds.height)
+        XCTAssertEqual(body.contentOffset.y, body.contentSize.height - body.bounds.height, accuracy: 0.5)
+        sidekick.turnPage()
+        XCTAssertEqual(body.contentOffset.y, 0)
+    }
+
     // MARK: - Where it can't do everything
 
     func testOffTheHexKeyOpensItsOwnMenu() {

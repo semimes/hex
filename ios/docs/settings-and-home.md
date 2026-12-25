@@ -80,7 +80,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   Only Hex's speech models and Live words from the speech model.
 - **Look** (`LookSettingsPage`): the keyboard's preview, Key pop-ups and Animate suggestions
   (off, the strip's words fade rather than spring into place), with the full keyboard. Labs:
-  Key colors (its Theme row under it), Key size (its page under it) and Steady suggestion bar.
+  Key colors (its Theme row under it), Key size (its page under it), Steady suggestion bar and
+  Smooth transitions ([keyboard.md](keyboard.md#smooth-transitions-full-keyboard-settings--labs)).
 - **Keys and layout** (`KeyboardSettingsPage`): Keyboard, **Full** (the default) or
   **Dictation bar** (stored as `FullKeyboardSettings.isEnabled`, App Group key
   `experiments.fullKeyboard` from when the full keyboard was an experiment: unset or true is
@@ -174,11 +175,13 @@ on), for every theme; the previews draw the size the keyboard uses.
 A made theme is one small JSON file (`KeyboardThemeDocument`): `{"format":
 "hex.keyboard-theme", "version": 1, "id", "name", "keys": "#RRGGBB", "returnKey":
 "#RRGGBB", "labels": "automatic|light|dark", "material": "solid|gloss|glass"}`. Pressed,
-held and pop-up colours are derived from `keys` by the presets' OKLCH steps. A newer version
-or another format is refused; an unknown material or labels value reads as Solid or
-Automatic. Made themes are an array under the App Group key `keyboard.themes`, and
-`settings.keyboardTheme` holds a preset's name or `custom:<UUID>`; a missing theme draws
-Automatic, and turning Key colors off draws Automatic without deleting any.
+held and pop-up colours are derived from `keys` by the presets' OKLCH steps, a state whose label
+would drop under 4.5:1 stepping the other way. The space bar's language name is dimmed only as far
+as it reads at 4.5:1, and the return key's glyph is black where white would be under 3:1
+(`KeyboardLegibility.swift`). A newer version or another format is refused; an unknown material
+or labels value reads as Solid or Automatic. Made themes are an array under the App Group key
+`keyboard.themes`, and `settings.keyboardTheme` holds a preset's name or `custom:<UUID>`; a
+missing theme draws Automatic, and turning Key colors off draws Automatic without deleting any.
 
 ## What's new (`HEXMobile/WhatsNew/`)
 

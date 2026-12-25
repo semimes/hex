@@ -124,6 +124,11 @@ extension SettingsSearch {
             ).on(.look),
             lab(String(localized: "Steady suggestion bar"), String(localized: "The bar keeps its height in every app, and its three words share one size"))
                 .on(.look),
+            lab(
+                String(localized: "Smooth transitions"),
+                String(localized: "Panels, symbol pages, accents and suggestions ease in and out. Keys still type at once"),
+                "motion animation fade"
+            ).on(.look),
         ]
     }
 

@@ -52,7 +52,7 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Sidekick: on, and floating over the keys now (`FullKeyboardView+Sidekick`).
     var sidekickOn = false
     var sidekick: SidekickView?
-    var sidekickPage = SidekickPage.main
+    var sidekickPage = SidekickPage.main { didSet { if sidekickPage != oldValue { activeSidekick?.turnPage() } } }
     var sidekickReload: DispatchWorkItem?
     /// What Sidekick's Undo can take back, and whether it is doing so (`FullKeyboardView+Undo`).
     var undoStack = KeyboardUndoStack()
@@ -345,6 +345,7 @@ final class FullKeyboardView: UIView {
             engine.autoCapitalizes = initialSettings.autoCapitalization
             engine.showsKeyPopups = initialSettings.keyPopups
             StripMotion.animatesSuggestions = initialSettings.animateSuggestions
+            KeyboardMotion.isOn = initialSettings.smoothTransitions
             engine.trackpadSelectionState.enabled = initialSettings.twoThumbSelection
             engine.trackpadSelectionState.hapticsEnabled = initialSettings.trackpadHaptics
             usesCoreHapticsKeyTicks = initialSettings.coreHapticsKeyTicks
@@ -1122,6 +1123,7 @@ final class FullKeyboardView: UIView {
         }
         // A new selection replaces any Dictate still waiting on its words.
         if engine.isSelectionActive { engine.clearPendingSelectionDictation() }
+        dissolvePageChange()
         plane.invalidateChanges()
         updateCallout()
         refreshStrip()

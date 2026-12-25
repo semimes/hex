@@ -85,6 +85,9 @@ extension FullKeyboardView {
         fillEmojiPanel()
         setNeedsLayout()
         layoutIfNeeded()
+        dissolvePanel()
+        let key = engine.layout.key(.emoji)?.frame ?? panel.bounds
+        KeyboardMotion.grow(panel, from: KeyboardMotion.panelScale, about: CGPoint(x: key.midX, y: key.midY))
         lastEmojiPanelLatency = CACurrentMediaTime() - started
     }
 
@@ -97,6 +100,7 @@ extension FullKeyboardView {
     func closeEmojiPanel() {
         guard let panel = emojiPanel else { return }
         if routedTarget.isSearching { endEmojiSearch() }
+        dissolvePanel()
         panel.tearDown()
         panel.removeFromSuperview()
         emojiPanel = nil

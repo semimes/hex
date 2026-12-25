@@ -2051,6 +2051,25 @@ going down while the callout is held commits the preselection. Only letters: the
 callout opens on the key's own letter. Unit tests only (`FullKeyboardEngineTests`): no CI
 compiles the iOS targets, and no physical iPhone run checks it.
 
+## Smooth transitions (full keyboard, Settings › Labs)
+
+Off by default (`experiments.smoothTransitions`, App Group; `KeyboardMotion`). On, letters
+dissolve into symbols and back (0.12 s), the emoji panel, the clipboard and Sidekick dissolve over
+the keys and back (0.18 s), Sidekick's panels and pages dissolve in place, the bar's words dissolve
+as they change (0.1 s, not with Animate suggestions off), and a key's pop-up dissolves as it goes
+(0.08 s). The emoji panel, Sidekick and the accent callout also grow out of the key that opened
+them on a 0.26 s spring with no bounce. With Reduce Motion everything only dissolves.
+
+A keystroke never waits for any of it. The state changes at once, as with the lab off, and Core
+Animation draws the way there: a view's frame, transform, alpha and `isHidden` are final before the
+first frame, so the keys take touches from the moment a panel closes. A pressed key and its pop-up
+always just show, shift's capitals never dissolve, and nothing dissolves while iOS brings the
+keyboard in. Sidekick's 0.6 s rule counts from the moment it opens, as before.
+
+The `full-keyboard-transitions-sequence[-dark]` scene types a word, holds an accent, and opens and
+closes 123, the emoji panel and Sidekick (with `--experiment-sidekick`), with `--smooth-transitions
+on|off`; `scripts/motion-capture.sh` records it off, on and with Reduce Motion.
+
 ## Emoji shortcodes (full keyboard, Settings › Labs)
 
 Off by default

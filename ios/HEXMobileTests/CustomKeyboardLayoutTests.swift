@@ -26,6 +26,16 @@ final class CustomKeyboardLayoutTests: XCTestCase {
         layout.keys.map { "\($0.kind) \($0.label) \($0.frame) \($0.hitFrame)" }
     }
 
+    /// A custom layout's key can be a word: its pop-up shrinks it to fit, and leaves letters alone.
+    func testAWordFitsItsPopUp() {
+        let font = KeyCalloutView.letterStyle.font
+        XCTAssertEqual(font.fitting("W", width: 48), font)
+        for word in [".com", "sincerely yo"] {
+            let fitted = font.fitting(word, width: 48)
+            XCTAssertLessThanOrEqual((word as NSString).size(withAttributes: [.font: fitted]).width, 48.5, word)
+        }
+    }
+
     /// A copy nobody edited is key for key the layout it came from, on every page, joined and
     /// split, in languages whose rows differ (11 keys, 12 keys, row 3 of 9).
     func testAnUneditedCopyDrawsLikeItsSource() {

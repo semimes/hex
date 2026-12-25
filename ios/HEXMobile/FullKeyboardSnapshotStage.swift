@@ -623,6 +623,8 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 at(7.08, "type-u", [word("Run", .primary(autoReplace: false))])
                 at(7.16, "type-n", [word("Running", .primary(autoReplace: false))])
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3.5 + 8.0 * slow) { MotionTrace.shared.finish() }
+            case "transitions-sequence":
+                view.debugPlayTransitions()
             case "sequence", "cancel-sequence":
                 // Rest, then a recording on the demo voice (speech, pause, speech). `sequence`
                 // ends with ✓: transcribing, the text lands, the suggestions come back;
