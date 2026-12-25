@@ -1225,8 +1225,8 @@ final class FullKeyboardEngine {
         let live = changedLiveWord(token)
         let fix = sureOnly
             ? autocorrect.replacementBeforeSlash(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
-            : live.map { replacementOnSpace(of: $0, before: before) }
-                ?? autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
+            : live.map { replacementOnSpace(of: $0, before: before, ending: ending) }
+                ?? autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType, ending: ending)
         let fixLanguage = autocorrect.lastFixLanguage
         let word = fix?.replacement ?? token
         if !sureOnly, fix?.original.contains(" ") != true, let finished = finishedWord,

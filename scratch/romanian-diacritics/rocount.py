@@ -39,7 +39,14 @@ def wiki_pages(path):
     import io, subprocess
     proc = subprocess.Popen(['bzcat', path], stdout=subprocess.PIPE, bufsize=1 << 20)
     with io.TextIOWrapper(proc.stdout, encoding='utf-8', errors='ignore') as f:
+        import os
+        shard, shards = (int(x) for x in os.environ.get('SHARD', '0/1').split('/'))
+        page = -1
         for line in f:
+            if '<page>' in line:
+                page += 1
+            if page % shards != shard:
+                continue
             if '<ns>' in line:
                 article = '<ns>0</ns>' in line
             if '<text' in line and article:

@@ -48,13 +48,18 @@ nonisolated enum RomanianDiacritics {
         }
     }
 
-    /// The word "before" a sentence's first word: the list counts how each word starts a sentence
-    /// under it ("Școala" far oftener than "Școală").
-    static let sentenceStart = "^"
+    /// The word "before" a sentence's first word and the one "after" its last: the list counts
+    /// how each word starts and ends a sentence under them ("Școala" starts far more sentences
+    /// than "Școală", which ends far more).
+    static let sentenceStart = "^", sentenceEnd = "$"
+
+    /// Whether `ending`, the mark that finishes a word, ends its sentence.
+    static func endsSentence(_ ending: String) -> Bool { ending == "." || ending == "!" || ending == "?" }
 
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
     /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil;
-    /// `previous` is `sentenceStart` for a sentence's first word. Beside a word, a spelling starts
+    /// `previous` is `sentenceStart` for a sentence's first word and `next` `sentenceEnd` for its
+    /// last. Beside a word, a spelling starts
     /// from its own share, moved as that word moves every word of its form (`endingOdds`), and
     /// its own sightings there then count against that.
     static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
@@ -173,6 +178,7 @@ extension AutocorrectEngine {
     /// and a word you put back or keep stays. A capital autocorrect gave a word you typed in
     /// lowercase (English's "Maine" for "maine") goes with the respelling. `around` are the
     /// sentence's words beside it (`romanianDiacriticsApply`). A name the decoder spelled is left.
+    /// A sentence's first word (`startsSentence`, no `previous`) is chosen as one.
     func romanianSpelling(of word: String, typed token: String, previous: String?, next: String?, startsSentence: Bool,
                           around: [String]) -> String? {
         let lower = word.lowercased()
@@ -190,10 +196,25 @@ extension AutocorrectEngine {
               let list = RomanianDiacritics.bundled,
               let spelled = RomanianDiacritics.choice(
                   for: RomanianDiacritics.fold(lower), current: lower,
-                  previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
+                  previous: previous.map { RomanianDiacritics.fold($0.lowercased()) }
+                      ?? (startsSentence ? RomanianDiacritics.sentenceStart : nil),
                   next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
               ) else { return nil }
         return Self.matchCase(of: caseOf, onto: spelled)
+    }
+
+    /// `romanianSpelling` as `ending` (a space or a closing mark) finishes `token`, which
+    /// autocorrect left as `word`: after the word before it, and before its sentence's end when
+    /// the mark is one ("Merg la scoala." is "școală", though "la scoala" alone stays to wait
+    /// for "mea").
+    func romanianSpelling(of word: String, typed token: String, ending: String) -> String? {
+        let before = beforeInput ?? ""
+        return romanianSpelling(
+            of: word, typed: token, previous: Self.previousWord(before, token: token),
+            next: RomanianDiacritics.endsSentence(ending) ? RomanianDiacritics.sentenceEnd : nil,
+            startsSentence: Self.startsSentence(before: before, token: token),
+            around: Self.sentenceWords(before.hasSuffix(token) ? String(before.dropLast(token.count)) : before)
+        )
     }
 
     /// The other spelling the strip offers for `word`, finished between `previous` and `next`

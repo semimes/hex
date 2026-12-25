@@ -1,0 +1,16 @@
+60000 families 8934 ambiguous 5046 class pairs (623842.0, 919297.0) 79s
+base                                515 wrong (2.22%): missed 215, wrong mark 117, added 183 (0.79% of words); sentences right 3537/4000
+start                               492 wrong (2.12%): missed 215, wrong mark 111, added 166 (0.71% of words); sentences right 3556/4000
+class w3                            465 wrong (2.00%): missed 226, wrong mark 100, added 139 (0.60% of words); sentences right 3573/4000
+class w10                           466 wrong (2.00%): missed 228, wrong mark  97, added 141 (0.61% of words); sentences right 3572/4000
+class w30                           464 wrong (2.00%): missed 225, wrong mark  96, added 143 (0.62% of words); sentences right 3574/4000
+class missing-only                  468 wrong (2.01%): missed 228, wrong mark  97, added 143 (0.62% of words); sentences right 3571/4000
+class+start                         455 wrong (1.96%): missed 228, wrong mark  93, added 134 (0.58% of words); sentences right 3583/4000
+class+start missing-only            455 wrong (1.96%): missed 228, wrong mark  93, added 134 (0.58% of words); sentences right 3583/4000
+class+start+joint20                 440 wrong (1.89%): missed 223, wrong mark  89, added 128 (0.55% of words); sentences right 3596/4000
+class+start+end                     410 wrong (1.76%): missed 182, wrong mark  85, added 143 (0.62% of words); sentences right 3621/4000
+class+start+skip.5                  436 wrong (1.88%): missed 219, wrong mark  92, added 125 (0.54% of words); sentences right 3600/4000
+start+skip.5                        461 wrong (1.98%): missed 205, wrong mark 103, added 153 (0.66% of words); sentences right 3582/4000
+class+start margin 0.3              437 wrong (1.88%): missed 199, wrong mark  93, added 145 (0.62% of words); sentences right 3600/4000
+class+start margin 0.7              464 wrong (2.00%): missed 258, wrong mark  93, added 113 (0.49% of words); sentences right 3574/4000
+class+start margin 1.0              478 wrong (2.06%): missed 290, wrong mark  93, added  95 (0.41% of words); sentences right 3561/4000
