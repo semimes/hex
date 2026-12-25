@@ -152,6 +152,16 @@ What the simulator proves and what only a physical iPhone can.
   language costs about 1 MB (the simulator counts no GPU memory). A real iPhone, the strip's
   latency with two Spatial models (English and Spanish), and whether a keyboard without Full
   Access keeps the current language are unverified.
+- **Space's decode and Romanian lookups (typing latency):** space takes the strip's finished
+  decode of the same word, and `ro.diacritics` lines are read where they are mapped
+  ([keyboard](keyboard.md), Spatial autocorrect and Keyboard languages). Measured on Linux
+  x86-64 only, with the shipped Swift sources and bundled models compiled outside Xcode: one
+  decode p50 0.15–0.24 ms against about 1 µs taken from the strip, 5,520 answers equal; a
+  Romanian lookup 133 µs to 32 µs on average, 1,357,474 answers equal. `MobileTypingPolicyTests`
+  and `AutocorrectEngineTests` hold both to the same answers, and
+  `testRapidLettersAndSpaceMatchSynchronousCommitWhileStripIsBusy` prints space's main-actor
+  p50 with the strip busy (space decodes) and finished (space takes the strip's). Neither the
+  tests nor the timings have run in the simulator or on an iPhone yet.
 - **Keyboard layouts:** `KeyboardLayoutTests` check every language's rows,
   widths, hit frames (tiling the key area and row 1's band above it with no gaps
   or overlaps), balloons

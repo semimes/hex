@@ -373,6 +373,19 @@ phone's dictionary on the simulator, which has no Polish word data, and 0% witho
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
 
+**Where the decode runs:** the strip decodes the word after each letter on its own serial
+queue (`SuggestionWorker`), so a letter never waits for it. Space decides on the main thread,
+since the word must be in the field before the next key, and used to decode the word again
+there: once a word, two to four times with a second language. The strip has nearly always
+just decoded the same word from the same taps, so space takes that answer
+(`SuggestionSearch+Reuse.swift`) when its own search reads exactly as the strip's finished one
+did: the letters, the taps, the keys' centres, the word before, your words, the words never
+offered and the neural odds' boundary. Anything else, or a strip still busy, and space decodes
+as before. One decode took p50 0.15–0.24 ms and p95 about 0.7 ms (Linux x86-64, the shipped
+`TypingDecoder` with `en.hextm` and `ro.hextm`); taking the strip's takes about 1 µs, and
+5,520 answers taken that way equalled a decode of their own. Unmeasured in the simulator and
+on an iPhone ([verification](verification.md)).
+
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)
 
 Off by default (`experiments.germanSpatialAutocorrect`, App Group), and only while
@@ -870,7 +883,12 @@ With Both languages on the space bar enabled, the label names both, with the pri
 Romanian typed without diacritics gets them from `ro.diacritics` (`AutocorrectEngine+RomanianDiacritics.swift`,
 built by `scripts/build-romanian-diacritics.py` from the Romanian Wikipedia and Tatoeba, the typing
 gate's held-out and development sentences left out): how often each plain word is written with
-each spelling, and which word before and after it chooses one. The typing model (`ro.hextm`)
+each spelling, and which word before and after it chooses one. The commonest words' lines run
+to 20 KB ("ca", "sau", "fata") and space asks about a word several times, on the main thread,
+so a line is read as bytes where the list is mapped (`HexWordList.withText`), and only its
+spellings and the one context asked for become strings: a lookup averaged 32 µs where copying
+the line took 133 (p95 40 against 394, the longest lines 0.6–0.9 ms; Linux x86-64, 1,357,474
+lookups with the same answers). The typing model (`ro.hextm`)
 can't choose, as it counts text typed without diacritics as words ("sa" commoner than "să",
 "vreau că tu" likelier than "vreau ca tu"). Space spells the word as the word before favours
 ("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change

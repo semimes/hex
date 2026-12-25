@@ -63,6 +63,13 @@ nonisolated final class HexWordList: @unchecked Sendable {
         return String(decoding: UnsafeBufferPointer(start: base + end + 1, count: next - end - 1), as: UTF8.self)
     }
 
+    /// The bytes after `word`'s tab, read where they are mapped, for a line too long to copy
+    /// into a `String` at every lookup (`ro.diacritics` has lines of 20 KB). Nil as `text(of:)` is.
+    func withText<T>(of word: String, _ body: (UnsafeBufferPointer<UInt8>) -> T) -> T? {
+        guard let (end, next) = line(of: word), end < next else { return nil }
+        return body(UnsafeBufferPointer(start: base + end + 1, count: next - end - 1))
+    }
+
     /// Where `word`'s line ends (its tab or newline) and where its newline is.
     private func line(of word: String) -> (end: Int, next: Int)? {
         guard compact == nil else { return nil }

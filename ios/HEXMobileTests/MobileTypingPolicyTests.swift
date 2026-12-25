@@ -271,6 +271,9 @@ final class MobileTypingPolicyTests: XCTestCase {
         defer { released.signal() }
         var now = 100.0
         var letterMicros: [Double] = []
+        // Space with the strip busy decodes the word itself; with the strip finished (the
+        // immediate engine) it takes the strip's decode (`SuggestionSearch+Reuse.swift`).
+        var spaceMicros: [[Double]] = [[], []]
         for character in String(repeating: "hellp teh world ", count: 10) {
             for engine in [background, immediate] {
                 engine.clock = { now }
@@ -280,19 +283,82 @@ final class MobileTypingPolicyTests: XCTestCase {
                 engine.touchBegan(id: 1, at: point)
                 let started = DispatchTime.now().uptimeNanoseconds
                 engine.touchEnded(id: 1, at: point)
-                if engine === background, character != " " {
-                    letterMicros.append(Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000)
-                }
+                let micros = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000
+                if engine === background, character != " " { letterMicros.append(micros) }
+                if character == " " { spaceMicros[engine === background ? 0 : 1].append(micros) }
             }
             now += 0.08
         }
         let sorted = letterMicros.sorted()
         let p95 = sorted[Int(Double(sorted.count - 1) * 0.95)]
         print("Async strip main-actor touchEnded: \(sorted.count) letters, p95 \(p95) µs")
+        let spaceP50 = spaceMicros.map { $0.sorted()[$0.count / 2] }
+        print("Space main-actor touchEnded p50: strip busy \(spaceP50[0]) µs, strip finished \(spaceP50[1]) µs")
         XCTAssertLessThan(p95, 1_000, "lexical search must not block the main actor")
         XCTAssertEqual(actual.text, expected.text)
         XCTAssertTrue(actual.text.contains("the "))
         XCTAssertEqual(background.suggestions, immediate.suggestions, "Space publishes current next-word predictions, not old lexical readings")
+    }
+
+    /// Space takes the decode the strip has finished for the same word, tapped the same on the
+    /// same keys after the same word (`SuggestionSearch+Reuse.swift`), and decodes the word
+    /// itself once any of that differs. The strip's answers are marked here to tell them apart.
+    func testSpaceTakesTheStripsFinishedDecodeOnlyForTheSameSearch() throws {
+        let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: KeyboardLayout(width: 393)))
+        let taps = try "hellp".map { try XCTUnwrap(keys.centres[$0]) }
+        func make(_ taps: [CGPoint], on keys: TypingDecoder.Keys) -> AutocorrectEngine {
+            let corrector = autocorrect()
+            corrector.decoder = TypingDecoder(model: model)
+            corrector.decoderKeys = keys
+            corrector.decoderTaps = taps
+            return corrector
+        }
+        func onSpace(_ corrector: AutocorrectEngine, after before: String = "say hellp") -> String? {
+            corrector.replacementOnSpace(beforeInput: before, field: .text, autocorrectionType: .default)?.replacement
+        }
+        XCTAssertNotEqual(onSpace(make(taps, on: keys)), "world")
+
+        // The strip finishes "hellp" and publishes, as `refreshSuggestions` does.
+        let typing = make(taps, on: keys)
+        let search = typing.suggestionSearch(token: "hellp", before: "say hellp", predictionModel: model)
+        var finished = search.run()
+        XCTAssertNotNil(finished.decision)
+        finished.decision?.replacement = "world"
+        typing.preparedSuggestions = finished
+        typing.preparedSuggestions = nil
+        XCTAssertEqual(onSpace(typing), "world", "space takes the strip's decode of the same word")
+
+        // A tap, a key or the word before that differs: decoded, as with no strip answer at all.
+        var moved = taps
+        moved[0].x += 1
+        var shifted = keys
+        shifted.centres["p"]?.x -= 6
+        for (tapped, on, before) in [(moved, keys, "say hellp"), (taps, shifted, "say hellp"), (taps, keys, "hi hellp")] {
+            typing.decoderTaps = tapped
+            typing.decoderKeys = on
+            XCTAssertEqual(onSpace(typing, after: before), onSpace(make(tapped, on: on), after: before))
+        }
+        typing.decoderTaps = taps
+        typing.decoderKeys = keys
+        XCTAssertEqual(onSpace(typing), "world", "the strip's answer still stands for the word it read")
+        // Your words changed: every kept answer goes.
+        typing.setVocabulary(["Quorv"])
+        let fresh = make(taps, on: keys)
+        fresh.setVocabulary(["Quorv"])
+        XCTAssertEqual(onSpace(typing), onSpace(fresh))
+
+        // With a second language the strip reads the word both ways, and space takes the one it
+        // asks for; a reading the strip never worked out is decoded.
+        var bilingual = search
+        bilingual.needsPartnerDecision = true
+        var both = bilingual.run()
+        XCTAssertNotNil(both.partnerDecision)
+        both.decision?.replacement = "world"
+        both.partnerDecision?.replacement = "partner"
+        XCTAssertEqual(bilingual.decide(valid: false, reusing: both)?.replacement, "world")
+        XCTAssertEqual(bilingual.decide(valid: true, reusing: both)?.replacement, "partner")
+        XCTAssertEqual(search.decide(valid: true, reusing: finished), search.decide(valid: true))
     }
 
     func testUnknownTwoLetterTokenRequiresTwoExplicitKeepsAcrossSessions() throws {

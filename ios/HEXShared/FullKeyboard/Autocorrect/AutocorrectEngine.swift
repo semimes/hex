@@ -173,7 +173,7 @@ final class AutocorrectEngine {
     var addsCapitals = true {
         didSet { partner?.addsCapitals = addsCapitals }
     }
-    var preparedSuggestions: SuggestionSearch.Result?
+    var preparedSuggestions: SuggestionSearch.Result? { didSet { decoderCache = DecoderDecisionCache.keeping(preparedSuggestions, in: decoderCache) } }
     /// Labs › Smart context autocorrect: the neural typing model the decoder may read
     /// (`AutocorrectEngine+NeuralLM`). Nil, as while the switch is off, types as without it.
     var typingLM: (any TypingLMScoring)? {
@@ -211,7 +211,7 @@ final class AutocorrectEngine {
         }
     }
 
-    private var decoderCache: (before: String, taps: [CGPoint], partnerWord: Bool, neural: String?, decision: TypingDecoder.Decision?)?
+    private var decoderCache: DecoderDecisionCache?
 
     init(
         checker: TextChecking? = nil,
@@ -1295,11 +1295,11 @@ final class AutocorrectEngine {
               token.count >= 2, taps.count == token.count, !token.contains("'") else { return nil }
         let before = beforeInput ?? ""
         let neural = neuralSnapshot(before: before, token: token)?.scoringKey
-        if let cache = decoderCache, cache.before == before, cache.taps == taps, cache.partnerWord == partnerWord,
+        if let cache = decoderCache?.entry, cache.before == before, cache.taps == taps, cache.partnerWord == partnerWord,
            cache.neural == neural { return cache.decision }
         let search = suggestionSearch(token: token, before: before, predictionModel: nil)
-        let decision = search.decide(valid: search.valid || partnerWord)
-        decoderCache = (before, taps, partnerWord, search.decoder?.neural?.scoringKey, decision)
+        let decision = search.decide(valid: search.valid || partnerWord, reusing: decoderCache?.strip)
+        decoderCache = DecoderDecisionCache(entry: (before, taps, partnerWord, search.decoder?.neural?.scoringKey, decision), strip: decoderCache?.strip)
         return decision
     }
 
