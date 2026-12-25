@@ -29,6 +29,7 @@ impl Drop for RestoreLanguage {
 /// Shows `pane` as a result would, its settings view included.
 fn show(rt: &mut Runtime<Ui>, pane: Pane) {
     rt.update(move |ui, tx| {
+        ui.close_modal();
         ui.select_pane(pane, tx);
         match pane {
             Pane::Meetings => meetings::select_view(ui, meetings::View::Settings, tx),
@@ -338,7 +339,7 @@ fn find_restores_focus_and_respects_local_search() {
     send(&mut rt, Key::Tab);
     let initial = focus(&rt);
     assert!(initial.is_some());
-    send(&mut rt, Key::Command('k'));
+    send(&mut rt, Key::Command('f'));
     assert!(rt.state.find.open);
     send(&mut rt, Key::Escape);
     assert_eq!(focus(&rt), initial);

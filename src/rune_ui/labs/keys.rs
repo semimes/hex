@@ -68,6 +68,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::PauseMenu => "lab-pause-menu",
         Feature::CalendarMenu => "lab-calendar-menu",
         Feature::HideUnansweredInvites => "lab-hide-unanswered-invites",
+        Feature::MeetCalendarAccount => "lab-meet-calendar-account",
         Feature::CapsLockDictation => "lab-caps-lock-dictation",
         Feature::GnomeClipboardRestore => "lab-gnome-clipboard-restore",
         Feature::TypedText => "lab-typed-text",
@@ -137,6 +138,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::VocabularySpellings => "lab-vocabulary-spellings",
         Feature::SoundAlikeVocabulary => "lab-sound-alike-vocabulary",
         Feature::OnlyMyLanguages => "lab-only-my-languages",
+        Feature::NewSettingsWindow => "lab-new-settings-window",
         Feature::ToggleStopImmediately => "lab-toggle-stop-immediately",
         Feature::MeetingExcludeDictation => "lab-meeting-exclude-dictation",
         Feature::MeetingPause => "lab-meeting-pause",
@@ -146,5 +148,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::LocalOcr => "lab-local-ocr",
         Feature::KeyboardShortcuts => "lab-keyboard-shortcuts",
         Feature::RefinedNavigation => "lab-refined-navigation",
+        Feature::RemoteDictation => "lab-console-dictation",
     }
 }
