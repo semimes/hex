@@ -267,16 +267,39 @@ final class TypingJournal {
         ),
         settings: TypingJournalSettings = TypingJournalSettings()
     ) {
-        guard !typed.isEmpty, !final.isEmpty, let url = directory?.appendingPathComponent(fileName) else { return }
+        guard !typed.isEmpty, !final.isEmpty else { return }
+        removeCorrections(in: directory, settings: settings) {
+            $0.isTypingFix && $0.typed == typed && $0.final == final
+        }
+    }
+
+    /// Forgets that you kept `word` over an autocorrection, when you delete it from your learned
+    /// words or give it capitals: otherwise the keys would go on leaving it as typed
+    /// (`TypingLearning.rejected`).
+    static func forgetKeeps(
+        of word: String,
+        in directory: URL? = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup
+        ),
+        settings: TypingJournalSettings = TypingJournalSettings()
+    ) {
+        removeCorrections(in: directory, settings: settings) {
+            ($0.kind == .undone || $0.kind == .keptTyped) && $0.final.caseInsensitiveCompare(word) == .orderedSame
+        }
+    }
+
+    private static func removeCorrections(
+        in directory: URL?, settings: TypingJournalSettings,
+        where matches: (TypingJournalCorrection) -> Bool
+    ) {
+        guard let url = directory?.appendingPathComponent(fileName) else { return }
         if let shared, shared.url == url {
             shared.flush()
         }
         let changed = writeQueue.sync { () -> Bool in
             var snapshot = load(from: url)
             let before = snapshot.corrections.count
-            snapshot.corrections.removeAll {
-                $0.isTypingFix && $0.typed == typed && $0.final == final
-            }
+            snapshot.corrections.removeAll(where: matches)
             guard snapshot.corrections.count != before else { return false }
             return writeSnapshot(snapshot, to: url) != nil
         }
@@ -354,9 +377,9 @@ final class TypingJournal {
     }
 
     /// Fields a journal may learn from: plain text or web search that allows autocorrect,
-    /// never addresses, codes, or anything credential-shaped.
+    /// never passwords, addresses, codes, or anything credential-shaped.
     static func allows(field: KeyboardFieldKind, target: KeyboardTextTarget) -> Bool {
-        guard field.takesWords, target.autocorrectionType != .no else { return false }
+        guard field.takesWords, target.autocorrectionType != .no, target.isSecureTextEntry != true else { return false }
         let blocked: Set<UITextContentType> = [
             .password, .newPassword, .oneTimeCode, .username, .emailAddress, .URL,
             .creditCardNumber, .telephoneNumber,

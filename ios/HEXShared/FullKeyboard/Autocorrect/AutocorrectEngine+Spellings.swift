@@ -40,4 +40,10 @@ extension AutocorrectEngine {
         let capitalised = first.uppercased() + word.dropFirst()
         return checker.isWordValid(capitalised) && !checker.isWordValid(word) ? capitalised : word
     }
+
+    /// The English contractions Hex corrects to or offers ("I'm", "don't", "we'll"), which
+    /// Swipe typing reads as common words.
+    static let englishContractions: [String] = Set(
+        unambiguousFixes.values.filter { $0.contains("'") } + suggestOnlyContractions.values
+    ).sorted()
 }

@@ -84,6 +84,8 @@ final class FullKeyboardView: UIView {
     /// A word you typed whose slot you held: the strip offers Add to vocabulary until the text
     /// changes (`FullKeyboardView+Vocabulary`).
     var vocabularyOffer: String?
+    /// The suggestion held in the bar, offered to be deleted (`FullKeyboardView+OwnWords`).
+    var removalOffer: String?
     private var undoHideWork: DispatchWorkItem?
     /// The Hex key was tapped without Full Access: the strip says what dictation needs.
     var showsFullAccessHint = false
@@ -234,7 +236,7 @@ final class FullKeyboardView: UIView {
             }
             self.engine.acceptSuggestion(suggestion)
         }
-        stripView.onHoldSuggestion = { [weak self] suggestion in self?.offerVocabulary(suggestion) }
+        stripView.onHoldSuggestion = { [weak self] suggestion in self?.holdSuggestion(suggestion) }
         stripView.onUndoDictation = { [weak self] in self?.undoDictation() }
         stripView.onPaste = { [weak self] in self?.pasteFromClipboard() }
         stripView.onHoldPaste = { [weak self] in self?.openClipboardPanelFromHold() }
@@ -256,6 +258,7 @@ final class FullKeyboardView: UIView {
                 self.addToVocabulary(word)
                 return
             }
+            if let word = self.removalOffer { return self.removeOfferedWord(word) }
             if self.stoppedNotice != nil {
                 self.model.onPasteDictation?()
                 return self.refreshStrip()
@@ -308,6 +311,7 @@ final class FullKeyboardView: UIView {
             self.hideUndo()
             self.noteEditForUndo()
             self.vocabularyOffer = nil
+            self.removalOffer = nil
             self.hideFullAccessHint()
             self.hideAllowPasteHint()
             self.hideModelNotice()

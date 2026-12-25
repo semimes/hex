@@ -1,6 +1,7 @@
 import Foundation
 
-/// Your text replacements (Settings › General › Keyboard) as a word ends.
+/// Your text replacements (Settings › General › Keyboard) and Hex's own shortcuts
+/// (`TypedShortcuts`) as a word ends.
 @MainActor
 extension FullKeyboardEngine {
     /// Puts your text replacement in place of its shortcut as `ending` (a space or a closing

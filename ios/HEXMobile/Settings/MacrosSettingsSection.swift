@@ -49,36 +49,21 @@ struct MacrosSettingsSection: View {
             if SettingsSnapshotFixture.scene?.hasSuffix("-macros-edit") == true { editing = macros.last }
         }
         .sheet(item: $editing) { macro in
-            MacroEditSheet(
-                macro: macro,
-                isNew: isNew,
-                onSave: { saved in
-                    var all = KeyboardMacroStore().macros
-                    if let index = all.firstIndex(where: { $0.id == saved.id }) {
-                        all[index] = saved
-                    } else {
-                        all.append(saved)
-                    }
-                    KeyboardMacroStore().macros = all
-                    revision += 1
-                },
-                onDelete: {
-                    KeyboardMacroStore().macros = KeyboardMacroStore().macros.filter { $0.id != macro.id }
-                    revision += 1
-                }
-            )
+            MacroEditSheet(macro: macro, isNew: isNew) { revision += 1 }
         }
     }
 }
 
-private struct MacroRow: View {
+struct MacroRow: View {
     let macro: KeyboardMacro
+    /// In place of the macro's name.
+    var title: String?
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 54
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(macro.name)
+                Text(title ?? macro.name)
                     .font(.body)
                     .foregroundStyle(HexTheme.textBase)
                 Text(macro.runsScript ? "ƒ  " + macro.text : macro.text)
@@ -98,35 +83,53 @@ private struct MacroRow: View {
     }
 }
 
-/// One macro's name, text and optional script, with what it would type now.
-private struct MacroEditSheet: View {
+/// One macro's name, text, shortcut and optional script, with what it would type now.
+struct MacroEditSheet: View {
     let isNew: Bool
-    let onSave: (KeyboardMacro) -> Void
-    let onDelete: () -> Void
+    /// The macro was saved or deleted.
+    let onChange: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var macro: KeyboardMacro
     @State private var script: String
+    @State private var shortcut: String
     @State private var tryResult: String?
     @State private var trySelection = String(localized: "hello world")
 
-    init(macro: KeyboardMacro, isNew: Bool, onSave: @escaping (KeyboardMacro) -> Void, onDelete: @escaping () -> Void) {
+    init(macro: KeyboardMacro, isNew: Bool, onChange: @escaping () -> Void) {
         self.isNew = isNew
-        self.onSave = onSave
-        self.onDelete = onDelete
+        self.onChange = onChange
         _macro = State(initialValue: macro)
         _script = State(initialValue: macro.script ?? "")
+        _shortcut = State(initialValue: macro.shortcut ?? "")
     }
 
     private var edited: KeyboardMacro {
         var copy = macro
         copy.name = macro.name.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.script = script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : script
+        copy.shortcut = shortcut
+        if copy.name.isEmpty { copy.name = shortcut.trimmingCharacters(in: .whitespacesAndNewlines) }
         return copy.clamped
     }
 
+    /// Why the shortcut can't be saved; nil when it can, or is empty.
+    private var shortcutProblem: String? {
+        guard !shortcut.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard let typed = TypedShortcuts.normalized(shortcut) else {
+            return String(localized: "Use 2 to 32 characters without spaces")
+        }
+        if !edited.text.isEmpty || edited.runsScript, !TypedShortcuts.canExpand(edited) {
+            return String(localized: "A macro with a script or {clipboard} can't have a shortcut")
+        }
+        let taken = KeyboardMacroStore().macros.first {
+            $0.id != macro.id && $0.shortcut?.caseInsensitiveCompare(typed) == .orderedSame
+        }
+        return taken.map { String(localized: "\($0.name) already has this shortcut") }
+    }
+
     private var isValid: Bool {
-        !edited.name.isEmpty && (!edited.text.isEmpty || edited.runsScript)
+        shortcutProblem == nil && !edited.name.isEmpty && (!edited.text.isEmpty || edited.runsScript)
     }
 
     var body: some View {
@@ -139,6 +142,10 @@ private struct MacroEditSheet: View {
                             .padding(.horizontal, 16)
                             .frame(minHeight: 50)
                             .accessibilityLabel(String(localized: "Name"))
+                    }
+
+                    if FullKeyboardSettings().typedShortcuts || macro.shortcut != nil {
+                        shortcutField
                     }
 
                     editor(
@@ -159,7 +166,8 @@ private struct MacroEditSheet: View {
                     if !isNew {
                         SettingsCard {
                             Button(role: .destructive) {
-                                onDelete()
+                                KeyboardMacroStore().remove(macro.id)
+                                onChange()
                                 dismiss()
                             } label: {
                                 Text("Delete macro")
@@ -189,12 +197,33 @@ private struct MacroEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        onSave(edited)
+                        KeyboardMacroStore().put(edited)
+                        onChange()
                         dismiss()
                     }
                     .disabled(!isValid)
                 }
             }
+        }
+    }
+
+    private var shortcutField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsCard {
+                TextField(String(localized: "Shortcut, such as adr"), text: $shortcut)
+                    .font(.body)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .accessibilityLabel(String(localized: "Shortcut"))
+                    .accessibilityIdentifier("macro-shortcut")
+            }
+            Text(shortcutProblem ?? String(localized: "Type it and press space, and the text goes in. The cursor stays after the text."))
+                .font(.footnote)
+                .foregroundStyle(HexTheme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
         }
     }
 

@@ -101,6 +101,11 @@ struct FullKeyboardSettings {
     static let noCommaKeyLaunchArgument = "--experiment-no-comma-key"
     /// Simulator scenes pass `--experiment-macros` for Settings › Labs › Macros.
     static let macrosLaunchArgument = "--experiment-macros"
+    /// Simulator scenes pass `--experiment-learned-words` for Settings › Labs › Edit learned words.
+    static let learnedWordsLaunchArgument = "--experiment-learned-words"
+    /// Simulator scenes pass `--experiment-typed-shortcuts` for Settings › Labs ›
+    /// Shortcuts as you type.
+    static let typedShortcutsLaunchArgument = "--experiment-typed-shortcuts"
     /// Simulator scenes pass `--experiment-live-words` for Settings › Labs › Words fix
     /// themselves as you type.
     static let liveWordsLaunchArgument = "--experiment-live-words"
@@ -178,6 +183,8 @@ struct FullKeyboardSettings {
         static let commaPeriodKeys = "experiments.commaPeriodKeys"
         static let noCommaKey = "experiments.noCommaKey"
         static let macros = "experiments.macros"
+        static let editsLearnedWords = "experiments.editLearnedWords"
+        static let typedShortcuts = "experiments.typedShortcuts"
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
         static let emojiFavourites = "experiments.emojiFavourites"
@@ -681,6 +688,21 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.macros) }
     }
 
+    /// Settings › Labs › Edit learned words (off by default): the Learned words page, and holding a
+    /// suggestion in the bar to delete it. Off, words you deleted stay deleted. Stored as
+    /// `experiments.editLearnedWords`.
+    var editsLearnedWords: Bool {
+        get { defaults?.bool(forKey: Key.editsLearnedWords) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.editsLearnedWords) }
+    }
+
+    /// Settings › Labs › Shortcuts as you type (off by default): a macro's shortcut puts its text in
+    /// (`TypedShortcuts`), with or without Sidekick. Stored as `experiments.typedShortcuts`.
+    var typedShortcuts: Bool {
+        get { defaults?.bool(forKey: Key.typedShortcuts) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.typedShortcuts) }
+    }
+
     /// Settings › Labs › Words fix themselves as you type: the word being typed is read again
     /// as a whole after every letter, so a slip corrects itself before space
     /// (`FullKeyboardEngine+LiveWords`). Off by default; it reads taps with Spatial autocorrect's
@@ -818,6 +840,12 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.macrosLaunchArgument) {
             macros = true
+        }
+        if arguments.contains(Self.learnedWordsLaunchArgument) {
+            editsLearnedWords = true
+        }
+        if arguments.contains(Self.typedShortcutsLaunchArgument) {
+            typedShortcuts = true
         }
         if arguments.contains(Self.liveWordsLaunchArgument) {
             liveWords = true

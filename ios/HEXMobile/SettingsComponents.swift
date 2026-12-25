@@ -507,6 +507,12 @@ enum SettingsSnapshotFixture {
         scene == "settings-sidekick-on-clipboard"
     }
 
+    /// `settings-typing-on-words`: Typing and gestures › Learned words, open, with a few words.
+    static var opensLearnedWords: Bool { scene == "settings-typing-on-words" }
+
+    /// `settings-typing-on-shortcuts`: Typing and gestures › Shortcuts, open, with an address.
+    static var opensTypedShortcuts: Bool { scene == "settings-typing-on-shortcuts" }
+
     static var scrollsToEnd: Bool {
         scene?.hasSuffix("-end") == true
     }
@@ -600,6 +606,8 @@ enum SettingsSnapshotFixture {
         keyboard.commaPeriodKeys = on
         keyboard.noCommaKey = on
         keyboard.liveWords = on
+        keyboard.editsLearnedWords = on
+        keyboard.typedShortcuts = on
         SidekickSettings().isEnabled = on
         SidekickSettings().hidden = []
         keyboard.holdSpaceDictates = on
@@ -648,6 +656,15 @@ enum SettingsSnapshotFixture {
         DictationTranslationSettings().targetLanguage = "ja"
         TypingJournalSettings().isEnabled = on
         TypingJournalSettings().learnsPerLanguage = on
+        if opensLearnedWords {
+            let words = LearnedWordsStore(language: KeyboardLanguage.english.rawValue)
+            for word in ["McKenna", "moonquill", "OpenCode", "zephyr"] { words.add(word) }
+            words.remove("teh", in: [KeyboardLanguage.english.rawValue])
+        }
+        if opensTypedShortcuts {
+            KeyboardMacroStore().macros = KeyboardMacro.starters
+                + [KeyboardMacro(name: "Address", text: "12 Main Street, Springfield", shortcut: "adr")]
+        }
         TypingLogSettings().isEnabled = on
         HinglishSettings().isEnabled = on
         GreeklishSettings().isEnabled = on
