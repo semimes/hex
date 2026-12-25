@@ -63,7 +63,7 @@ nonisolated enum EmojiSuggester {
 
         for word in context.words {
             var best: [Int: Float] = [:]
-            for (form, factor) in forms(of: word.text, language: library.language) {
+            for (form, factor) in forms(of: word.text, in: library) {
                 guard let hits = library.hits(forWord: form) else { continue }
                 for hit in hits {
                     let value = hit.weight * factor * word.weight
@@ -181,7 +181,7 @@ nonisolated enum EmojiSuggester {
     /// ("smile" → 😊): `word` folded as `EmojiText.words` folds it; none for a stopword.
     static func forWord(_ word: String, library: EmojiLibrary, limit: Int = 3) -> [Int] {
         guard !library.stopwords.contains(word) else { return [] }
-        for (form, factor) in forms(of: word, language: library.language) {
+        for (form, factor) in forms(of: word, in: library) {
             guard let hits = library.hits(forWord: form) else { continue }
             var picked: [Int] = []
             var families: Set<Int32> = []
@@ -214,7 +214,7 @@ nonisolated enum EmojiSuggester {
 
     /// A word and the forms it may be listed under, with how much each counts: itself,
     /// without a held-down letter ("soooo"), then English plurals and endings, or the
-    /// common endings of the other layouts' languages.
+    /// common endings of the other layouts' languages (Romanian's index takes English's too).
     static func forms(of word: String, language: String) -> [(String, Float)] {
         var out: [(String, Float)] = [(word, 1)]
         func add(_ form: String, _ factor: Float = 0.85) {
@@ -223,7 +223,7 @@ nonisolated enum EmojiSuggester {
         for collapsed in EmojiText.collapsingRepeats(word) { add(collapsed, 0.95) }
         guard word.count >= 4 else { return out }
         switch language {
-        case "en":
+        case "en", "ro":
             if word.hasSuffix("ies") { add(String(word.dropLast(3)) + "y") }
             if word.hasSuffix("es") { add(String(word.dropLast(2))) }
             if word.hasSuffix("s"), !word.hasSuffix("ss") { add(String(word.dropLast())) }

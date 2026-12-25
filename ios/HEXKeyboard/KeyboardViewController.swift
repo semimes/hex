@@ -1285,8 +1285,9 @@ final class KeyboardViewController: UIInputViewController {
     /// search: its query is typed on letter keys the bar doesn't have.
     private func openBarEmojiPanel() {
         guard barEmojiPanel == nil, fullKeyboard == nil, let surface else { return }
-        let language = viewModel.effectiveLanguage
+        let spoken = viewModel.effectiveLanguage
             .flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
+        let language = EmojiLibrary.indexLanguage(typing: spoken, quick: FullKeyboardSettings().quickEmoji)
         guard let library = barEmojiLibrary?.language == language ? barEmojiLibrary
             : EmojiLibrary.bundled(language: language, bundle: Bundle(for: FullKeyboardView.self)) else { return }
         barEmojiLibrary = library
@@ -1296,6 +1297,7 @@ final class KeyboardViewController: UIInputViewController {
         panel.metrics = KeyboardMetrics.for(orientation, innerWidth: view.bounds.width)
         panel.palette = FullKeyboardPalette(isDark: FullKeyboardPalette.isDark(traits: traitCollection))
         panel.showsKeyPopups = FullKeyboardSettings().keyPopups
+        panel.sentenceLanguage = { _ in spoken }
         panel.showsSearch = false
         panel.returnsToBar = true
         panel.onKeyDown = { [weak self] in self?.viewModel.onKeyFeedback?() }

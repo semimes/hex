@@ -111,8 +111,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   "Needs an iPhone with 6 GB of memory", where it can't run), Words fix themselves as you
   type, Adaptive touch (below it while it is on, its status, Shift key targets and Reset touch
   learning), Two-thumb selection, Gboard delete, Delete swiped words letter by letter, Hold
-  space to dictate, Quick accents, Hide word suggestions, Emoji shortcodes and Emoji
-  favourites.
+  space to dictate, Quick accents, Hide word suggestions, Emoji shortcodes, Emoji
+  favourites and Quick emoji.
 - **Haptics** (`HapticsSettingsPage`): Haptics (the dictation bar uses it too; Strength below it
   while it's on: Light, the default until you choose, Medium or Strong; choosing one plays a
   key tick at it; with Haptic feel pad on, the pad in its place). Labs: Haptic feel pad,

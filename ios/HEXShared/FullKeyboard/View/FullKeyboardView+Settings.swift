@@ -220,6 +220,7 @@ extension FullKeyboardView {
             plane.spaceBilingualLabel = bilingualSpaceLabel()
             engine.holdSpaceDictates = kbSettings.holdSpaceDictates
             syncEmojiShortcodes()
+            syncQuickEmoji()
             let selectionEnabled = kbSettings.twoThumbSelection
             engine.trackpadSelectionState.enabled = selectionEnabled
             engine.trackpadSelectionState.hapticsEnabled = kbSettings.trackpadHaptics
@@ -277,6 +278,7 @@ extension FullKeyboardView {
         syncSpatialAutocorrect()
         syncSwipeTyping()
         syncClipboardHistory()
+        warmQuickEmoji()
         if appearanceNeedsRefresh { applyAppearance() }
         if stripNeedsRefresh { refreshStrip() }
     }

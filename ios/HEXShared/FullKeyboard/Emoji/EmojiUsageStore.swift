@@ -14,6 +14,7 @@ final class EmojiUsageStore {
         static let usage = "emoji.usage"
         static let tones = "emoji.tones"
         static let pins = "emoji.pins"
+        static let latestTone = "emoji.latestTone"
     }
 
     private let defaults: UserDefaults?
@@ -25,6 +26,10 @@ final class EmojiUsageStore {
     /// Settings › Labs › Emoji favourites: the emoji pinned to the top of the panel, in the order
     /// they were pinned. Nothing about the person but the emoji they chose to keep.
     private(set) var pins: [String]
+    /// Settings › Labs › Quick emoji: the skin tone you picked last is every emoji's until you
+    /// pick another for it, and the panel leads with the emoji you just used.
+    var isQuick: Bool
+    private var latestTone: Int
 
     init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults, now: @escaping () -> Date = Date.init) {
         self.defaults = defaults
@@ -32,6 +37,8 @@ final class EmojiUsageStore {
         usage = defaults?.dictionary(forKey: Key.usage) as? [String: [Double]] ?? [:]
         tones = defaults?.dictionary(forKey: Key.tones) as? [String: Int] ?? [:]
         pins = defaults?.stringArray(forKey: Key.pins) ?? []
+        latestTone = defaults?.integer(forKey: Key.latestTone) ?? 0
+        isQuick = FullKeyboardSettings(defaults: defaults).quickEmoji
     }
 
     /// Whether `base` (the emoji without a skin tone) is pinned to the panel's Favourites.
@@ -77,22 +84,37 @@ final class EmojiUsageStore {
         return scored.map { ($0.0, Float($0.1 / top)) }
     }
 
+    /// `ranked`, led by the `count` emoji you used last, the newest first.
+    func ranked(limit: Int, leadingWithLatest count: Int) -> [(emoji: String, score: Float)] {
+        let all = ranked(limit: usage.count)
+        func lastUse(_ emoji: String) -> Double { usage[emoji]?.last ?? 0 }
+        let latest = Array(all.sorted { lastUse($0.emoji) > lastUse($1.emoji) }.prefix(count))
+        let rest = all.filter { item in !latest.contains { $0.emoji == item.emoji } }
+        return Array((latest + rest).prefix(limit))
+    }
+
     /// 0 for the default yellow, else 1 (light) to 5 (dark).
     func tone(for base: String) -> Int {
-        tones[base] ?? 0
+        tones[base] ?? (isQuick ? latestTone : 0)
     }
 
     func setTone(_ tone: Int, for base: String) {
-        tones[base] = tone == 0 ? nil : tone
+        // Yellow is a choice too once other emoji take the latest tone.
+        tones[base] = tone == 0 && !isQuick ? nil : tone
         defaults?.set(tones, forKey: Key.tones)
+        guard isQuick else { return }
+        latestTone = tone
+        defaults?.set(tone, forKey: Key.latestTone)
     }
 
-    var isEmpty: Bool { usage.isEmpty && tones.isEmpty && pins.isEmpty }
+    var isEmpty: Bool { usage.isEmpty && tones.isEmpty && pins.isEmpty && latestTone == 0 }
 
     func clear() {
         usage = [:]
         tones = [:]
         pins = []
+        latestTone = 0
+        defaults?.removeObject(forKey: Key.latestTone)
         defaults?.removeObject(forKey: Key.usage)
         defaults?.removeObject(forKey: Key.tones)
         defaults?.removeObject(forKey: Key.pins)

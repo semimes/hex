@@ -266,6 +266,11 @@ extension LabsSection {
             String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"),
             \.emojiFavourites
         )
+        keyboardLab(
+            String(localized: "Quick emoji"),
+            String(localized: "Finds emoji by Romanian words too, puts the ones you just used first, and keeps one skin tone for all"),
+            \.quickEmoji
+        )
     }
 
     @ViewBuilder

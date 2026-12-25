@@ -66,6 +66,8 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
     let language: String
     /// Words too common to say anything about an emoji, in the layout's language and English.
     let stopwords: Set<String>
+    /// Words that name an emoji in only one of the index's languages, or only as spelled.
+    let lookalikes: EmojiLookalikes
     /// Every emoji and skin tone variant to its entry.
     let entryByEmoji: [String: Int]
     /// The longest phrase indexed, in words.
@@ -90,6 +92,7 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
         language: String,
         entries: [EmojiEntry],
         stopwords: Set<String>,
+        lookalikes: EmojiLookalikes,
         families: [Int32],
         nameStart: [Int32],
         searchStart: [Int32],
@@ -105,6 +108,7 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
         self.language = language
         self.entries = entries
         self.stopwords = stopwords
+        self.lookalikes = lookalikes
         self.families = families
         self.nameStart = nameStart
         self.searchStart = searchStart
@@ -125,7 +129,7 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
     // MARK: - Loading
 
     /// The layouts with an index; any other language reads English's.
-    static let languages = ["en", "nb", "es", "de"]
+    static let languages = ["en", "nb", "es", "de", "ro"]
 
     /// The newest emoji version every supported iOS draws; newer ones are listed only if
     /// the emoji font draws them.
@@ -143,11 +147,30 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
         return loaded
     }
 
+    @MainActor private static var warming: String?
+
+    /// Loads an index off the main thread, so the first word typed doesn't wait for it.
+    @MainActor static func warm(language: String, bundle: Bundle) {
+        guard cached?.language != language, warming != language,
+              let url = bundle.url(forResource: "emoji-index-\(language)", withExtension: "txt") else { return }
+        warming = language
+        Task.detached(priority: .utility) {
+            let data = try? Data(contentsOf: url, options: .alwaysMapped)
+            let loaded = data.flatMap { load(data: $0, language: language) }
+            await MainActor.run {
+                // A later language's load, or one the keys already asked for, wins.
+                guard warming == language else { return }
+                warming = nil
+                if let loaded, cached?.language != language { cached = loaded }
+            }
+        }
+    }
+
     @MainActor static func evictCached() {
         cached = nil
     }
 
-    /// Loads the index for a keyboard layout ("en", "nb", "es", "de"), whose words come
+    /// Loads the index for a keyboard layout ("en", "nb", "es", "de", "ro"), whose words come
     /// with English's.
     static func load(
         language: String,
@@ -170,6 +193,7 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
         var wordLines: [Int32] = []
         var phraseLines: [Int32] = []
         var stopwords: Set<String> = []
+        var lookalikes = EmojiLookalikes()
         var longestPhrase = 1
         // Index files number entries by line; an emoji this iOS can't draw keeps its number
         // and is mapped out.
@@ -202,6 +226,8 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
                 case UInt8(ascii: "S"):
                     let text = String(decoding: UnsafeBufferPointer(rebasing: bytes[body..<lineEnd]), as: UTF8.self)
                     stopwords = Set(text.split(separator: " ").map(String.init))
+                case UInt8(ascii: "L"):
+                    lookalikes.read(String(decoding: UnsafeBufferPointer(rebasing: bytes[body..<lineEnd]), as: UTF8.self))
                 case UInt8(ascii: "E"):
                     // emoji, category, version, tones, family, name, search words
                     var fields: [Range<Int>] = []
@@ -247,6 +273,7 @@ nonisolated final class EmojiLibrary: @unchecked Sendable {
             language: language,
             entries: entries,
             stopwords: stopwords,
+            lookalikes: lookalikes,
             families: families,
             nameStart: nameStart,
             searchStart: searchStart,

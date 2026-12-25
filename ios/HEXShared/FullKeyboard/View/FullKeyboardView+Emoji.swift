@@ -37,10 +37,8 @@ extension FullKeyboardView {
     var isShowingEmoji: Bool { emojiPanel != nil }
 
     func loadEmojiLibrary() -> EmojiLibrary? {
-        let language = engine.language.rawValue
-        if let library = emojiLibrary, library.language == language || !EmojiLibrary.languages.contains(language) {
-            return library
-        }
+        let language = emojiIndexLanguage
+        if let library = emojiLibrary, library.language == language { return library }
         emojiLibrary = EmojiLibrary.bundled(language: language, bundle: Bundle(for: FullKeyboardView.self))
         return emojiLibrary
     }
@@ -64,6 +62,7 @@ extension FullKeyboardView {
         dismissStyleMenu()
         plane.cancelAllTouches()
         let panel = EmojiPanelView(library: library, usage: currentEmojiUsage)
+        panel.sentenceLanguage = { [weak self] in self?.sentenceLanguage(before: $0) ?? "en" }
         panel.lettersTitle = engine.language.lettersKeyLabel
         panel.palette = palette
         panel.showsKeyPopups = engine.showsKeyPopups
@@ -283,7 +282,8 @@ extension FullKeyboardView {
         }
         emojiResultEntries = query.trimmingCharacters(in: .whitespaces).isEmpty
             ? panel.suggestions
-            : EmojiSuggester.search(query, library: library, usage: boost)
+            : quickEmojiEnabled ? EmojiSuggester.quickSearch(query, library: library, usage: boost)
+                : EmojiSuggester.search(query, library: library, usage: boost)
         emojiResults?.setItems(emojiResultEntries.map { (panel.display(for: $0), library.name(of: $0)) })
     }
 
@@ -344,7 +344,10 @@ extension FullKeyboardView {
         guard let before, before.hasSuffix(" "), !before.hasSuffix("  ") else { return [] }
         guard let library = loadEmojiLibrary() else { return [] }
         let usage = currentEmojiUsage
-        return EmojiSuggester.forFinishedWord(before, library: library).map { entry in
+        let entries = quickEmojiEnabled
+            ? quickEmojiForFinishedWord(before, library: library)
+            : EmojiSuggester.forFinishedWord(before, library: library)
+        return entries.map { entry in
             let item = library.entries[entry]
             let tone = item.hasTones ? usage.tone(for: item.emoji) : 0
             let emoji = tone > 0 ? item.tones[tone - 1] : item.emoji
@@ -384,7 +387,7 @@ extension FullKeyboardView {
               token.count >= 2, token.allSatisfy(\.isLetter),
               !(engine.target.documentContextAfterInput?.first.map { $0.isLetter || $0.isNumber } ?? false),
               !suggestions.contains(where: { $0.willAutoReplace && $0.replacement.caseInsensitiveCompare(token) != .orderedSame }),
-              let library = loadEmojiLibrary(),
+              let library = loadEmojiLibrary(), !mutesEmoji(for: token, library: library),
               let entry = EmojiSuggester.forWord(EmojiText.fold(token), library: library, limit: 1).first else { return nil }
         let emoji = emojiText(entry, library: library, usage: currentEmojiUsage)
         let chip = KeyboardSuggestion(displayText: emoji, replacement: emoji, kind: .emoji)
@@ -395,8 +398,10 @@ extension FullKeyboardView {
             item.kind == .keepLiteral || item.kind == .revert || item.willAutoReplace
                 || autocorrect.isVocabularySpelling(item.replacement) || autocorrect.isOwnSpelling(item.replacement)
                 || autocorrect.vocabularyCompletion(for: token) == item.replacement
+                || (quickEmojiEnabled && EmojiText.fold(item.replacement) == EmojiText.fold(token))
         }
-        guard let slot = [2, 1].first(where: { !keeps(strip[$0]) }) else { return nil }
+        // Quick emoji only ever takes the right slot, the least likely word's.
+        guard let slot = (quickEmojiEnabled ? [2] : [2, 1]).first(where: { !keeps(strip[$0]) }) else { return nil }
         strip[slot] = chip
         return strip
     }
