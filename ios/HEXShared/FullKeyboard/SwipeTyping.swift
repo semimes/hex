@@ -244,10 +244,11 @@ final class SwipeTyping {
         let limit = snapshot != nil ? SwipeNeuralBlend.candidateLimit : 8
         let points = stroke.points.map(layout.joinedForSwipe)
         let keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
-        var candidates = decoder.decode(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit)
+        let spellings = RomanianDiacritics.bundled
+        var candidates = decoder.readings(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit, spellings: spellings)
         if let partnerDecoder {
-            let theirs = partnerDecoder.decode(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit)
-            candidates = Self.mixed(own: candidates, partner: theirs, partnerShare: partnerShare(), limit: limit)
+            let theirs = partnerDecoder.readings(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit, spellings: spellings)
+            candidates = SwipeReadings.mixed(own: candidates, partner: theirs, partnerShare: partnerShare(), limit: limit)
         }
         let (scored, neuralDiagnostic) = rankedCandidates(
             candidates, snapshot: snapshot, recordDiagnostic: engine.typingLog != nil
@@ -416,15 +417,16 @@ final class SwipeTyping {
         lastPreviewAt = now
         let decoder = decoder, keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
         let partnerDecoder = partnerDecoder, share = partnerDecoder == nil ? 0 : partnerShare()
+        let spellings = RomanianDiacritics.bundled
         let leftContext = engine.swipeLeftContext
         let initialSnapshot = engine.swipeNeuralSnapshot(leftContext: leftContext)
         let previewLimit = initialSnapshot != nil ? SwipeNeuralBlend.previewCandidateLimit : 3
         let points = swipe.stroke.points.map(engine.layout.joinedForSwipe), times = swipe.stroke.times, generation = generation
         Self.previewQueue.async { [weak self] in
-            var candidates = decoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)
+            var candidates = decoder.readings(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit, spellings: spellings)
             if let partnerDecoder {
-                let theirs = partnerDecoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)
-                candidates = Self.mixed(own: candidates, partner: theirs, partnerShare: share, limit: previewLimit)
+                let theirs = partnerDecoder.readings(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit, spellings: spellings)
+                candidates = SwipeReadings.mixed(own: candidates, partner: theirs, partnerShare: share, limit: previewLimit)
             }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {

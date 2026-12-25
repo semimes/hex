@@ -37,7 +37,7 @@ the area you touch is the spec for it.
 | `HEXShared/` | Shared by both: the full keyboard engine, layouts, typing models, cleanup, Dot Scope |
 | `HEXActivity/`, `HEXWidgets/` | ActivityKit attributes and intents, the Live Activity and Control Center widgets |
 | `HEXMobileTests/` | Unit tests, run with `xcodebuild test` |
-| `benchmark/`, `scripts/` | Typing replays; build-time helpers for the emoji index and typing models |
+| `benchmark/`, `scripts/` | Typing replays and the swipe benchmark that runs on Linux; build-time helpers for the emoji index and typing models |
 | `ci_scripts/` | Xcode Cloud's post-clone step |
 
 ## Build and test
