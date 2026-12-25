@@ -1056,8 +1056,8 @@ capitalizes only its first with shift (".com", "Th"); text wider than its key sh
 
 **Profiles** (Settings › Profiles and rules › Profiles): a named snapshot of the keyboard's setup
 (`KeyboardProfileSettings.keys`: languages, each language's layout, number row, Gboard layout,
-compact, Hex key side, key flicks, key size, haptics, key popups, theme, and the typing
-switches), never what Hex learned, privacy or dictation. Tap one to switch; the Hex key's menu
+compact, Hex key side, key flicks, key size, haptics, key sound, key popups, theme, and the
+typing switches), never what Hex learned, privacy or dictation. Tap one to switch; the Hex key's menu
 has a Profile page that switches from the keyboard. A setting unset when saved goes back to its
 default when applied; one a later build adds is left alone by older profiles.
 
@@ -2021,10 +2021,38 @@ touch-down (`UIDevice.playInputClick`), which plays only because the keyboard's 
 (`KeyboardInputView`) adopts `UIInputViewAudioFeedback`: the full keyboard view adopted it
 before, as a subview, and never clicked. It follows Settings › Sounds & Haptics › Keyboard
 Feedback › Sound, with no setting of Hex's. Apple's keyboard has other sounds for delete and
-the modifier keys, but the click is the only keyboard sound a keyboard may play, so every key
-gets it. In the iOS 27.2 simulator each press reaches the system click (system sound 1104,
+the modifier keys, which `playInputClick` can't play, so every key gets the click unless Key
+sounds is on. In the iOS 27.2 simulator each press reaches the system click (system sound 1104,
 in the keyboard's log) with Full Access or without, and none with the Sound switch off; on
 an iPhone, Apple's guide says it needs Allow Full Access. Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, on by default) drives key ticks through `CHHapticEngine` instead of `UIImpactFeedbackGenerator`. The update turns it on once for existing installs; turning it off afterwards sticks.
+
+## Key sounds (Settings › Labs)
+
+Off by default (`experiments.keySounds`, App Group), under Settings › Haptics. On, a sound you
+choose takes the click's place in the full keyboard and the dictation bar: Thock, Clicky,
+Typewriter or Bubble, each with its own sound for letters, delete and the other keys, or a clip
+you import, the same for every key. A profile keeps the sound and its volume.
+
+**What iOS allows.** With Allow Full Access a keyboard has the "ability to play audio, including
+keyboard clicks" ([Apple's custom keyboard guide](https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/CustomKeyboard.html));
+without it, no access to the speaker, so the keys keep asking for the click. Hex plays the sounds
+as system sounds (`AudioServicesPlaySystemSound`, `KeySoundPlayer`), the kind the click is: they
+follow the silent switch, play over music without pausing or lowering it, and leave the
+keyboard's audio session, which is dictation's, alone. `AVAudioPlayer` and `AVAudioEngine` would
+need that session. Unlike the click, they don't follow Keyboard Feedback › Sound, which a
+keyboard can't read.
+
+- **Volume:** system sounds have none, so Hex writes the sound at the chosen volume to its
+  temporary folder and plays that copy.
+- **Typing:** a key press hands the player's queue which sound it wants and goes on; reading,
+  writing and playing happen there. A sound that can't load leaves its key the click.
+- **Dictation:** while Hex starts or records, a chosen sound stays quiet, or the microphone
+  would hear it.
+- **Your clips** (`KeySoundImport`): any audio file iOS reads. Hex drops the silence before the
+  sound, which would play as a delay on every key, keeps half a second, fades its end, evens its
+  loudness and saves a small WAV in the App Group (up to 20).
+- **The packs** are made by `scripts/build-key-sounds.py` from tones and noise, with no
+  recordings, so they carry no licence of anyone else's.
 
 ## Slides from 123, #+= and shift (full keyboard)
 

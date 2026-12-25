@@ -37,6 +37,9 @@ What the simulator proves and what only a physical iPhone can.
   held text pasted over its words). Unchecked: VoiceOver on a device (the test runner there has
   no VoiceOver control), hosts that lag or show part of the text (web views, Notes) and real
   speech in a room rather than a clip from a speaker.
+- **Key sounds (Labs):** `KeySoundsTests` cover the sounds, the volume and which sound a key
+  plays. Only an iPhone shows that they follow the silent switch, leave music playing, stay out
+  of a dictation and sound as the key goes down, and that the packs sound right on its speaker.
 - **In-keyboard dictation's start time:** The simulator's WebKit captures from a
   mock microphone, and on a Mac without a microphone the warm session's
   recorder can't start, so how long a real microphone takes to open

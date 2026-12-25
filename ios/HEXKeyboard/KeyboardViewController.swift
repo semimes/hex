@@ -14,7 +14,7 @@ final class KeyboardViewController: UIInputViewController {
     /// When this keyboard process started (its first load): its Full Access reports' generation.
     private static let processLaunchedAt = Date().timeIntervalSince1970
     private var surface: UIView?
-    private var fullKeyboard: FullKeyboardView?
+    private(set) var fullKeyboard: FullKeyboardView?
     /// The dictation bar's emoji panel, at the full keyboard's height while it's open, and
     /// the index it reads (kept while the keyboard runs, as the full keyboard's).
     private var barEmojiPanel: EmojiPanelView?
@@ -84,7 +84,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     /// The dictation bar's key haptic; the full keyboard has its own generator.
     private lazy var barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticFeel))
-    private var barCoreHaptics: CoreHapticsKeyTickDriver?
+    var barCoreHaptics: CoreHapticsKeyTickDriver?
     /// Settings › Labs › Steadier key haptics as of the last bridge sync.
     private var usesCoreHapticsKeyTicks = true
     /// Settings › Keyboard › Haptics' feel as of the last bridge sync.
@@ -119,6 +119,7 @@ final class KeyboardViewController: UIInputViewController {
     /// Settings › Keyboard › Haptics as of the last bridge sync (on appearing and every poll),
     /// so a key press doesn't open the App Group's settings to ask.
     private var hapticsSetting = true
+    let keySounds = KeySoundPlayer()
 
     /// UIKit's own input view, as a `KeyboardInputView` so the keys can click.
     override func loadView() {
@@ -282,9 +283,7 @@ final class KeyboardViewController: UIInputViewController {
         launchWork = []
         viewModel.dismissDictationBlock()
         fullKeyboard?.engine.commitHangulComposition()
-        fullKeyboard?.tearDownKeyHaptics()
-        barCoreHaptics?.tearDown()
-        barCoreHaptics = nil
+        tearDownKeyFeedback()
         closeBarEmojiPanel()
         // A dictation under way finishes without the keyboard, and the next one delivers it.
         liveTyping.keyboardWillHide()
@@ -675,9 +674,7 @@ final class KeyboardViewController: UIInputViewController {
         TypingStats.sharedIfEnabled()?.flush()
         AdaptiveTouch.current?.save()
         fullKeyboard?.engine.commitHangulComposition()
-        fullKeyboard?.tearDownKeyHaptics()
-        barCoreHaptics?.tearDown()
-        barCoreHaptics = nil
+        tearDownKeyFeedback()
         isShown = false
         isRetired = true
         launchWork.forEach { $0.cancel() }
@@ -748,7 +745,7 @@ final class KeyboardViewController: UIInputViewController {
         viewModel.onHexKeyPress = { [weak self] at in self?.hexKeyPressed(at: at) }
         viewModel.onHexKeyAbandon = { [weak self] in self?.localDictation.discard() }
         viewModel.onKeyFeedback = { [weak self] in
-            UIDevice.current.playInputClick()
+            if self?.playKeySound(nil) != true { UIDevice.current.playInputClick() }
             guard let self, self.allowsKeyHaptics else { return }
             if self.usesCoreHapticsKeyTicks {
                 let driver = self.barCoreHaptics ?? CoreHapticsKeyTickDriver()
@@ -917,6 +914,7 @@ final class KeyboardViewController: UIInputViewController {
             keyboard.allowsHaptics = { [weak self] in
                 self?.allowsKeyHaptics ?? false
             }
+            keyboard.playKeySound = { [weak self] kind in self?.playKeySound(kind) ?? false }
             // A profile switched from the Hex menu: its haptics and the rest are read now.
             keyboard.onProfileApplied = { [weak self] in
                 guard let self else { return }
@@ -1015,6 +1013,7 @@ final class KeyboardViewController: UIInputViewController {
             updateKeyboardTraits()
             let kbSettings = FullKeyboardSettings()
             hapticsSetting = kbSettings.haptics
+            syncKeySounds()
             hapticFeel = kbSettings.hapticFeel
             let coreTicks = kbSettings.coreHapticsKeyTicks
             if coreTicks != usesCoreHapticsKeyTicks {

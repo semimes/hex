@@ -7211,6 +7211,116 @@
         }
       }
     },
+    "Key sounds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键音"
+          }
+        }
+      }
+    },
+    "A sound of your choice for each key, in place of iOS's click. Needs Full Access." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用你选择的声音代替 iOS 的按键音。需开启完全访问。"
+          }
+        }
+      }
+    },
+    "Thock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沉闷"
+          }
+        }
+      }
+    },
+    "Clicky" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清脆"
+          }
+        }
+      }
+    },
+    "Typewriter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字机"
+          }
+        }
+      }
+    },
+    "Bubble" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "气泡"
+          }
+        }
+      }
+    },
+    "Import a sound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入声音"
+          }
+        }
+      }
+    },
+    "Volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
+          }
+        }
+      }
+    },
+    "Key sounds follow silent mode, and stay quiet while you dictate. An imported sound keeps its first half second." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键音遵循静音模式，听写时不会播放。导入的声音只保留前半秒。"
+          }
+        }
+      }
+    },
+    "There's no sound in the first 10 seconds of that file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件的前 10 秒没有声音。"
+          }
+        }
+      }
+    },
+    "Hex can't read that sound." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 无法读取这个声音文件。"
+          }
+        }
+      }
+    },
     "Steadier key haptics" : {
       "localizations" : {
         "zh-Hans" : {
