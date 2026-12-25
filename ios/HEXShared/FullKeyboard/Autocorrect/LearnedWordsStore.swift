@@ -9,6 +9,10 @@ import Foundation
 /// between them more often than not); off, they live in the keyboard's memory and nothing
 /// new is stored. Delete what Hex learned removes the words and the counts, and a keyboard
 /// that loaded them earlier drops its copy.
+///
+/// Settings › Typing and gestures › Learned words edits a list (`add`, `respell`, `remove`): the
+/// list stays lowercased, with the capitals you gave a word beside it (`spellings`), and a word
+/// you deleted joins `RemovedWordsStore`, which every way in here refuses.
 @MainActor
 final class LearnedWordsStore {
     nonisolated static let defaultsKey = "keyboard.learnedWords"
@@ -57,28 +61,38 @@ final class LearnedWordsStore {
     }
 
     private let defaults: UserDefaults?
+    /// The words you deleted; one store for every language's list.
+    let removed: RemovedWordsStore
     /// The language this list belongs to (`Learn each language separately`); nil is the
     /// shared list every language uses while the experiment is off.
     private let language: String?
     private var storage: [String] = []
     private var wordSet: Set<String> = []
+    /// The capitals you gave a word (`respell`), by its lowercase.
+    private var spellings: [String: String] = [:]
     private var pending: [String: Pending] = [:]
     /// The words already counted as standing in `countedSession`.
     private var counted: Set<String> = []
     private var countedSession = -1
     private var loadedAt = Date().timeIntervalSince1970
+    private var edits: LearnedWordsEdits
     /// The time, for the day a pending word was last seen; tests and replays set their own.
     var now: () -> TimeInterval = { Date().timeIntervalSince1970 }
 
-    init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults, language: String? = nil) {
+    init(
+        defaults: UserDefaults? = KeyboardBridge.sharedDefaults, language: String? = nil,
+        removed: RemovedWordsStore? = nil
+    ) {
         self.defaults = defaults
         self.language = language
+        self.removed = removed ?? RemovedWordsStore(defaults: defaults)
+        edits = LearnedWordsEdits(defaults: defaults)
         load()
     }
 
     /// This list's words for one language, made on first use and seeded from the shared list.
     func scoped(to language: String) -> LearnedWordsStore {
-        let store = LearnedWordsStore(defaults: defaults, language: language)
+        let store = LearnedWordsStore(defaults: defaults, language: language, removed: removed)
         store.now = now
         return store
     }
@@ -103,9 +117,20 @@ final class LearnedWordsStore {
         storageKey + ".pending"
     }
 
+    private var spellingsKey: String {
+        storageKey + ".spellings"
+    }
+
+    /// The words, oldest first, each with the capitals you gave it.
     var words: [String] {
         dropIfErased()
-        return storage
+        return spellings.isEmpty ? storage : storage.map { spellings[$0] ?? $0 }
+    }
+
+    /// The capitals you gave `word`; nil when it isn't learned or has none of its own.
+    func spelling(of word: String) -> String? {
+        dropIfErased()
+        return spellings.isEmpty ? nil : spellings[word.lowercased()]
     }
 
     func contains(_ word: String) -> Bool {
@@ -130,6 +155,7 @@ final class LearnedWordsStore {
         let key = raw.lowercased()
         guard key.count >= 2, key.count <= 40 else { return false }
         guard !wordSet.contains(key) else { return true }
+        guard !removed.contains(key, in: language) else { return false }
         if key.count >= 3 || isKnown {
             learn(key)
             return true
@@ -152,7 +178,8 @@ final class LearnedWordsStore {
     func countsStanding(_ raw: String) -> Bool {
         dropIfErased()
         let key = raw.lowercased()
-        guard key.count >= 2, key.count <= 40, !wordSet.contains(key) else { return false }
+        guard key.count >= 2, key.count <= 40, !wordSet.contains(key),
+              !removed.contains(key, in: language) else { return false }
         syncSession()
         return !counted.contains(key)
     }
@@ -187,7 +214,7 @@ final class LearnedWordsStore {
     func learn(_ raw: String) {
         dropIfErased()
         let key = raw.lowercased()
-        guard !key.isEmpty, !wordSet.contains(key) else { return }
+        guard !key.isEmpty, !wordSet.contains(key), !removed.contains(key, in: language) else { return }
         // A learned word is no longer on its way, however it got here.
         readPending()
         let wasPending = pending.removeValue(forKey: key) != nil
@@ -201,6 +228,97 @@ final class LearnedWordsStore {
         if wasPending { writePending() }
     }
 
+    // MARK: - Your edits (Settings › Typing and gestures › Learned words)
+
+    /// `raw` as a word this list can hold: 2 to 40 characters with a letter among them, no spaces,
+    /// a straight apostrophe (as the keys read text). Nil when it isn't one.
+    static func word(from raw: String) -> String? {
+        let word = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\u{2019}", with: "'")
+        guard (2...40).contains(word.count), word.contains(where: \.isLetter),
+              !word.contains(where: \.isWhitespace) else { return nil }
+        return word
+    }
+
+    /// Learns `word` with its capitals, allowing it again if you had deleted it. A word already
+    /// here takes the new capitals.
+    func add(_ word: String) {
+        dropIfErased()
+        removed.allow(word, in: language)
+        learn(word)
+        setSpelling(word)
+        edits.mark()
+    }
+
+    /// Gives a learned word other capitals ("mckenna" -> "McKenna"). False, changing nothing,
+    /// when the letters differ or the word isn't here.
+    @discardableResult
+    func respell(as word: String) -> Bool {
+        dropIfErased()
+        guard wordSet.contains(word.lowercased()) else { return false }
+        setSpelling(word)
+        edits.mark()
+        return true
+    }
+
+    /// Takes `word` off the list and its count with it, and keeps it off, unsuggested, in
+    /// `languages` (`RemovedWordsStore.everyLanguage` for all of them).
+    func remove(_ word: String, in languages: [String]) {
+        removed.add(word, in: languages)
+        forget(word)
+    }
+
+    /// Lets a deleted word be learned and suggested here again.
+    func allowAgain(_ word: String) {
+        removed.allow(word, in: language)
+    }
+
+    /// Takes `word` off this list alone.
+    func forget(_ word: String) {
+        dropIfErased()
+        readPending()
+        let key = word.lowercased()
+        if wordSet.remove(key) != nil {
+            storage.removeAll { $0 == key }
+            save()
+        }
+        if spellings.removeValue(forKey: key) != nil { writeSpellings() }
+        if pending.removeValue(forKey: key) != nil { writePending() }
+        edits.mark()
+    }
+
+    /// Whether another process edited the words since this was last asked, for a keyboard to
+    /// rebuild what it made from them.
+    func takeEdits() -> Bool {
+        dropIfErased()
+        return edits.take()
+    }
+
+    private func setSpelling(_ word: String) {
+        let key = word.lowercased()
+        guard wordSet.contains(key), spellings[key] != (word == key ? nil : word) else { return }
+        spellings[key] = word == key ? nil : word
+        writeSpellings()
+    }
+
+    private func readSpellings(from key: String) {
+        guard let data = defaults?.data(forKey: key), data.count <= Self.maxBytes,
+              let decoded = try? JSONDecoder().decode([String: String].self, from: data) else {
+            spellings = [:]
+            return
+        }
+        spellings = decoded.filter { wordSet.contains($0.key) && $0.value.lowercased() == $0.key }
+    }
+
+    private func writeSpellings() {
+        spellings = spellings.filter { wordSet.contains($0.key) }
+        guard let defaults else { return }
+        if spellings.isEmpty {
+            defaults.removeObject(forKey: spellingsKey)
+        } else if let data = try? JSONEncoder().encode(spellings) {
+            defaults.set(data, forKey: spellingsKey)
+        }
+    }
+
     private var today: Int {
         Int((now() / 86_400).rounded(.down))
     }
@@ -211,14 +329,20 @@ final class LearnedWordsStore {
         counted.removeAll(keepingCapacity: true)
     }
 
+    /// Drops what Delete what Hex learned erased, and takes the list as another process edited it,
+    /// so saving a new word never brings back one you deleted there.
     private func dropIfErased() {
         let erasedAt = TypingJournalSettings(defaults: defaults).erasedAt
-        guard erasedAt > loadedAt else { return }
-        storage = []
-        wordSet = []
-        pending = [:]
-        counted = []
-        loadedAt = erasedAt
+        if erasedAt > loadedAt {
+            storage = []
+            wordSet = []
+            spellings = [:]
+            pending = [:]
+            counted = []
+            loadedAt = erasedAt
+        }
+        // After the erasing: a word added since is on disk.
+        if edits.sync() { load() }
     }
 
     private func load() {
@@ -231,15 +355,21 @@ final class LearnedWordsStore {
            let decoded = try? JSONDecoder().decode([String].self, from: data) {
             storage = Array(decoded.suffix(Self.maxWords))
             wordSet = Set(storage)
+            readSpellings(from: spellingsKey)
             return
         }
+        storage = []
+        wordSet = []
+        spellings = [:]
         guard language != nil else { return }
         // A language's list starts with the shared words, and remembers that it was made so a
         // later shared keep doesn't leak into it.
         if let data = defaults?.data(forKey: Self.defaultsKey), data.count <= Self.maxBytes,
            let decoded = try? JSONDecoder().decode([String].self, from: data) {
-            storage = Array(decoded.suffix(Self.maxWords))
+            storage = decoded.suffix(Self.maxWords).filter { !removed.contains($0, in: language) }
             wordSet = Set(storage)
+            readSpellings(from: Self.defaultsKey + ".spellings")
+            writeSpellings()
         }
         save()
     }

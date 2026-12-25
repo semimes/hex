@@ -215,6 +215,26 @@ extension LabsSection {
             .disabled(!spatialAutocorrectOn)
         }
 
+        lab(on: isOn(\.editsLearnedWords)) {
+            SettingsToggleRow(
+                title: String(localized: "Edit learned words"),
+                detail: String(localized: "Add, fix or delete the words the keyboard learned. Hold a suggestion to delete it"),
+                isOn: keyboardBinding(\.editsLearnedWords)
+            )
+        } settings: {
+            LearnedWordsRow()
+        }
+
+        lab(on: isOn(\.typedShortcuts)) {
+            SettingsToggleRow(
+                title: String(localized: "Shortcuts as you type"),
+                detail: String(localized: "Type adr and a space to put in your address"),
+                isOn: keyboardBinding(\.typedShortcuts)
+            )
+        } settings: {
+            TypedShortcutsRow(revision: $revision)
+        }
+
         let adaptiveTouchOn = { _ = revision; return AdaptiveTouchSettings().isEnabled(fullAccess: KeyboardBridge().fullAccessSeenAt != nil) }()
         lab(on: adaptiveTouchOn) {
             SettingsToggleRow(

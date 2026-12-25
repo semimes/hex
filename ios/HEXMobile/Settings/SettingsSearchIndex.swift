@@ -227,6 +227,8 @@ extension SettingsSearch {
         let full: @MainActor () -> Bool = { fullKeyboard }
         let autocorrect = String(localized: "Autocorrect")
         let adaptive = String(localized: "Adaptive touch")
+        let learnedWords = String(localized: "Edit learned words")
+        let typedShortcuts = String(localized: "Shortcuts as you type")
         return [
             Item(page: .typing, title: String(localized: "Auto-capitalization"), keywords: "uppercase capitals shift", isShown: full),
             Item(
@@ -258,6 +260,16 @@ extension SettingsSearch {
                 String(localized: "Words fix themselves as you type"),
                 String(localized: "Reads the whole word from your taps, so a slip corrects itself before you press space"),
                 "autocorrect live typo"
+            ),
+            lab(learnedWords, String(localized: "Add, fix or delete the words the keyboard learned. Hold a suggestion to delete it"), "remove forget dictionary"),
+            Item(
+                page: .typing, title: String(localized: "Learned words"), keywords: "dictionary forget remove delete",
+                under: learnedWords, isShown: { FullKeyboardSettings().editsLearnedWords }
+            ),
+            lab(typedShortcuts, String(localized: "Type adr and a space to put in your address"), "text replacement expansion snippets macros"),
+            Item(
+                page: .typing, title: String(localized: "Shortcuts"), keywords: "text replacement expansion snippets macros",
+                under: typedShortcuts, isShown: { FullKeyboardSettings().typedShortcuts }
             ),
             lab(adaptive, String(localized: "Learns where you tap each key"), "reset touch learning"),
             Item(
