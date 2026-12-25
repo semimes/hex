@@ -53,6 +53,7 @@ MARKS = re.compile(r'([.!?;:()"«»„”]+)')
 # After these, î inside a word is today's spelling ("reîncepe", "neînțeles", "bineînțeles").
 PREFIXES = {'re', 'ne', 'de', 'dez', 'des', 'pre', 'prea', 'bine', 'sub', 'semi', 'supra', 'auto', 'nemai',
             'contra', 'ultra', 'super', 'co', 'anti', 'rea', 'ori', 'post', 'inter'}
+ROMANIAN = str.maketrans(dict.fromkeys([*map(chr, range(128)), *'ăâîșțĂÂÎȘȚ']))
 START, END = '^', '$'
 MAX_FAMILIES = 60000
 MIN_SHARE = 0.02       # a family is ambiguous when its second spelling has this share or more
@@ -70,7 +71,8 @@ def normal(text):
     """NFC, ş ţ as ș ț, and a word with a letter outside Romanian's as a break between words."""
     text = unicodedata.normalize('NFC', text)
     text = text.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț')
-    return FOREIGN.sub(';', text)
+    # Few lines have such a letter: look for one before the slower search for its word.
+    return FOREIGN.sub(';', text) if any(c.isalpha() for c in text.translate(ROMANIAN)) else text
 
 
 def old_spelling(word):
