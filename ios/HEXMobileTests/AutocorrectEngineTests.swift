@@ -2125,6 +2125,27 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(RomanianDiacritics.fold("șțăâîşţ"), "staaist")
     }
 
+    /// The commonest words' lines run to 20 KB of contexts and are read as bytes where they are
+    /// mapped. "că" is the commoner spelling here, so each "ca" below is its context's doing:
+    /// one 30 KB into the line, after a longer word that begins the same, one whose word was
+    /// typed decomposed, and the line's last.
+    func testRomanianDiacriticsFindOneContextOnALongLine() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ro-\(UUID().uuidString).diacritics")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let others = (0..<2_000).map { "|<w\($0) 0 90 1 1" }.joined()
+        try "ca\tc\u{103} 800 ca 200\(others)|<credea 0 90 1 1|<cred 1 90 0 1|<caf\u{E9} 1 90 0 1|>tine 1 40 0 1\n"
+            .write(to: url, atomically: true, encoding: .utf8)
+        let list = try XCTUnwrap(HexWordList(url: url))
+        func choice(_ current: String, _ previous: String?, _ next: String? = nil) -> String? {
+            RomanianDiacritics.choice(for: "ca", current: current, previous: previous, next: next, in: list)
+        }
+        XCTAssertEqual(choice("ca", "bun"), "c\u{103}")
+        XCTAssertNil(choice("c\u{103}", "credea"))
+        XCTAssertEqual(choice("c\u{103}", "cred"), "ca")
+        XCTAssertEqual(choice("c\u{103}", "cafe\u{301}"), "ca")
+        XCTAssertEqual(choice("c\u{103}", "bun", "tine"), "ca")
+    }
+
     /// English keys with Romanian beside them: English words after English words never take
     /// Romanian marks ("the cat", not "the cât"); a word English lacks does ("sa" is "să").
     func testEnglishWithRomanianBesideItKeepsEnglishWords() throws {
