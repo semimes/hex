@@ -339,6 +339,11 @@ extension SettingsSearch {
                 String(localized: "Change a few keyboard settings by field, orientation, width or language, only while a rule matches"),
                 "context conditions automatic"
             ).on(.profiles),
+            lab(
+                String(localized: "Keyboard setup file"),
+                String(localized: "Move your whole keyboard between devices as one file, see what a file changes first, and import packs from a folder"),
+                "backup restore export import share packs icloud drive json"
+            ).on(.profiles),
         ]
     }
 

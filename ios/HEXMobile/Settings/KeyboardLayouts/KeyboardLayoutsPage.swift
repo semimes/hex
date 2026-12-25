@@ -220,16 +220,31 @@ private struct KeyboardSetupImporter: ViewModifier {
     @Binding var isPresented: Bool
     @Binding var message: String?
     let onImport: () -> Void
+    @State private var incoming: KeyboardSetupIncoming?
 
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: $isPresented, allowedContentTypes: [.json]) { result in
                 guard case .success(let url) = result else { return }
+                if KeyboardSetupLab.isOn {
+                    Task {
+                        switch await KeyboardSetupReader.open(url) {
+                        case .success(let file):
+                            incoming = KeyboardSetupIncoming(name: url.deletingPathExtension().lastPathComponent, file: file)
+                        case .failure(let failure): message = failure.message
+                        }
+                    }
+                    return
+                }
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 do {
                     let data = try Data(contentsOf: url)
                     let file = try KeyboardSetupFile.read(data)
+                    guard !file.layouts.isEmpty || !file.profiles.isEmpty else {
+                        message = String(localized: "This file has no layouts or profiles. Turn on Keyboard setup file in Labs to import the rest.")
+                        return
+                    }
                     file.importInto(layouts: CustomLayoutStore(), profiles: KeyboardProfileStore())
                     message = String(localized: "Imported \(file.layouts.count) layouts and \(file.profiles.count) profiles.")
                     onImport()
@@ -239,9 +254,7 @@ private struct KeyboardSetupImporter: ViewModifier {
                     message = String(localized: "This isn't a Hex keyboard file.")
                 }
             }
-            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-                Button(String(localized: "OK")) { message = nil }
-            }
+            .keyboardSetupReview($incoming, message: $message, onImport: onImport)
     }
 }
 

@@ -11210,6 +11210,656 @@
           }
         }
       }
+    },
+    "Export, import and packs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出、导入和配置包"
+          }
+        }
+      }
+    },
+    "Pick what goes in the file, and check what a file changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件包含的内容，并查看文件会更改什么"
+          }
+        }
+      }
+    },
+    "Keyboard setup file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘配置文件"
+          }
+        }
+      }
+    },
+    "Move your whole keyboard between devices as one file, see what a file changes first, and import packs from a folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一个文件在设备之间迁移整个键盘，先查看文件会更改什么，并从文件夹导入配置包"
+          }
+        }
+      }
+    },
+    "Your layouts, profiles, themes, macros, panels, rules and settings, or only some" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的布局、配置、主题、宏、面板、规则和设置，也可以只选一部分"
+          }
+        }
+      }
+    },
+    "Import from file" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件导入"
+          }
+        }
+      }
+    },
+    "Shows what it adds and replaces before anything changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在更改之前显示会添加和替换什么"
+          }
+        }
+      }
+    },
+    "A setup file never holds your clipboard, the words Hex learned or anything you typed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置文件绝不包含你的剪贴板、Hex 学到的词或你输入的任何内容。"
+          }
+        }
+      }
+    },
+    "Packs folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置包文件夹"
+          }
+        }
+      }
+    },
+    "Keep setup files in a folder in Files or iCloud Drive, and import from it on every device. Hex only reads the folder, and only on this page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将配置文件放在“文件”或 iCloud 云盘的文件夹中，即可在每台设备上导入。Hex 只读取该文件夹，且仅在此页面读取。"
+          }
+        }
+      }
+    },
+    "Hex can't keep access to that folder. Pick another one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 无法保留对该文件夹的访问权限。请选择其他文件夹。"
+          }
+        }
+      }
+    },
+    "Choose another folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择其他文件夹"
+          }
+        }
+      }
+    },
+    "Stop using this folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止使用此文件夹"
+          }
+        }
+      }
+    },
+    "More for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@的更多选项"
+          }
+        }
+      }
+    },
+    "No setup files in this folder yet. Export one and save it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹中还没有配置文件。导出一个并保存到这里。"
+          }
+        }
+      }
+    },
+    "Hex can't open the folder you chose. It may have been moved or deleted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 无法打开你选择的文件夹。它可能已被移动或删除。"
+          }
+        }
+      }
+    },
+    "Choose a folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件夹"
+          }
+        }
+      }
+    },
+    "Reading…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取…"
+          }
+        }
+      }
+    },
+    "Already on this device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上已有"
+          }
+        }
+      }
+    },
+    "Languages, keys, look, haptics, typing and Labs switches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言、按键、外观、触感、输入和实验室开关"
+          }
+        }
+      }
+    },
+    "Has a script" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含脚本"
+          }
+        }
+      }
+    },
+    "Macros and panels go in as you wrote them. What a panel saved while you used it stays here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宏和面板按你编写的原样导出。面板在使用时保存的内容会留在此设备上。"
+          }
+        }
+      }
+    },
+    "Hex keyboard setup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 键盘配置"
+          }
+        }
+      }
+    },
+    "Import" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入"
+          }
+        }
+      }
+    },
+    "Import setup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入配置"
+          }
+        }
+      }
+    },
+    "Setup imported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置已导入"
+          }
+        }
+      }
+    },
+    "%@: Hex keeps %lld at most. Leave some out to import the rest." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：Hex 最多保留 %lld 个。取消选择一些即可导入其余内容。"
+          }
+        }
+      }
+    },
+    "Left out because this Hex can't read them: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因此版本的 Hex 无法读取而略过：%lld"
+          }
+        }
+      }
+    },
+    "New" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
+          }
+        }
+      }
+    },
+    "Added beside yours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到你现有的内容旁"
+          }
+        }
+      }
+    },
+    "Replaced" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换"
+          }
+        }
+      }
+    },
+    "The file's version takes the place of yours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用文件中的版本取代你的版本"
+          }
+        }
+      }
+    },
+    "Scripts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脚本"
+          }
+        }
+      }
+    },
+    "JavaScript in macros and panels. It runs only when you use them, and can read the text around the cursor, and the clipboard if a macro asks for it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宏和面板中的 JavaScript。仅在你使用它们时运行，可以读取光标周围的文本；宏要求时还可以读取剪贴板。"
+          }
+        }
+      }
+    },
+    "Changes your settings, listed below" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改你的设置，详见下方"
+          }
+        }
+      }
+    },
+    "Replaces yours, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换你的%@"
+          }
+        }
+      }
+    },
+    "Replaces yours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换你的版本"
+          }
+        }
+      }
+    },
+    "Settings it changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会更改的设置"
+          }
+        }
+      }
+    },
+    "Changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        }
+      }
+    },
+    "The keyboard uses it the next time it opens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘下次打开时生效。"
+          }
+        }
+      }
+    },
+    "To use all of it, turn these on in Labs: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要使用全部内容，请在实验室中打开：%@"
+          }
+        }
+      }
+    },
+    "Select none" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全不选"
+          }
+        }
+      }
+    },
+    "Select all" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选"
+          }
+        }
+      }
+    },
+    "Select no %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全不选%@"
+          }
+        }
+      }
+    },
+    "Select all %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选%@"
+          }
+        }
+      }
+    },
+    "Goes with %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随%@一起"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
+    "Layout of each language" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每种语言的布局"
+          }
+        }
+      }
+    },
+    "Compact keyboard in use" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用紧凑键盘"
+          }
+        }
+      }
+    },
+    "Hex key on the left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 键在左侧"
+          }
+        }
+      }
+    },
+    "One-handed side" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单手模式位置"
+          }
+        }
+      }
+    },
+    "One-handed width" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单手模式宽度"
+          }
+        }
+      }
+    },
+    "Split gap" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离间距"
+          }
+        }
+      }
+    },
+    "Haptic strength" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触感强度"
+          }
+        }
+      }
+    },
+    "Size of the keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键的大小"
+          }
+        }
+      }
+    },
+    "Full keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整键盘"
+          }
+        }
+      }
+    },
+    "Order of Sidekick's panels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidekick 面板的顺序"
+          }
+        }
+      }
+    },
+    "Macro keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宏按键"
+          }
+        }
+      }
+    },
+    "Another setting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他设置"
+          }
+        }
+      }
+    },
+    "This file is larger than 8 MB, too large for a keyboard setup." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件大于 8 MB，超出键盘配置的大小限制。"
+          }
+        }
+      }
+    },
+    "This file is from a newer Hex. Update Hex to import it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件来自更新版本的 Hex。请更新 Hex 后再导入。"
+          }
+        }
+      }
+    },
+    "There's nothing in this file Hex can import." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件中没有 Hex 可以导入的内容。"
+          }
+        }
+      }
+    },
+    "This isn't a Hex keyboard file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是 Hex 键盘文件。"
+          }
+        }
+      }
+    },
+    "This file has no layouts or profiles. Turn on Keyboard setup file in Labs to import the rest." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件没有布局或配置。请在实验室中打开“键盘配置文件”以导入其余内容。"
+          }
+        }
+      }
+    },
+    "Settings in use" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在使用的设置"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

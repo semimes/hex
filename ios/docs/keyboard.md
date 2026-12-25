@@ -1071,6 +1071,41 @@ Hex can't read is skipped without losing the rest. Imported layouts are cleaned 
 can reach the keys (`CustomKeyboardLayout.sanitized`). A key's action is a type and values, so
 later actions (macros) need no new format; an action this Hex doesn't know types the key's text.
 
+## Keyboard setup file (Settings › Profiles and rules › Labs › Keyboard setup file)
+
+Off by default (`experiments.keyboardSetupFile`). On, the same `hex.keyboard-setup` file holds a
+whole keyboard, and every import, from Layouts and Profiles too, shows a review first. The screens and
+the code that reads files are in `HEXMobile/Settings/KeyboardSetup/`, in the app alone: the keyboard
+never opens a setup file or downloads one.
+
+- **What a file holds** (`KeyboardSetupFile`, still version 1; every list is optional, so older
+  files import, and an older Hex reads the layouts, profiles, themes and macros it knows): layouts,
+  profiles, themes, macros, `panels`, `rules`, and `settings`, the values in use of the App Group
+  keys in `KeyboardSetupSettings.keys`: what a profile keeps plus the keyboard's Labs switches.
+  A setting never changed is `null` and goes back to its default on import.
+- **What it never holds:** clipboard history, learned words, typing logs, journal or statistics
+  and the switches for them, Adaptive touch, dictation settings, and the state a panel saved
+  (`keyboard.panelState`). Only listed keys are written on import, whatever a file names. Smart
+  context autocorrect is left out because it depends on the device and downloads a model. A new
+  keyboard setting goes in `KeyboardProfileSettings.keys` or `KeyboardSetupSettings.keys`, with its
+  name in `KeyboardSetupSettings.title`, to travel.
+- **Export** starts with everything picked. What a picked item needs goes with it: a profile's
+  or the settings' layouts and theme, and the macros a layout's keys run.
+- **The review** (`KeyboardSetupReview`, `KeyboardSetupReviewSheet`) says how many items are new, how
+  many replace yours (same id) and how many scripts come along, for what's picked, then lists every
+  item and each setting that differs. Nothing is written until Import. An item identical to yours can't
+  be picked, and a layout, theme or macro you already have isn't replaced just because something picked
+  needs it. An import that would pass the most Hex keeps (50 themes, 100 macros, 20 panels,
+  32 rules) is stopped, since the stores drop what's over. Afterwards it names the Labs switches
+  still off that the imported items need.
+- **Packs folder** (`KeyboardPackFolder`): a folder picked in Files or iCloud Drive, kept as a
+  bookmark in Hex's own `UserDefaults`. While its page shows, Hex lists the folder's `.json` files
+  and reads each through `NSFileCoordinator`, which downloads one iCloud hasn't yet, and says what's
+  new or different. Hex never writes to the folder and imports nothing by itself. A file over
+  8 MB is refused.
+
+Scenes: `settings-profiles-setup[-export|-import]`.
+
 ## Keyboard layouts (each language's letters)
 
 English,

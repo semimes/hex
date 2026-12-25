@@ -308,7 +308,8 @@ nonisolated struct SavedKeyboardThemes {
 
 /// The file Settings exports and imports (`.json`): custom layouts, profiles and the themes they
 /// use, alone or together, so one file shares a layout, a profile with the layouts and theme it
-/// uses, or everything as a backup.
+/// uses, or everything as a backup. Settings › Labs › Keyboard setup file adds panels, rules and
+/// the settings in use (`KeyboardSetupItem`), still version 1: an older Hex reads what it knows.
 nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     static let format = "hex.keyboard-setup"
     static let version = 1
@@ -322,12 +323,29 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
     var themes: [SetupJSON]
     /// Macros the layouts' keys run (`KeyAction.macro`, Settings › Labs › Macros).
     var macros: [KeyboardMacro]
+    /// Sidekick's script panels, never the state they saved.
+    var panels: [KeyboardPanel]
+    var rules: [AdaptiveRule]
+    /// The settings in use, by App Group key (`KeyboardSetupSettings.keys`).
+    var settings: [String: KeyboardProfileValue]?
+    /// How many entries this Hex couldn't read and left out.
+    var skipped = 0
 
-    init(layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = [], themes: [SetupJSON] = [], macros: [KeyboardMacro] = []) {
+    init(
+        layouts: [CustomKeyboardLayout] = [], profiles: [KeyboardProfile] = [], themes: [SetupJSON] = [], macros: [KeyboardMacro] = [],
+        panels: [KeyboardPanel] = [], rules: [AdaptiveRule] = [], settings: [String: KeyboardProfileValue]? = nil
+    ) {
         self.layouts = layouts
         self.profiles = profiles
         self.themes = themes
         self.macros = macros
+        self.panels = panels
+        self.rules = rules
+        self.settings = settings
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case format, version, layouts, profiles, themes, macros, panels, rules, settings
     }
 
     enum ImportError: Error, Equatable {
@@ -343,10 +361,22 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
         format = try container.decode(String.self, forKey: .format)
         version = try container.decode(Int.self, forKey: .version)
         // One layout or profile Hex can't read doesn't lose the rest.
-        layouts = (try container.decodeIfPresent([Lossy<CustomKeyboardLayout>].self, forKey: .layouts) ?? []).compactMap(\.value)
-        profiles = (try container.decodeIfPresent([Lossy<KeyboardProfile>].self, forKey: .profiles) ?? []).compactMap(\.value)
-        themes = (try container.decodeIfPresent([Lossy<SetupJSON>].self, forKey: .themes) ?? []).compactMap(\.value)
-        macros = (try container.decodeIfPresent([Lossy<KeyboardMacro>].self, forKey: .macros) ?? []).compactMap(\.value?.clamped)
+        var skipped = 0
+        func entries<Value: Decodable>(_ key: CodingKeys) throws -> [Value] {
+            let all = try container.decodeIfPresent([Lossy<Value>].self, forKey: key) ?? []
+            let read = all.compactMap(\.value)
+            skipped += all.count - read.count
+            return read
+        }
+        layouts = try entries(.layouts)
+        profiles = try entries(.profiles)
+        themes = try entries(.themes)
+        macros = try (entries(.macros) as [KeyboardMacro]).map(\.clamped)
+        panels = try (entries(.panels) as [KeyboardPanel]).map(\.clamped)
+        rules = try (entries(.rules) as [AdaptiveRule]).map(\.clamped)
+        settings = try container.decodeIfPresent([String: Lossy<KeyboardProfileValue>].self, forKey: .settings)?
+            .compactMapValues(\.value)
+        self.skipped = skipped
     }
 
     static func read(_ data: Data) throws(ImportError) -> KeyboardSetupFile {
@@ -354,7 +384,8 @@ nonisolated struct KeyboardSetupFile: Codable, Equatable, Sendable {
             throw .unreadable
         }
         guard file.version <= version else { throw .newerVersion }
-        guard !file.layouts.isEmpty || !file.profiles.isEmpty else { throw .empty }
+        guard !file.layouts.isEmpty || !file.profiles.isEmpty || !file.themes.isEmpty || !file.macros.isEmpty
+            || !file.panels.isEmpty || !file.rules.isEmpty || file.settings?.isEmpty == false else { throw .empty }
         return file
     }
 
