@@ -15,7 +15,7 @@ struct LearnedWordsRow: View {
                     title: String(localized: "Learned words"),
                     detail: count == 0
                         ? String(localized: "None yet")
-                        : String(localized: "\(count) words")
+                        : String(localized: "\(count) learned words")
                 )
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")

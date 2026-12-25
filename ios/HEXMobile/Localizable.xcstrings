@@ -11210,6 +11210,372 @@
           }
         }
       }
+    },
+    "Edit learned words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑学到的词"
+          }
+        }
+      }
+    },
+    "Add, fix or delete the words the keyboard learned. Hold a suggestion to delete it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加、修正或删除键盘学到的词。按住某个建议即可删除它"
+          }
+        }
+      }
+    },
+    "Shortcuts as you type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入时展开快捷短语"
+          }
+        }
+      }
+    },
+    "Type adr and a space to put in your address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 adr 和空格即可填入你的地址"
+          }
+        }
+      }
+    },
+    "Learned words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学到的词"
+          }
+        }
+      }
+    },
+    "None yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无"
+          }
+        }
+      }
+    },
+    "No words yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有词"
+          }
+        }
+      }
+    },
+    "No learned word matches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的词"
+          }
+        }
+      }
+    },
+    "Hex learns a word you keep over autocorrect, or one no dictionary knows that you type on three occasions. Words stay on this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你拒绝自动改正而保留的词，或词典里没有、你在三次不同场合输入过的词，Hex 会学下来。这些词只保存在这台设备上。"
+          }
+        }
+      }
+    },
+    "Edit word" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑词"
+          }
+        }
+      }
+    },
+    "The keyboard suggests it with these capitals, and puts them in when you type it in lowercase." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘会按这里的大小写推荐这个词，你用小写输入时也会自动改成这样。"
+          }
+        }
+      }
+    },
+    "Find or add a word" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找或添加词"
+          }
+        }
+      }
+    },
+    "Add “%@”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“%@”"
+          }
+        }
+      }
+    },
+    "Edits its capitals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑大小写"
+          }
+        }
+      }
+    },
+    "Delete %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 %@"
+          }
+        }
+      }
+    },
+    "Deleted words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除的词"
+          }
+        }
+      }
+    },
+    "Allow again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新允许"
+          }
+        }
+      }
+    },
+    "Allow %@ again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新允许 %@"
+          }
+        }
+      }
+    },
+    "Never learned or suggested, even after Delete what Hex learned." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会再学习或推荐，即使使用了“删除 Hex 学到的内容”也是如此。"
+          }
+        }
+      }
+    },
+    "Use 2 to 32 characters without spaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用 2 到 32 个字符，不含空格"
+          }
+        }
+      }
+    },
+    "A macro with a script or {clipboard} can't have a shortcut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带有脚本或 {clipboard} 的宏不能设置快捷短语"
+          }
+        }
+      }
+    },
+    "%@ already has this shortcut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已在使用这个快捷短语"
+          }
+        }
+      }
+    },
+    "Shortcut, such as adr" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷短语，例如 adr"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷短语"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷短语"
+          }
+        }
+      }
+    },
+    "Add shortcut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加快捷短语"
+          }
+        }
+      }
+    },
+    "Type it and press space, and the text goes in. The cursor stays after the text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入后按空格，即可填入文本。光标停在文本之后。"
+          }
+        }
+      }
+    },
+    "Type a shortcut and press space, and its text goes in. Shortcuts are macros, so Sidekick lists them too, and its macros can have shortcuts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入快捷短语后按空格，即可填入对应文本。快捷短语也是宏，所以助手栏中也会列出，助手栏里的宏也可以设置快捷短语。"
+          }
+        }
+      }
+    },
+    "Never suggested again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再推荐"
+          }
+        }
+      }
+    },
+    "Until the keyboard closes, without Full Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有完全访问权限，仅在键盘关闭前有效"
+          }
+        }
+      }
+    },
+    "Remove word" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除此词"
+          }
+        }
+      }
+    },
+    "%lld learned words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld learned word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld learned words"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个学到的词"
+          }
+        }
+      }
+    },
+    "%lld shortcuts" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shortcut"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shortcuts"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个快捷短语"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

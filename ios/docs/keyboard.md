@@ -197,6 +197,29 @@ autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
   keys for this. With Learn each language separately each language has its own list and
   its own counts. Delete what Hex learned erases the words and the counts, in a running
   keyboard too.
+- **Editing them (Settings › Labs › Edit learned words, off by default,
+  `experiments.editLearnedWords`):** Settings › Typing and gestures › Learned words
+  (`LearnedWordsPage`) lists them, a list for each language with Learn each language
+  separately on: find or add a word in one field, tap a word to fix its capitals, × to delete
+  it. The list stays lowercased; capitals are kept beside it (`<list key>.spellings`), and space
+  puts them in when the word is typed in lowercase ("mckenna" becomes "McKenna"), unless you
+  turned that down in this session. In the bar, holding a suggestion, a next word or another
+  reading of a swipe offers **Remove word**, in the keyboard's language and its bilingual
+  partner's; holding what you typed still offers Custom vocabulary. Text replacements' own text,
+  shortcuts' text and vocabulary words offer nothing.
+- **Deleted words (`RemovedWordsStore`, `keyboard.removedWords`):** never learned, suggested,
+  swiped or corrected to again, until Allow again on that page or adding the word there. Each has
+  the languages it was deleted in, or `*` for all of them (with one shared list); 5,000 at most,
+  the oldest dropped first. They join the never-suggest list as `OffensiveWords.Kind.removed`.
+  Typed in full, a dictionary word stays, and a mistake is corrected again. Delete what Hex
+  learned keeps this list, and so does turning the lab off. Without Full Access the keyboard
+  can't save one, so it lasts until the keyboard closes, and the notice says so.
+- **Two processes:** an edit stamps `keyboard.wordsEditedAt` (`LearnedWordsEdits`); a keyboard
+  still running reads its lists again before it next uses or saves them, so it can't write back a
+  word you deleted in Hex.
+- **Never saved:** a word kept in a password, code or card field, or in a keyboard Hex draws in
+  its own settings (no `hostController`), counts until that keyboard closes and is not stored
+  (`AutocorrectEngine.savesKeptWords`), and `TypingJournal.allows` refuses secure fields.
 - **Dictation:** from the full keyboard and the dictation bar alike, the
   keyboard remembers each dictation by the text around it
   (`DictationEditTracker`), finds it again after edits through Hex's keys and
@@ -1595,6 +1618,22 @@ on a sample selection and shows the cursor as `▏`.
 
 Scenes: `settings-sidekick-on-macros` (Sidekick's page at its macros) and `-macros-edit` (the Uppercase
 starter's editor).
+
+### Shortcuts as you type (Settings › Labs › Shortcuts as you type)
+
+Off by default (`experiments.typedShortcuts`), and it works with Sidekick off. A macro can have a
+**shortcut** (`KeyboardMacro.shortcut`, 2 to 32 characters without spaces, in any capitals): type
+"adr" and a space, a closing mark or return, and the macro's text goes in where iOS's text
+replacements do (`AutocorrectEngine.textReplacement`, `TypedShortcuts`), before them and with
+Autocorrect off too. The bar offers it as you type, cut to its first line, beside what you typed,
+which keeps the shortcut as it is. `{date}` and `{time}` are filled in; `{selection}` is empty and
+the cursor stays after the text, wherever `{cursor}` is. A macro with a script or `{clipboard}` can't
+have one: the bar would run it, or make iOS ask Allow Paste, on every match. Nothing goes in
+in password, code and card fields, and Learn how I type doesn't record what went in.
+
+Settings › Typing and gestures › Shortcuts (`TypedShortcutsPage`) lists the macros that have one,
+over a field to try them in; each opens the macro editor, which shows the shortcut's field while
+the lab is on.
 
 ## Clipboard search and groups (Settings › Labs › Sidekick › Panels, clipboard and macros)
 
