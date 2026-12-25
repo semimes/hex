@@ -78,6 +78,9 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
             setNeedsLayout()
         }
     }
+    /// The language ("en", "ro") of the text before the cursor, for words that name an emoji in
+    /// only one of them (`EmojiLookalikes`).
+    var sentenceLanguage: (String) -> String = { _ in "en" }
     /// A key went down (click and haptic), or a tone was stepped over.
     var onKeyDown: (() -> Void)?
     var onSelectionStep: (() -> Void)?
@@ -216,7 +219,9 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         if favouritesEnabled {
             pinned = usage.pins.compactMap { library.entryByEmoji[$0] }
         }
-        for (emoji, score) in usage.ranked(limit: capacity) {
+        // Quick emoji: the grid's first column is the emoji you just used.
+        let yours = usage.isQuick ? usage.ranked(limit: capacity, leadingWithLatest: gridRows) : usage.ranked(limit: capacity)
+        for (emoji, score) in yours {
             guard let entry = library.entryByEmoji[emoji], scores[entry] == nil else { continue }
             scores[entry] = score
             if !pinned.contains(entry) { frequent.append(entry) }
@@ -226,7 +231,9 @@ final class EmojiPanelView: UIView, UICollectionViewDataSource, UICollectionView
         for entry in common where frequent.count < capacity && !frequent.contains(entry) && !pinned.contains(entry) {
             frequent.append(entry)
         }
-        let context = EmojiContext(before: before, stopwords: library.stopwords)
+        let text = before ?? ""
+        let muted = library.lookalikes.muted(in: String(text.suffix(240))) { sentenceLanguage(text) }
+        let context = EmojiContext(before: before, stopwords: library.stopwords.union(muted))
         show(
             suggestions: EmojiSuggester.suggestions(context: context, library: library, usage: scores, limit: 10),
             frequent: frequent,

@@ -110,6 +110,8 @@ struct FullKeyboardSettings {
     /// Simulator scenes pass `--experiment-emoji-favourites` for Settings › Labs ›
     /// Emoji favourites.
     static let emojiFavouritesLaunchArgument = "--experiment-emoji-favourites"
+    /// Simulator scenes pass `--experiment-quick-emoji` for Settings › Labs › Quick emoji.
+    static let quickEmojiLaunchArgument = "--experiment-quick-emoji"
     /// Simulator scenes pass `--experiment-hold-space-dictates` for Settings › Labs ›
     /// Hold space to dictate.
     static let holdSpaceDictatesLaunchArgument = "--experiment-hold-space-dictates"
@@ -181,6 +183,7 @@ struct FullKeyboardSettings {
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
         static let emojiFavourites = "experiments.emojiFavourites"
+        static let quickEmoji = "experiments.quickEmoji"
         static let holdSpaceDictates = "experiments.holdSpaceDictates"
         static let rowOneNumbers = "experiments.rowOneNumbers"
         static let quickAccents = "experiments.quickAccents"
@@ -708,6 +711,15 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.emojiFavourites) }
     }
 
+    /// Settings › Labs › Quick emoji (off by default): emoji by their Romanian words too while
+    /// Romanian is one of the keyboard's languages, the ones you just used first, one skin tone
+    /// for every emoji you haven't picked one for, and a strip whose emoji gives way to words.
+    /// Off, all of it is exactly as before. Stored as `experiments.quickEmoji`.
+    var quickEmoji: Bool {
+        get { defaults?.bool(forKey: Key.quickEmoji) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.quickEmoji) }
+    }
+
     /// Settings › Labs › Hold space to dictate (off by default): a still hold on the space bar
     /// starts a dictation where Apple's moves the cursor, and letting go types no space. A slide
     /// before the hold still switches language, and a tap still types one. On an iPhone the
@@ -827,6 +839,9 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.emojiFavouritesLaunchArgument) {
             emojiFavourites = true
+        }
+        if arguments.contains(Self.quickEmojiLaunchArgument) {
+            quickEmoji = true
         }
         if arguments.contains(Self.holdSpaceDictatesLaunchArgument) {
             holdSpaceDictates = true

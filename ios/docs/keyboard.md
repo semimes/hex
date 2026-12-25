@@ -2152,6 +2152,32 @@ binary-searches it in place (about 0.7 MB on the heap), loading it on the first
 emoji key press or word typed in a field that takes emoji. Emoji newer than 15.1 are listed only where the
 emoji font draws them. Nothing leaves the iPhone.
 
+### Quick emoji (Settings › Labs)
+
+Off by default (`FullKeyboardSettings.quickEmoji`, `experiments.quickEmoji`, App Group); off,
+everything above is as it was. On:
+
+- **Romanian words.** While Romanian is one of the keyboard's languages and the current one is
+  Romanian, English or another without an index of its own, the keyboard reads
+  `emoji-index-ro.txt`: CLDR's Romanian names and keywords and Hex's Romanian chat words
+  (`scripts/emoji-aliases-ro.txt`) beside English's. Search, the panel's row, the strip and
+  shortcodes all read it, with or without diacritics ("pisica", "pisică"), and Romanian's
+  articles and case endings too ("pisicile", `EmojiSuggester.romanianForms`). Search puts the
+  emoji the whole query names first ("mersi" → 🙏, `EmojiSuggester.quickSearch`).
+- **Lookalikes.** "cat" is 🐱 in English and "cât" (how much) in Romanian; "peste" is "over" and
+  "pește" 🐟. `scripts/emoji-lookalikes-ro.txt` lists such words, and `EmojiLookalikes` offers
+  their emoji only in a sentence of the right language (bilingual autocorrect's reading of the
+  words before, else the keyboard's language) or with the right marks. Search ignores the list.
+- **Recent, then most used.** Frequently used opens on a column of the emoji you used last, then
+  the most used.
+- **One skin tone.** The tone you picked last is every emoji's until you pick another for it.
+- **The strip.** After a space it offers one emoji, a phrase's before its last word's ("Crăciun
+  fericit" → 🎄). While a word is typed its emoji takes an empty slot or the right one, never the
+  centre's, and never the place of the same word with its marks.
+
+The index loads off the main thread when the keyboard appears (`EmojiLibrary.warm`), so the
+first word doesn't wait for it.
+
 ## GPU Dot Scope (`HEXShared/DotScope.swift`, `DotScopeShader.metal`)
 
 Both `HEXMobile` and `HEXKeyboard` render Hex's desktop menu-bar braided

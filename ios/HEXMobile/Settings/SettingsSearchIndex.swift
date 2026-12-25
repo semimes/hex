@@ -274,6 +274,7 @@ extension SettingsSearch {
             lab(String(localized: "Hide word suggestions"), String(localized: "Autocorrect still works"), "predictions bar"),
             lab(String(localized: "Emoji shortcodes"), String(localized: "Type a colon and a name, like :pizza, to pick an emoji")),
             lab(String(localized: "Emoji favourites"), String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"), "favorites"),
+            lab(String(localized: "Quick emoji"), String(localized: "Finds emoji by Romanian words too, puts the ones you just used first, and keeps one skin tone for all"), "recent skin tone search"),
         ].map { $0.on(.typing) }
     }
 

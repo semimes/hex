@@ -161,6 +161,26 @@
         }
       }
     },
+    "Quick emoji" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷表情"
+          }
+        }
+      }
+    },
+    "Finds emoji by Romanian words too, puts the ones you just used first, and keeps one skin tone for all" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可用罗马尼亚语词语查找表情，最近用过的排在最前，并为所有表情保留同一种肤色"
+          }
+        }
+      }
+    },
     "Emoji favourites" : {
       "localizations" : {
         "zh-Hans" : {

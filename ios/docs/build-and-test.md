@@ -11,7 +11,8 @@ xcodebuild test -project HEXMobile.xcodeproj -scheme HEXMobile -destination "id=
 ```
 
 The emoji index files are generated and committed: after changing
-`scripts/emoji-aliases-en.txt` or the sources, run `scripts/build-emoji-data.py`
+`scripts/emoji-aliases-en.txt`, `scripts/emoji-aliases-ro.txt`,
+`scripts/emoji-lookalikes-ro.txt` or the sources, run `scripts/build-emoji-data.py`
 (it downloads the pinned Unicode and CLDR files, or reads them from `--sources`).
 
 The cleanup tagger's schema-3 Core ML package (`CleanupTaggerV3.mlpackage`, ~28.5 MB)

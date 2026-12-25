@@ -151,6 +151,8 @@ final class FullKeyboardView: UIView {
     /// Settings › Labs › Emoji shortcodes, cached by `syncEmojiShortcodes`: the strip
     /// offers emoji for a ":name" and the closing ":" completes one while it is on.
     var emojiShortcodesEnabled = false
+    /// Settings › Labs › Quick emoji, cached by `syncQuickEmoji`.
+    var quickEmojiEnabled = false
     /// Settings › Labs › Key colors: Automatic keeps Apple's keys; a preset or a theme made in
     /// the builder paints the keys in its colours and material. Read again by `syncSettings`,
     /// which rebuilds the palette when it changes.
@@ -190,6 +192,7 @@ final class FullKeyboardView: UIView {
     var currentEmojiUsage: EmojiUsageStore {
         if let cachedEmojiUsage { return cachedEmojiUsage }
         let created = makeEmojiUsage()
+        created.isQuick = quickEmojiEnabled
         cachedEmojiUsage = created
         return created
     }
@@ -354,6 +357,7 @@ final class FullKeyboardView: UIView {
             engine.periodComma = initialSettings.periodComma
             engine.holdSpaceDictates = initialSettings.holdSpaceDictates
             syncEmojiShortcodes()
+            syncQuickEmoji()
             hidesWordSuggestions = initialSettings.hideWordSuggestions
             syncHexPlacement()
             syncNumberRow()
@@ -994,7 +998,8 @@ final class FullKeyboardView: UIView {
             contextTail: contextTail,
             quiet: quiet,
             showsEmoji: showsEmojiSuggestions,
-            shortcodes: emojiShortcodesEnabled
+            shortcodes: emojiShortcodesEnabled,
+            quick: quickEmojiEnabled
         )
         var suggestions: [KeyboardSuggestion]
         if let cached = lastStripEmoji, cached.key == stripEmojiKey {
@@ -1031,6 +1036,7 @@ final class FullKeyboardView: UIView {
         let quiet: Bool
         let showsEmoji: Bool
         let shortcodes: Bool
+        let quick: Bool
     }
     private var lastStripEmoji: (key: StripEmojiCacheKey, result: [KeyboardSuggestion])?
 
