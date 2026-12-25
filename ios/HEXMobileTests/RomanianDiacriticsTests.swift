@@ -61,9 +61,7 @@ final class RomanianDiacriticsTests: XCTestCase {
         XCTAssertEqual(choice("scoala", "la", RomanianDiacritics.sentenceEnd, in: list), "școală")
         XCTAssertEqual(choice("fata", nil, nil, in: list), "fata", "\"față\" is likelier, but not by enough to change the word typed")
         XCTAssertEqual(choice("fata", RomanianDiacritics.sentenceStart, nil, in: list), "fata")
-        XCTAssertTrue(RomanianDiacritics.endsSentence("."))
-        XCTAssertTrue(RomanianDiacritics.endsSentence("?"))
-        XCTAssertFalse(RomanianDiacritics.endsSentence(","))
-        XCTAssertFalse(RomanianDiacritics.endsSentence(" "))
+        XCTAssertEqual([".", "?", "!", "\n"].map(RomanianDiacritics.endsSentence), [true, true, true, true], "return ends one too")
+        XCTAssertEqual([",", " ", ""].map(RomanianDiacritics.endsSentence), [false, false, false])
     }
 }

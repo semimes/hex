@@ -4,7 +4,9 @@ read as comma-below; sentences with an apostrophe or hyphen left out), each tap 
 measured per-key offset and per-row spread, 2% of spaces missed. Hex's Romanian keys are QWERTY at
 39.5 pt with ă â î ș ț held on their base keys, so each is typed as its base key.
 
-Writes OUTDIR/ro.jsonl (2,000 test rows), ro-dev.jsonl (300) and ro.tsv.gz in held-out/'s format.
+Writes OUTDIR/ro.jsonl (2,000 test rows), ro-dev.jsonl (300) and ro.tsv.gz in held-out/'s format,
+and ro-dev2.txt: the next 4,000 sentences of the same shuffle, as text, for development that needs
+more of them than 300 (they are in no test or model input either).
 META.json is tap_meta.py's estimate from held-out/en.tsv.gz (the English benchmark's input.json isn't
 in the repository), its space omission set to the 2% the generators use;
 ron_sentences_detailed.tsv.bz2 is https://downloads.tatoeba.org/exports/per_language/ron/.
@@ -90,6 +92,8 @@ def sentences():
             rows.append((parts[0], parts[3], cased, ws))
     rng = random.Random(SEEDS[0])
     rng.shuffle(rows)
+    with open(os.path.join(out_dir, "ro-dev2.txt"), "w") as f:
+        f.writelines(" ".join(cased) + "\n" for _, _, cased, _ in rows[2300:6300])
     return rows[:2300]
 
 

@@ -1,1 +1,6 @@
 8,556 ambiguous words, 5,041 pairs of forms; reading their contexts
+1,257,660 sentences; 60,000 plain words, 8,556 ambiguous; 267,996 lines
+
+real	6m25.845s
+user	2m39.960s
+sys	0m3.009s

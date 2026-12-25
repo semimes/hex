@@ -985,7 +985,7 @@ final class FullKeyboardEngine {
             // Search) still sees just "\n". finishWord respects takesWords and autocorrection.
             if !afterSwipe, !applyTextReplacement(ending: "") {
                 autocorrect.decoderTaps = currentTokenTaps
-                _ = finishWord(ending: "")
+                _ = finishWord(ending: "", atReturn: true)
             }
             insert("\n", source: nil)
             typingLog?.context("return")
@@ -1174,8 +1174,8 @@ final class FullKeyboardEngine {
 
     /// Corrects the word before the cursor as `ending` (a space or a closing mark) finishes
     /// it, and revises the word before it now that this one follows (`RetroactiveWordRepair`).
-    /// `sureOnly` (a "/"): only this word, and only a sure fix; nothing joined or revised.
-    private func finishWord(ending: String, sureOnly: Bool = false) -> Bool {
+    /// `sureOnly` (a "/"): only this word, and only a sure fix; nothing joined or revised. `atReturn`: return ends its sentence.
+    private func finishWord(ending: String, sureOnly: Bool = false, atReturn: Bool = false) -> Bool {
         let decodeStarted = DispatchTime.now().uptimeNanoseconds
         defer { spaceDecodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000) }
         let before = typingContext ?? ""
@@ -1225,8 +1225,8 @@ final class FullKeyboardEngine {
         let live = changedLiveWord(token)
         let fix = sureOnly
             ? autocorrect.replacementBeforeSlash(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
-            : live.map { replacementOnSpace(of: $0, before: before, ending: ending) }
-                ?? autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType, ending: ending)
+            : live.map { replacementOnSpace(of: $0, before: before, ending: atReturn ? "\n" : ending) }
+                ?? autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType, ending: atReturn ? "\n" : ending)
         let fixLanguage = autocorrect.lastFixLanguage
         let word = fix?.replacement ?? token
         if !sureOnly, fix?.original.contains(" ") != true, let finished = finishedWord,

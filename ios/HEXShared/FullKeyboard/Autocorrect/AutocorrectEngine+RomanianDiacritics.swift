@@ -53,8 +53,8 @@ nonisolated enum RomanianDiacritics {
     /// than "Școală", which ends far more).
     static let sentenceStart = "^", sentenceEnd = "$"
 
-    /// Whether `ending`, the mark that finishes a word, ends its sentence.
-    static func endsSentence(_ ending: String) -> Bool { ending == "." || ending == "!" || ending == "?" }
+    /// Whether `ending`, what finishes a word, ends its sentence: a full stop, "!", "?" or return.
+    static func endsSentence(_ ending: String) -> Bool { [".", "!", "?", "\n"].contains(ending) }
 
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
     /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil;
@@ -203,10 +203,9 @@ extension AutocorrectEngine {
         return Self.matchCase(of: caseOf, onto: spelled)
     }
 
-    /// `romanianSpelling` as `ending` (a space or a closing mark) finishes `token`, which
-    /// autocorrect left as `word`: after the word before it, and before its sentence's end when
-    /// the mark is one ("Merg la scoala." is "școală", though "la scoala" alone stays to wait
-    /// for "mea").
+    /// `romanianSpelling` as `ending` (a space, a closing mark, or "\n" for return) finishes
+    /// `token`, which autocorrect left as `word`: after the word before it, and before its
+    /// sentence's end when `ending` is one.
     func romanianSpelling(of word: String, typed token: String, ending: String) -> String? {
         let before = beforeInput ?? ""
         return romanianSpelling(
