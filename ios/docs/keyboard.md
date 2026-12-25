@@ -868,9 +868,15 @@ how that language gets written. **Bilingual autocorrect:**
 English and Romanian are selected by default until you choose other languages or Automatic.
 With Both languages on the space bar enabled, the label names both, with the primary language first.
 Romanian typed without diacritics gets them from `ro.diacritics` (`AutocorrectEngine+RomanianDiacritics.swift`,
-built by `scripts/build-romanian-diacritics.py` from the Romanian Wikipedia and Tatoeba, the typing
-gate's held-out and development sentences left out): how often each plain word is written with
-each spelling, and which word before and after it chooses one. The typing model (`ro.hextm`)
+built by `scripts/build-romanian-diacritics.py` from the Romanian Wikipedia, Wikisource and Tatoeba,
+the typing gate's held-out and development sentences left out): how often each plain word is written
+with each spelling, and which word before and after it chooses one. A sentence's start counts as the
+word before its first word, and its end (a full stop, "!", "?" or return) as the word after its
+last: "Școala este" and "la școală." are both commoner than the other form there. Words with one
+form ending in "a" and another in "ă" (a noun with its article and without, "școala" and "școală";
+a verb's "asculta" and "ascultă") also share what the words around say (`RomanianDiacritics+Endings.swift`):
+"o" before takes "ă" and "mea" after takes "a" for all of them, so a word seen too rarely beside
+another to have a count of its own there ("o seringă", "biblioteca mea") takes the forms'. The typing model (`ro.hextm`)
 can't choose, as it counts text typed without diacritics as words ("sa" commoner than "să",
 "vreau că tu" likelier than "vreau ca tu"). Space spells the word as the word before favours
 ("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change

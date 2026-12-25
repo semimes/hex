@@ -875,7 +875,8 @@ final class AutocorrectEngine {
     func replacementOnSpace(
         beforeInput: String?,
         field: KeyboardFieldKind,
-        autocorrectionType: UITextAutocorrectionType?
+        autocorrectionType: UITextAutocorrectionType?,
+        ending: String = " "
     ) -> (original: String, replacement: String)? {
         lastFixLanguage = nil
         lastFixNeuralDiagnostic = nil
@@ -899,7 +900,7 @@ final class AutocorrectEngine {
             lastFixLanguage = .romanian
             return fix
         }
-        guard let fix = cautiousReplacement(for: token) else { return nil }
+        guard let fix = cautiousReplacement(for: token, ending: ending) else { return nil }
         return (token, fix)
     }
 
@@ -912,17 +913,13 @@ final class AutocorrectEngine {
     /// can, the fix in the language of the words before it, else the cheaper slip on these
     /// keys, else the keyboard's own language's. Held-out English benchmark, French beside it:
     /// 7.56% WER before, 5.79% now, against 5.75% alone.
-    func cautiousReplacement(for token: String) -> String? {
+    func cautiousReplacement(for token: String, ending: String = " ") -> String? {
         let fix = replacementBeforeDiacritics(for: token)
-        // Romanian typed without diacritics gets them from the word before (`ro.diacritics`);
-        // the next word may still change them (`RetroactiveWordRepair`).
-        guard shortcut(for: token) == nil, vocabularyTerm(for: token) == nil else { return fix }
-        let before = beforeInput ?? ""
-        guard let spelled = romanianSpelling(
-            of: fix ?? token, typed: token, previous: Self.previousWord(before, token: token), next: nil,
-            startsSentence: Self.startsSentence(before: before, token: token),
-            around: Self.sentenceWords(before.hasSuffix(token) ? String(before.dropLast(token.count)) : before)
-        ) else { return fix }
+        // Romanian typed without diacritics gets them from the word before (`ro.diacritics`),
+        // and from the sentence's end when `ending` is one; the next word may still change
+        // them (`RetroactiveWordRepair`).
+        guard shortcut(for: token) == nil, vocabularyTerm(for: token) == nil,
+              let spelled = romanianSpelling(of: fix ?? token, typed: token, ending: ending) else { return fix }
         lastFixLanguage = .romanian
         return spelled
     }

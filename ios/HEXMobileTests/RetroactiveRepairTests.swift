@@ -148,9 +148,10 @@ final class RetroactiveRepairTests: XCTestCase {
     /// Romanian you may write either way ("fata", "fața"): the strip offers the other spelling of
     /// the word just finished, which the next word then leaves; a word the next one respelled is
     /// one tap from what you typed; a word with no likely other spelling, whose plain one is no word,
-    /// gets no offer.
+    /// gets no offer. A sentence's first word is chosen as one: "Fata mea" stays as typed, and
+    /// "de" after it makes "Față de".
     func testRomanianStripOffersTheOtherSpelling() throws {
-        let rig = try makeRig(language: .romanian, checker: WordListChecker(["fata", "mea", "nu"]))
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["fata", "mea", "nu", "de"]))
         defer { rig.cleanup() }
         guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
         rig.reset()
@@ -166,11 +167,14 @@ final class RetroactiveRepairTests: XCTestCase {
 
         rig.reset()
         rig.typeText("fata mea ")
-        XCTAssertEqual(Self.plain(rig.target.text), "fața mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "fata mea ")
+        rig.reset()
+        rig.typeText("fata de ")
+        XCTAssertEqual(Self.plain(rig.target.text), "față de ")
         let revert = try XCTUnwrap(rig.engine.suggestions.first, "\(rig.engine.suggestions)")
         XCTAssertEqual(revert.replacement, "fata")
         rig.engine.acceptSuggestion(revert)
-        XCTAssertEqual(Self.plain(rig.target.text), "fata mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "fata de ")
 
         rig.reset()
         rig.typeText("nu stiu ")
