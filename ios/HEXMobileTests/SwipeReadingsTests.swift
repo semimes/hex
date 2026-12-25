@@ -109,7 +109,7 @@ final class SwipeReadingsTests: XCTestCase {
         func modelAlone(_ word: String, after previous: String?) -> String? {
             ro.decode(SwipePath.through(word, keys: keys), keys: keys, previous: previous, startsSentence: previous == nil, limit: 4).first?.text
         }
-        for (word, previous) in [("în", "este"), ("să", "trebuie"), ("două", "are"), ("există", nil), ("mâine", "pe")] as [(String, String?)] {
+        for (word, previous) in [("în", "este"), ("să", "trebuie"), ("două", "are"), ("există", nil), ("tău", "corpul")] as [(String, String?)] {
             let readings = read(word, after: previous)
             let plain = RomanianDiacritics.fold(word)
             XCTAssertEqual(readings.first, word, "\(previous ?? "") \(word)")
