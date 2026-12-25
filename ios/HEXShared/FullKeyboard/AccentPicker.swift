@@ -392,7 +392,9 @@ nonisolated struct AccentMenu: Equatable, Sendable {
     }
 }
 
-/// Floating callout view that renders an active `AccentMenu` over the key plane.
+/// Floating callout view that renders an active `AccentMenu` over the key plane. It covers the
+/// keys but holds no bitmap of them: the menu is drawn in `canvas`, which is only as large as
+/// the menu and is freed when the menu closes.
 @MainActor
 final class AccentCalloutView: UIView {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
@@ -401,13 +403,21 @@ final class AccentCalloutView: UIView {
     var optionFontSize: CGFloat = 22 { didSet { setNeedsDisplay() } }
     /// An option set apart from the rest by a hairline (an emoji's untoned form).
     var separatedOption: String? { didSet { setNeedsDisplay() } }
+    private let canvas = CalloutCanvas()
+    static let shadowOffset = CGSize(width: 0, height: 1)
+    static let shadowBlur: CGFloat = 6
+    /// The skin-tone picker's shadow.
+    static let fixedShadowOffset = CGSize(width: 0, height: 3)
+    static let fixedShadowBlur: CGFloat = 10
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
         backgroundColor = .clear
         isUserInteractionEnabled = false
-        contentMode = .redraw
+        canvas.freesBitmapWhenHidden = true
+        canvas.draws = { [weak self] context in self?.drawMenu(in: context) }
+        addSubview(canvas)
     }
 
     @available(*, unavailable)
@@ -423,13 +433,13 @@ final class AccentCalloutView: UIView {
     /// Apple's options are 21.5 pt, selected or not.
     static let font = UIFont.systemFont(ofSize: 21.5, weight: .regular)
 
-    override func draw(_ rect: CGRect) {
-        guard let menu, let context = UIGraphicsGetCurrentContext() else { return }
+    private func drawMenu(in context: CGContext) {
+        guard let menu else { return }
         if menu.fixedCells { return drawFixed(menu, in: context) }
         let pill = UIBezierPath(roundedRect: menu.bubbleFrame, cornerRadius: AccentMenu.cornerRadius)
 
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: palette.bubbleShadow.cgColor)
+        context.setShadow(offset: Self.shadowOffset, blur: Self.shadowBlur, color: palette.bubbleShadow.cgColor)
         context.addPath(pill.cgPath)
         context.setFillColor(palette.bubbleFill.cgColor)
         context.fillPath()
@@ -480,7 +490,7 @@ final class AccentCalloutView: UIView {
         let pill = UIBezierPath(roundedRect: menu.bubbleFrame, cornerRadius: 12)
 
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 3), blur: 10, color: palette.popupShadow.cgColor)
+        context.setShadow(offset: Self.fixedShadowOffset, blur: Self.fixedShadowBlur, color: palette.popupShadow.cgColor)
         context.addPath(pill.cgPath)
         context.setFillColor(palette.popupFill.cgColor)
         context.fillPath()
@@ -524,4 +534,39 @@ final class AccentCalloutView: UIView {
             )
         }
     }
+
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around what
+    /// is drawn and its shadow and draws it again, or hides and frees its bitmap while there
+    /// is no menu.
+    override func setNeedsDisplay() {
+        guard let menu else { return canvas.show(nil, reach: 0, in: self) }
+        let reach = menu.fixedCells
+            ? CalloutCanvas.shadowReach(blur: Self.fixedShadowBlur, offset: Self.fixedShadowOffset)
+            : CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset)
+        canvas.show(drawnExtent(of: menu), reach: reach, in: self)
+    }
+
+    /// What the drawing can cover: the pill, its cells, and any option wider than its cell at
+    /// full size. A custom layout's alternate can be 12 characters, and an option is centred
+    /// on its cell, never cut to it.
+    private func drawnExtent(of menu: AccentMenu) -> CGRect {
+        // The skin tones' selected option is drawn in the medium weight, the wider of its two.
+        let font = menu.fixedCells ? UIFont.systemFont(ofSize: optionFontSize, weight: .medium) : Self.font
+        var extent = menu.bubbleFrame
+        for (cell, option) in zip(menu.cellFrames, menu.options) {
+            let size = (option as NSString).size(withAttributes: [.font: font])
+            extent = extent.union(cell).union(CGRect(
+                x: cell.midX - size.width / 2, y: cell.midY - size.height / 2, width: size.width, height: size.height
+            ))
+        }
+        return extent
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        setNeedsDisplay()
+    }
+
+    /// The canvas's frame, for tests: empty while no menu shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
 }

@@ -1011,19 +1011,24 @@ private final class GlyphFadeTicker: NSObject {
     }
 }
 
-/// The pop-up balloon over a pressed key in portrait.
+/// The pop-up balloon over a pressed key in portrait. It covers the keys but holds no bitmap
+/// of them: the bubble is drawn in `canvas`, which is only as large as the bubble.
 @MainActor
 final class KeyCalloutView: UIView {
     var palette = FullKeyboardPalette(isDark: false)
     private var balloon: KeyBalloon?
     private var label = ""
+    private let canvas = CalloutCanvas()
+    static let shadowOffset = CGSize(width: 0, height: 1)
+    static let shadowBlur: CGFloat = 6
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
         backgroundColor = .clear
         isUserInteractionEnabled = false
-        contentMode = .redraw
+        canvas.draws = { [weak self] context in self?.drawBubble(in: context) }
+        addSubview(canvas)
     }
 
     @available(*, unavailable)
@@ -1059,11 +1064,11 @@ final class KeyCalloutView: UIView {
     /// own font scaled the same way.
     private(set) var labelStyle = KeyCalloutView.letterStyle
 
-    override func draw(_ rect: CGRect) {
-        guard let balloon, let context = UIGraphicsGetCurrentContext() else { return }
+    private func drawBubble(in context: CGContext) {
+        guard let balloon else { return }
         let path = Self.path(for: balloon)
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: palette.bubbleShadow.cgColor)
+        context.setShadow(offset: Self.shadowOffset, blur: Self.shadowBlur, color: palette.bubbleShadow.cgColor)
         context.addPath(path)
         context.setFillColor(palette.bubbleFill.cgColor)
         context.fillPath()
@@ -1103,4 +1108,36 @@ final class KeyCalloutView: UIView {
     static func path(for balloon: KeyBalloon) -> CGPath {
         UIBezierPath(roundedRect: balloon.bubble, cornerRadius: 12).cgPath
     }
+
+    /// This view draws nothing itself: what it shows changed, so the canvas goes around what
+    /// is drawn and its shadow and draws it again, or hides while there is none.
+    override func setNeedsDisplay() {
+        canvas.show(
+            drawnExtent,
+            reach: CalloutCanvas.shadowReach(blur: Self.shadowBlur, offset: Self.shadowOffset),
+            in: self
+        )
+    }
+
+    /// What the drawing can cover: the bubble, and its label at full size where that is wider.
+    /// A custom layout's key can be labelled with 12 characters, and the label is centred as
+    /// `drawBubble` centres it, never cut to the bubble.
+    private var drawnExtent: CGRect? {
+        guard let balloon else { return nil }
+        let size = ((labelStyle.shows ?? label) as NSString).size(withAttributes: [.font: labelStyle.font])
+        return balloon.bubble.union(CGRect(
+            x: balloon.bubble.midX - size.width / 2,
+            y: balloon.bubble.midY - size.height / 2 + labelStyle.yOffset,
+            width: size.width,
+            height: size.height
+        ))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        setNeedsDisplay()
+    }
+
+    /// The canvas's frame, for tests: empty while no bubble shows.
+    var canvasFrame: CGRect { canvas.isHidden ? .zero : canvas.frame }
 }
