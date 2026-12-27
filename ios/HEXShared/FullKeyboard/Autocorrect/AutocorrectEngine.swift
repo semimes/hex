@@ -84,11 +84,16 @@ final class AutocorrectEngine {
     /// neighbouring-key cost reads instead of `layoutLetters`'; nil on a built-in layout.
     private(set) var layoutCoordinates: [Character: (Double, Double)]?
     private var lexiconShortcuts: [String: String] = [:]
+    /// Labs › Shortcuts as you type (`TypedShortcuts`): what a shortcut types; nil while off.
+    var typedShortcut: ((String) -> String?)?
+    /// Whether a word you keep over autocorrect may be saved here: not from a password field or
+    /// from Hex's own keyboard previews.
+    var savesKeptWords: () -> Bool = { true }
     /// Your `UILexicon` terms, then your vocabulary's words (`AutocorrectEngine+Vocabulary`).
     private(set) var lexiconTerms: [String] = []
     private var systemLexiconTerms: [String] = []
-    private(set) var vocabulary: [String] = []
-    private(set) var suppressedInSession: Set<String> = []
+    private(set) var vocabulary: [String] = [] { didSet { loadOffensiveWords() } }
+    var suppressedInSession: Set<String> = []
     /// Learn how I type: typos you fixed the same way twice, words you explicitly turned down, and
     /// single-word dictation fixes.
     private(set) var learning = TypingLearning()
@@ -156,8 +161,8 @@ final class AutocorrectEngine {
     /// Bumped whenever your own words, the language or Suggest swear words change (Swipe
     /// typing rebuilds its lists then).
     var ownWordsRevision: Int { userWordsRevision }
-    /// Words never suggested or corrected to in `language` (`OffensiveWords`).
-    private(set) var offensiveWords: OffensiveWords
+    /// Words never suggested or corrected to in `language` (`loadOffensiveWords`).
+    var offensiveWords = OffensiveWords()
     /// Settings › Keyboard › Suggest swear words: swear words may be suggested and corrected
     /// to; slurs never are. Off by default.
     var allowsSwearing = false {
@@ -221,7 +226,7 @@ final class AutocorrectEngine {
         self.checker = checker ?? SystemTextChecker()
         sharedLearnedWords = words
         self.learnedWords = words
-        self.offensiveWords = .bundled(KeyboardLanguage.english.rawValue)
+        loadOffensiveWords()
     }
 
     /// Whether `candidate` may be suggested or corrected to: not an offensive word, nor an
@@ -230,8 +235,8 @@ final class AutocorrectEngine {
     /// replacement), as Apple's keyboard offers those.
     func mayOffer(_ candidate: String, after previous: String? = nil) -> Bool {
         guard offensiveWords.blocks(candidate, allowSwearing: allowsSwearing, after: previous) else { return true }
-        return lexiconTerms.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame }
-            || lexiconShortcuts.values.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame }
+        return !isRemoved(candidate) && (lexiconTerms.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame }
+            || lexiconShortcuts.values.contains { $0.caseInsensitiveCompare(candidate) == .orderedSame })
     }
 
     /// `mayOffer` for a candidate in place of `token`, after the word before it.
@@ -293,14 +298,14 @@ final class AutocorrectEngine {
     /// cased as `shortcut(for:)` writes it. Nothing turns one off: Apple's keyboard applies a
     /// text replacement every time, however often you kept the shortcut.
     func textReplacement(before: String?) -> (typed: String, replacement: String)? {
-        guard !lexiconShortcuts.isEmpty, let before, before.last.map({ !$0.isWhitespace }) == true else { return nil }
+        guard typedShortcut != nil || !lexiconShortcuts.isEmpty, let before, before.last.map({ !$0.isWhitespace }) == true else { return nil }
         let chunk = before.suffix(64).reversed().prefix { !$0.isWhitespace }.reversed()
         let joins: (Character) -> Bool = { $0.isLetter || $0.isNumber || $0 == "'" || $0 == "\u{2019}" }
         var start = chunk.startIndex
         while start < chunk.endIndex {
             let atBoundary = start == chunk.startIndex || !joins(chunk[chunk.index(before: start)]) || !joins(chunk[start])
             let typed = String(chunk[start...])
-            if atBoundary, let replacement = shortcut(for: typed) {
+            if atBoundary, let replacement = typedShortcut?(typed) ?? shortcut(for: typed) {
                 return (typed, replacement)
             }
             start = chunk.index(after: start)
@@ -403,7 +408,7 @@ final class AutocorrectEngine {
             partner?.layoutLanguage = language
             partner?.decoderCache = nil
         }
-        offensiveWords = .bundled(language.rawValue)
+        loadOffensiveWords()
         userWordsRevision += 1
         decoderCache = nil
         let code = language.spellCheckLanguage(available: available)
@@ -512,7 +517,7 @@ final class AutocorrectEngine {
         suppressedInSession.insert(lower)
         let isKnown = lower.count == 2 && isKnownTwoLetterForKeep(lower)
         // Session-only keep for "its"/"it's"; persistent lean lives in TypingLearning.apostropheLean.
-        if TypingLearning.apostropheKey(lower) == nil, learnedWords.recordExplicitKeep(word, isKnown: isKnown) {
+        if savesKeptWords(), TypingLearning.apostropheKey(lower) == nil, learnedWords.recordExplicitKeep(word, isKnown: isKnown) {
             userWordsRevision += 1
             partner?.userWordsRevision += 1
         }
@@ -656,7 +661,7 @@ final class AutocorrectEngine {
         let replacementOnly = replaced.map { typed, replacement in
             [
                 KeyboardSuggestion(displayText: "“\(typed)”", replacement: typed, kind: .keepLiteral),
-                KeyboardSuggestion(displayText: replacement, replacement: replacement, kind: .primary(autoReplace: true)),
+                KeyboardSuggestion(displayText: TypedShortcuts.label(replacement), replacement: replacement, kind: .primary(autoReplace: true)),
             ]
         }
         guard hasWords else { return replacementOnly ?? [] }
@@ -702,7 +707,7 @@ final class AutocorrectEngine {
 
         partner?.beforeInput = beforeInput
         // Autocorrect off: your text replacements only.
-        let autoFix = replaced?.replacement ?? (allowAuto && isEnabled ? cautiousReplacement(for: token) : nil)
+        let autoFix = replaced?.replacement ?? learnedSpelling(for: token) ?? (allowAuto && isEnabled ? offered(cautiousReplacement(for: token)) : nil)
         var pool: [String] = autoFix.map { [$0] } ?? []
 
         if let partner = workingPartner {
@@ -724,12 +729,12 @@ final class AutocorrectEngine {
             pool += candidates(for: token, autoFix: autoFix, guesses: true, limit: 2 - pool.count, model: predictionModel, corrects: isEnabled)
         }
 
-        pool = withoutAddedCapitals(pool, typed: token)
+        pool = offered(pool, typed: token, replacement: replaced?.replacement)
         let literal = KeyboardSuggestion(displayText: "“\(token)”", replacement: token, kind: .keepLiteral)
         // Nothing better than what you typed: the strip shows it once, not again in the centre.
         guard let first = pool.first else { return [literal] }
         let primary = KeyboardSuggestion(
-            displayText: first,
+            displayText: TypedShortcuts.label(first),
             replacement: first,
             kind: .primary(autoReplace: autoFix != nil)
         )
@@ -863,7 +868,7 @@ final class AutocorrectEngine {
                 common.append(contraction)
             }
         }
-        for term in lexiconTerms
+        for term in offeredTerms
         where term.count > token.count && term.lowercased().hasPrefix(lower) && seen.insert(term.lowercased()).inserted {
             if isName(term) && !typedCapital { names.append(term) } else { yours.append(term) }
         }
@@ -888,18 +893,19 @@ final class AutocorrectEngine {
         if consumeDismantledRetype(beforeInput: beforeInput) != nil {
             return nil
         }
+        if let spelled = learnedSpelling(for: token) { return (token, spelled) }
         let lower = token.lowercased()
         guard !suppressedInSession.contains(lower),
               !learning.rejected.contains(lower),
               !learnedWords.contains(lower) else { return nil }
         guard isEnabled, hasWords, !Self.shorthandAllowlist.contains(lower) else { return nil }
         if let beforeInput, let fix = romanianCliticFix(before: beforeInput, token: token),
-           !suppressedInSession.contains(fix.original.lowercased()),
+           !isRemoved(fix.replacement), !suppressedInSession.contains(fix.original.lowercased()),
            !learning.rejected.contains(fix.original.lowercased()) {
             lastFixLanguage = .romanian
             return fix
         }
-        guard let fix = cautiousReplacement(for: token) else { return nil }
+        guard let fix = offered(cautiousReplacement(for: token)) else { return nil }
         return (token, fix)
     }
 
@@ -1091,7 +1097,7 @@ final class AutocorrectEngine {
         // A word that may not be offered, typed in full, is a word you meant: never corrected
         // into another (as on Android: blocked by the current setting, or after its expression's
         // first word).
-        if offensiveWords.blocks(lower, allowSwearing: allowsSwearing, after: Self.previousWord(beforeInput ?? "", token: token)) {
+        if !isRemoved(lower), offensiveWords.blocks(lower, allowSwearing: allowsSwearing, after: Self.previousWord(beforeInput ?? "", token: token)) {
             return nil
         }
         // A typo you fixed the same way at least twice (Learn how I type), unless what you
@@ -1329,7 +1335,7 @@ final class AutocorrectEngine {
             model: predictionModel?.language == language.rawValue ? predictionModel : nil,
             neural: neuralSnapshot(before: before, token: token),
             offensive: offensiveWords, swearing: allowsSwearing,
-            ownTerms: lexiconTerms + Array(lexiconShortcuts.values)
+            ownTerms: offeredTerms + Array(lexiconShortcuts.values)
         )
         search.decoder?.neural = neuralSnapshot(before: before, token: token)
         search.decoder?.recordsNeuralDiagnostic = recordsNeuralDiagnostic
@@ -1453,15 +1459,9 @@ final class AutocorrectEngine {
     /// Your own words for Swipe typing: Contacts names and other `UILexicon` terms, one-word
     /// text replacements, and words you explicitly kept that may be offered.
     var ownWords: [String] {
-        lexiconTerms + lexiconShortcuts.values.filter { !$0.contains(" ") }
+        offeredTerms + lexiconShortcuts.values.filter { !$0.contains(" ") }
             + (learnedWords.words + learning.dictationWords).filter { mayOffer($0) }
     }
-
-    /// The English contractions Hex corrects to or offers ("I'm", "don't", "we'll"), which
-    /// Swipe typing reads as common words.
-    static let englishContractions: [String] = Set(
-        unambiguousFixes.values.filter { $0.contains("'") } + suggestOnlyContractions.values
-    ).sorted()
 
     /// Gives the decoder your own words: Contacts names and other `UILexicon` terms, the
     /// one-word outputs of text replacements, words you explicitly kept, and typo fixes Hex
@@ -1475,7 +1475,7 @@ final class AutocorrectEngine {
         let id = ObjectIdentifier(model)
         if let built = userWordsBuilt, built.revision == userWordsRevision, built.model == id { return }
         let learned = (learnedWords.words + learning.dictationWords + Array(learning.typos.values)).filter { mayOffer($0) }
-        let words = lexiconTerms + Array(lexiconShortcuts.values) + learned
+        let words = offeredTerms + Array(lexiconShortcuts.values) + learned
         decoder?.userWords = TypingDecoder.UserWords(words, model: model)
         decoder?.neverSuggest = TypingDecoder.NeverSuggest(offensiveWords.blocked(allowSwearing: allowsSwearing), model: model)
         userWordsBuilt = (userWordsRevision, id)

@@ -14,6 +14,8 @@ nonisolated struct KeyboardMacro: Codable, Equatable, Identifiable, Sendable {
     var name: String
     var text: String
     var script: String?
+    /// What to type for it to go in as you type (`TypedShortcuts`), such as "adr"; nil for none.
+    var shortcut: String?
 
     /// Whether the script has anything in it to run.
     var runsScript: Bool { !(script ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -24,6 +26,7 @@ nonisolated struct KeyboardMacro: Codable, Equatable, Identifiable, Sendable {
         copy.name = String(name.prefix(Self.nameLimit))
         copy.text = String(text.prefix(Self.textLimit))
         copy.script = script.map { String($0.prefix(Self.scriptLimit)) }
+        copy.shortcut = shortcut.flatMap(TypedShortcuts.normalized)
         return copy
     }
 
@@ -62,6 +65,17 @@ struct KeyboardMacroStore {
     var macros: [KeyboardMacro] {
         get { Self.saved(in: defaults) }
         nonmutating set { Self.save(newValue, in: defaults) }
+    }
+
+    /// Saves an edited macro in its place, or a new one last.
+    func put(_ macro: KeyboardMacro) {
+        var all = macros
+        if let index = all.firstIndex(where: { $0.id == macro.id }) { all[index] = macro } else { all.append(macro) }
+        macros = all
+    }
+
+    func remove(_ id: UUID) {
+        macros = macros.filter { $0.id != id }
     }
 
     /// The macros `defaults` keeps, for a keyboard setup file (`KeyboardSetupFile`) too.

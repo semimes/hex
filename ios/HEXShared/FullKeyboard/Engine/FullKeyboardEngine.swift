@@ -564,7 +564,7 @@ final class FullKeyboardEngine {
         }
         // A predicted next word is a word typed; a completion finishes one already counted.
         if replacing?.isEmpty ?? true { stats?.typedWord() }
-        if let journal = learning {
+        if let journal = learning, replacing.flatMap({ autocorrect.typedShortcut?($0) }) == nil {
             let token = replacing
             if let token, !token.isEmpty, token != suggestion.replacement {
                 journal.record(.picked, typed: token, final: suggestion.replacement, language: autocorrect.language.rawValue)

@@ -177,7 +177,7 @@ extension AutocorrectEngine {
                   previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
                   next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
               ) else { return nil }
-        return Self.matchCase(of: caseOf, onto: spelled)
+        return offered(Self.matchCase(of: caseOf, onto: spelled))
     }
 
     /// The other spelling the strip offers for `word`, finished between `previous` and `next`
@@ -193,6 +193,6 @@ extension AutocorrectEngine {
                   to: lower, previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
                   next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
               ) else { return nil }
-        return Self.matchCase(of: word, onto: other)
+        return offered(Self.matchCase(of: word, onto: other))
     }
 }

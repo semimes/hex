@@ -11,13 +11,19 @@ nonisolated struct OffensiveWords: Equatable, Sendable {
         case slur
         /// Offered only with Suggest swear words on.
         case swear
+        /// Never offered: you deleted it (`RemovedWordsStore`).
+        case removed
     }
 
     /// Lowercased spellings and two-word expressions (one space between), accents kept.
     private(set) var entries: [String: Kind] = [:]
 
-    init(entries: [String: Kind] = [:]) {
+    /// Whether any entry is `.removed`.
+    private(set) var hasRemoved = false
+
+    init(entries: [String: Kind] = [:], hasRemoved: Bool = false) {
         self.entries = entries
+        self.hasRemoved = hasRemoved
     }
 
     /// Reads `layout<TAB>slur|swear<TAB>spelling` lines for `language`, and the `*` lines
@@ -54,13 +60,14 @@ nonisolated struct OffensiveWords: Equatable, Sendable {
     func blocks(_ candidate: String, allowSwearing: Bool, after previous: String? = nil) -> Bool {
         func blocked(_ text: String) -> Bool {
             switch kind(of: text) {
-            case .slur: true
+            case .slur, .removed: true
             case .swear: !allowSwearing
             case nil: false
             }
         }
         let parts = candidate.split(whereSeparator: { $0 == " " || $0 == "-" }).map(String.init)
         guard let first = parts.first else { return false }
+        if isRemoved(candidate) { return true }
         if parts.contains(where: blocked) { return true }
         if let previous, blocked(previous + " " + first) { return true }
         return zip(parts, parts.dropFirst()).contains { blocked($0 + " " + $1) }
@@ -68,7 +75,7 @@ nonisolated struct OffensiveWords: Equatable, Sendable {
 
     /// The spellings and two-word expressions to block, as `blocks` would.
     func blocked(allowSwearing: Bool) -> [String] {
-        entries.compactMap { word, kind in kind == .slur || !allowSwearing ? word : nil }
+        entries.compactMap { word, kind in kind != .swear || !allowSwearing ? word : nil }
     }
 
     /// The list for a keyboard layout's language (en, es, de, nb, fr, it, pt; the shared `*` lines

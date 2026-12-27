@@ -109,7 +109,8 @@ keeps the raw value `keyboard`, which links and scenes open):
   auto-downloads its typing model over Wi-Fi; below it while it is on, or while its model is on
   the iPhone: where the model stands and Download, Cancel, Try again or Remove; greyed, with
   "Needs an iPhone with 6 GB of memory", where it can't run), Words fix themselves as you
-  type, Adaptive touch (below it while it is on, its status, Shift key targets and Reset touch
+  type, Edit learned words (Learned words under it) and Shortcuts as you type (Shortcuts under it;
+  both in keyboard.md), Adaptive touch (below it while it is on, its status, Shift key targets and Reset touch
   learning), Two-thumb selection, Gboard delete, Delete swiped words letter by letter, Hold
   space to dictate, Quick accents, Hide word suggestions, Emoji shortcodes and Emoji
   favourites.
@@ -154,6 +155,8 @@ except the default-on Labs switches, written off without `-on` so Labs renders a
 opens Record typing logs' consent dialog. `--experiment-keyboard-themes` turns
 Key colors on, and `--keyboard-theme automatic|black|white|navy|forest|ember|burgundy`
 picks a preset; `--keyboard-theme '<theme file JSON>'` saves that theme and picks it.
+`settings-typing-on-words` opens Typing and gestures › Learned words with a few made-up words and one
+deleted, and `settings-typing-on-shortcuts` its Shortcuts with a made-up address.
 `settings-look-themes[-edit][-light]` opens Look › Key colors › Theme with two made
 themes (`-edit`: the first in the builder; `-light`: previews on light glass).
 A theme colours the keys only (every keycap, special keys included, their

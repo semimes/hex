@@ -21,8 +21,9 @@ extension FullKeyboardView {
         refreshStrip()
     }
 
+    /// What a held word offers: to join your vocabulary, or to go (`removalNotice`).
     var vocabularyNotice: KeyboardStripNotice? {
-        guard let word = vocabularyOffer else { return nil }
+        guard let word = vocabularyOffer else { return removalNotice }
         return KeyboardStripNotice(
             title: "“\(word)”",
             detail: String(localized: "Never autocorrected"),
