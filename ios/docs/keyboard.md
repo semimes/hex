@@ -877,11 +877,12 @@ built by `scripts/build-romanian-diacritics.py` from the Romanian Wikipedia and 
 gate's held-out and development sentences left out): how often each plain word is written with
 each spelling, and which word before and after it chooses one. The typing model (`ro.hextm`)
 can't choose, as it counts text typed without diacritics as words ("sa" commoner than "să",
-"vreau că tu" likelier than "vreau ca tu"). Space spells the word as the word before favours
-("cred ca" → "cred că", "sa" → "să", "in" → "în"), and once the next word is in it may change
-again (`RetroactiveWordRepair`: "bun ca tine" keeps "ca"); a marked spelling must beat the plain
-one typed by `RomanianDiacritics.margin`, or the plain one stays, or comes back once the next word
-is in, as you may mean either (fata, fața). The strip's first slots then offer that word's other
+"vreau că tu" likelier than "vreau ca tu"). Space and closing punctuation use the preceding word
+("cred ca" → "cred că", "vreau sa" → "vreau să"). Without matching context, a spelling needs
+at least 95% of sightings. With context it must beat every alternative by at least 3:1, so
+"fata" waits for more evidence (`RetroactiveWordRepair`: "fata mea" → "fața mea"). Backspace
+immediately after a single-word diacritic correction removes the separator, restores the typed
+word and suppresses the correction on re-entry. The strip's first slots then offer that word's other
 spellings (`FullKeyboardEngine.romanianSpellingSwap`): what you typed where the keyboard put marks
 in it and it is a word too ("fata", not "stiu"), and the likeliest other spelling while the words
 around leave it at least `RomanianDiacritics.alternativeOdds` as likely. Once the next word is in
@@ -1536,12 +1537,18 @@ or any macro while text is selected, waits for a tap, since Undo can't always br
 | Dictation | Styles, the dictation language (hold one to remove it) and translation |
 | Clipboard | The newest clips, Undo and All clips; with Clipboard history off, a button that turns it on, and Paste |
 | Macros | The macros (below), Undo and Edit |
+| Edit | Step by word or character in either direction. Tap Delete to remove the preceding character, then Undo or Redo to reverse the last step. |
 | Calculator, Symbols, your own | Script panels (see Panels below) |
 | Settings | Normal, Left, Right, Split and Compact, profiles while their lab is on, the keyboard language, Hide, Settings and Open Hex |
 
 The first tab sits nearest the Hex key. Settings › Labs › Sidekick › Panels, clipboard and macros
 orders and hides them. Dictation and Clipboard need Full Access and say so; in a password field only
 Dictation and Settings work.
+
+Edit moves only through text the app shares. It skips punctuation and spaces on the way to a word
+and keeps internal apostrophes and hyphens together. Delete requires a named field, no selection
+and context on both sides. The reversal lasts only in Edit, at the same cursor, while the app still
+reports the expected text. An app that clips or delays its reply can leave Undo unavailable.
 
 **Where it goes** (`SidekickLayout`) follows the width inside the safe area, never the device model:
 
@@ -1562,7 +1569,7 @@ word, a held delete in one, a paste in one. A step applies only where the text b
 still what it left; elsewhere Undo is dimmed. At most 40 steps, in memory only, gone with the field
 or the keyboard, and nothing from a password field.
 
-Scenes, with `--experiment-sidekick`: `full-keyboard-sidekick[-dark]`, `-clipboard`, `-macros`,
+Scenes, with `--experiment-sidekick`: `full-keyboard-sidekick[-dark]`, `-clipboard`, `-macros`, `-edit`,
 `-calculator`, `-symbols`, `-settings`, `-beside`, `-closed`, `-clip`, `-no-access` and `-no-history`
 after `sidekick`; `settings-sidekick[-on]`. The app is iPhone-only, so its scenes on an iPad show a
 narrow window.

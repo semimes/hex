@@ -22,6 +22,7 @@ nonisolated struct SidekickPanelID: RawRepresentable, Hashable, Sendable {
     static let dictation = SidekickPanelID(rawValue: "dictation")
     static let clipboard = SidekickPanelID(rawValue: "clipboard")
     static let macros = SidekickPanelID(rawValue: "macros")
+    static let edit = SidekickPanelID(rawValue: "edit")
     static let settings = SidekickPanelID(rawValue: "settings")
 
     static func script(_ id: KeyboardPanel.ID) -> SidekickPanelID { SidekickPanelID(rawValue: id.uuidString) }
@@ -41,6 +42,7 @@ nonisolated struct SidekickPanel: Equatable, Identifiable, Sendable {
             SidekickPanel(id: .dictation, name: String(localized: "Dictation"), symbol: "sparkles"),
             SidekickPanel(id: .clipboard, name: String(localized: "Clipboard"), symbol: "doc.on.clipboard"),
             SidekickPanel(id: .macros, name: String(localized: "Macros"), symbol: "text.badge.plus"),
+            SidekickPanel(id: .edit, name: String(localized: "Edit"), symbol: "character.cursor.ibeam"),
         ] + scripts.map { panel in
             let symbol = switch KeyboardPanel.starters.firstIndex(where: { $0.id == panel.id }) {
             case 0: "plus.forwardslash.minus"

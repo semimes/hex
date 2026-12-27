@@ -99,6 +99,7 @@ final class SidekickView: UIView {
 
     private(set) var panels: [SidekickPanel] = []
     private(set) var current: SidekickPanelID?
+    var precisionEdit: PrecisionEdit?
     private(set) var session: KeyboardPanelSession?
 
     private let card = UIView()
@@ -179,6 +180,7 @@ final class SidekickView: UIView {
         guard panels.contains(where: { $0.id == id }) else { return }
         if id != current {
             endSession()
+            precisionEdit = nil
             note = nil
             body.contentOffset = .zero
         }

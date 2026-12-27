@@ -365,6 +365,10 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         }
 
         DictationLanguageFixture.apply(to: model)
+        if state == "sidekick-edit" {
+            context.coordinator.target.documentIdentifier = UUID()
+            context.coordinator.target.adjustTextPosition(byCharacterOffset: -3)
+        }
         let view = FullKeyboardView(model: model, target: context.coordinator.target)
         if state.hasPrefix("emoji") {
             view.emojiOverride = true
@@ -533,6 +537,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 let panel: SidekickPanelID = switch state.dropFirst("sidekick-".count) {
                 case "clipboard", "no-history": .clipboard
                 case "macros": .macros
+                case "edit": .edit
                 case "calculator": .script(KeyboardPanel.starters[0].id)
                 case "symbols": .script(KeyboardPanel.starters[1].id)
                 case "settings": .settings

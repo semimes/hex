@@ -155,12 +155,14 @@ extension FullKeyboardView {
         if id != .dictation { sidekickPage = .main }
         let isPassword = engine.target.isSecureTextEntry == true
         if isPassword, id != .dictation, id != .settings {
+            activeSidekick?.precisionEdit = nil
             return SidekickContent(message: String(localized: "Not used in password fields"))
         }
         switch id {
         case .dictation: return dictationContent()
         case .clipboard: return clipboardContent()
         case .macros: return macrosContent()
+        case .edit: return precisionContent()
         case .settings: return settingsContent()
         default:
             guard let panel = KeyboardPanelStore().panels.first(where: { $0.id == id.scriptID }) else { return SidekickContent() }
