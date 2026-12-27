@@ -15,12 +15,17 @@ extension FullKeyboardEngine {
         rebuildLayout(cause: "letters")
     }
 
-    /// A custom layout key's own held options, or nil for `own`, the language's: alternates it
-    /// copied unchanged keep the language's callout, arranged as Apple's.
-    func customHeldOptions(for base: String, own: [String]?) -> [String]? {
+    /// A custom layout key's own held options, or nil for the language's: alternates it copied
+    /// unchanged (the system keyboard's whole list, `CustomKeyboardLayout.duplicate`) keep the
+    /// language's callout, narrowed to your languages' accents and arranged as Apple's.
+    func customHeldOptions(for base: String, punctuationOnPeriod: Bool) -> [String]? {
         let layer = layerState.layer
+        let copied = AccentCatalog.options(
+            for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
+            periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
+        )
         return layout.custom?.alternates(for: base, on: layer, uppercase: isUppercase && layer == .letters)
-            .flatMap { $0 == own ? nil : $0 }
+            .flatMap { $0 == copied ? nil : $0 }
     }
 
     /// Runs a custom layout key's action instead of typing it: a page key opens its page, as 123
