@@ -52,24 +52,31 @@ The string projection is adapted from TensorFlow Models' `seq_flow_lite`
 
 ### Romanian diacritics list
 
-`HEXKeyboard/TypingModel/ro.diacritics` is counted from the Romanian Wikipedia's articles and
-Tatoeba's Romanian sentences, leaving out the typing gate's held-out set and the 300 development
-sentences the choice was tuned on (`android/benchmark/typing/romanian_set.py` writes both). Keep
-the downloads in `.local-corpus/` (ignored); the full list needs about 2 GB of memory and 20
-minutes:
+`HEXKeyboard/TypingModel/ro.diacritics` is counted from the Romanian Wikipedia's and Wikisource's
+pages and Tatoeba's Romanian sentences, leaving out the typing gate's held-out set and the
+development sentences the choice was tuned on (`android/benchmark/typing/romanian_set.py` writes
+them: `ro-dev.jsonl`, `ro-dev2.txt` and `ro-hyphen.txt`). Keep the downloads in `.local-corpus/`
+(ignored). `--text` writes a dump's text once, without the pages in an older spelling or without
+diacritics; counting then takes about 10 minutes and 1 GB of memory:
 
 ```sh
+cd ../.local-corpus/ro
+python3 ../../ios/scripts/build-romanian-diacritics.py rowiki.txt.gz --text rowiki-latest-pages-articles.xml.bz2
+python3 ../../ios/scripts/build-romanian-diacritics.py rowikisource.txt.gz --text rowikisource-latest-pages-articles.xml.bz2
+cd ../../ios
 python3 scripts/build-romanian-diacritics.py ../.local-corpus/ro/ro.full \
-  ../.local-corpus/ro/rowiki-latest-pages-articles.xml.bz2 ron_sentences_detailed.tsv.bz2 \
-  --exclude ../android/benchmark/typing/held-out/ro.tsv.gz ro-dev.jsonl
+  ../.local-corpus/ro/rowiki.txt.gz ../.local-corpus/ro/rowikisource.txt.gz ../.local-corpus/ro/ron_sentences_detailed.tsv.bz2 \
+  --exclude ../android/benchmark/typing/held-out/ro.tsv.gz ro-dev.jsonl ro-dev2.txt ro-hyphen.txt
 python3 scripts/build-romanian-diacritics.py HEXKeyboard/TypingModel/ro.diacritics --prune ../.local-corpus/ro/ro.full
 ```
 
 `--prune` ships one line per word with its contexts, keeping those seen at least 6 times that move
-its odds: 2.7 MB, against 5.3 MB as one line per context with every context seen 3 times (0.90 MB
-gzipped, 1.35 MB before), at 4,229 rather than 4,243 of 4,757 plain-typed subtitle words restored.
+its odds from what the word's own share and its form's contexts already say, and the forms' contexts
+("-a<o", "-a>mea") seen at least 20 times that move theirs: 2.9 MB (0.98 MB gzipped), against
+18 MB as one line per context with every context seen 3 times.
 
-The dump is https://dumps.wikimedia.org/rowiki/latest/rowiki-latest-pages-articles.xml.bz2; the
+The dumps are https://dumps.wikimedia.org/rowiki/latest/rowiki-latest-pages-articles.xml.bz2 and
+https://dumps.wikimedia.org/rowikisource/latest/rowikisource-latest-pages-articles.xml.bz2; the
 Tatoeba export is https://downloads.tatoeba.org/exports/per_language/ron/ron_sentences_detailed.tsv.bz2.
 
 ### Replaying real typing

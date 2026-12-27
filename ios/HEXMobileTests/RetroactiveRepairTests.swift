@@ -179,7 +179,8 @@ final class RetroactiveRepairTests: XCTestCase {
         defer { rig.cleanup() }
         rig.engine.autocorrect.setPartner(.english, available: ["en_US", "ro_RO"], checker: WordListChecker(["a", "cat"]))
         XCTAssertNotNil(rig.engine.autocorrect.workingPartner)
-        for (typed, expected) in [("Stiu!", "Știu!"), ("nu STIU ", "nu ȘTIU "), ("a cat ", "a cat ")] {
+        // A sentence of one word has no next word to say its language, and capitals keep the word.
+        for (typed, expected) in [("Stiu!", "Stiu!"), ("nu STIU ", "nu STIU "), ("a cat ", "a cat ")] {
             rig.reset()
             rig.typeText(typed)
             XCTAssertEqual(rig.target.text, expected)
@@ -189,9 +190,10 @@ final class RetroactiveRepairTests: XCTestCase {
     /// Romanian you may write either way ("fata", "fața"): the strip offers the other spelling of
     /// the word just finished, which the next word then leaves; a word the next one respelled is
     /// one tap from what you typed; a word with no likely other spelling, whose plain one is no word,
-    /// gets no offer.
+    /// gets no offer. A sentence's first word is chosen as one: "Fata mea" stays as typed, and
+    /// "de" after it makes "Față de".
     func testRomanianStripOffersTheOtherSpelling() throws {
-        let rig = try makeRig(language: .romanian, checker: WordListChecker(["fata", "mea", "nu"]))
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["fata", "mea", "nu", "de"]))
         defer { rig.cleanup() }
         guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
         rig.reset()
@@ -207,11 +209,14 @@ final class RetroactiveRepairTests: XCTestCase {
 
         rig.reset()
         rig.typeText("fata mea ")
-        XCTAssertEqual(Self.plain(rig.target.text), "fața mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "fata mea ")
+        rig.reset()
+        rig.typeText("fata de ")
+        XCTAssertEqual(Self.plain(rig.target.text), "față de ")
         let revert = try XCTUnwrap(rig.engine.suggestions.first, "\(rig.engine.suggestions)")
         XCTAssertEqual(revert.replacement, "fata")
         rig.engine.acceptSuggestion(revert)
-        XCTAssertEqual(Self.plain(rig.target.text), "fata mea ")
+        XCTAssertEqual(Self.plain(rig.target.text), "fata de ")
 
         rig.reset()
         rig.typeText("nu stiu ")

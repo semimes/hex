@@ -2126,7 +2126,9 @@ final class AutocorrectEngineTests: XCTestCase {
     }
 
     /// English keys with Romanian beside them: English words after English words never take
-    /// Romanian marks ("the cat", not "the cât"); a word English lacks does ("sa" is "să").
+    /// Romanian marks ("the cat", not "the cât"); a word English lacks does ("sa" is "să"). With
+    /// nothing leaning either way, a word English uses more than Romanian its marked one stays
+    /// ("tie", Romanian's "ție"), and one Romanian uses more takes its marks ("si" is "și").
     func testEnglishWithRomanianBesideItKeepsEnglishWords() throws {
         guard RomanianDiacritics.bundled != nil else { throw XCTSkip("no ro.diacritics in this build") }
         let autocorrect = AutocorrectEngine(checker: SystemTextChecker(), learnedWords: LearnedWordsStore(defaults: defaults))
@@ -2136,6 +2138,9 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertNil(autocorrect.romanianSpelling(of: "cat", typed: "cat", previous: "the", next: nil, startsSentence: false, around: ["I", "saw", "the"]))
         XCTAssertNil(autocorrect.romanianSpelling(of: "tie", typed: "tie", previous: "a", next: nil, startsSentence: false, around: ["wear", "a"]))
         XCTAssertEqual(autocorrect.romanianSpelling(of: "sa", typed: "sa", previous: "vreau", next: nil, startsSentence: false, around: ["vreau"]), "să")
+        autocorrect.contextModel = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        XCTAssertNil(autocorrect.romanianSpelling(of: "tie", typed: "tie", previous: "a", next: nil, startsSentence: false, around: ["a"]))
+        XCTAssertEqual(autocorrect.romanianSpelling(of: "si", typed: "si", previous: "a", next: nil, startsSentence: false, around: ["a"]), "și")
     }
 
     func testBundledPrefixIndexMatchesBinarySearchForHitsAndMisses() throws {

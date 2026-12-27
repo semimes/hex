@@ -4,7 +4,10 @@ read as comma-below; sentences with an apostrophe or hyphen left out), each tap 
 measured per-key offset and per-row spread, 2% of spaces missed. Hex's Romanian keys are QWERTY at
 39.5 pt with ă â î ș ț held on their base keys, so each is typed as its base key.
 
-Writes OUTDIR/ro.jsonl (2,000 test rows), ro-dev.jsonl (300) and ro.tsv.gz in held-out/'s format.
+Writes OUTDIR/ro.jsonl (2,000 test rows), ro-dev.jsonl (300) and ro.tsv.gz in held-out/'s format,
+and, as text with its punctuation, for development that needs more than 300 sentences (they are in
+no test or model input either): ro-dev2.txt, the next 4,000 sentences of the same shuffle, and
+ro-hyphen.txt, 3,000 of the sentences left out for a hyphen ("să-mi", "într-o"), shuffled with seed 41.
 META.json is tap_meta.py's estimate from held-out/en.tsv.gz (the English benchmark's input.json isn't
 in the repository), its space omission set to the 2% the generators use;
 ron_sentences_detailed.tsv.bz2 is https://downloads.tatoeba.org/exports/per_language/ron/.
@@ -73,24 +76,31 @@ def sample_space(rng, keys, force):
 
 def sentences():
     word = re.compile(f"^[{ALPHABET}]+$")
-    rows = []
+    rows, hyphened = [], []
     opener = bz2.open if source.endswith(".bz2") else open
     for line in opener(source, "rt", encoding="utf-8"):
         parts = line.rstrip("\n").split("\t")
         if len(parts) < 4:
             continue
         text = unicodedata.normalize("NFC", parts[2]).replace("ş", "ș").replace("ţ", "ț").replace("Ş", "Ș").replace("Ţ", "Ț")
-        if "-" in text:
-            continue
         if "'" in text or "\u2019" in text:
             continue
         cased = re.sub(r"[.,!?;:\"()\u201e\u201c\u201d\u201a\u2018\u00bb\u00ab\u2013\u2014\-]", " ", text).split()
         ws = [w.lower() for w in cased]
-        if 3 <= len(ws) <= 14 and all(word.match(w) for w in ws):
-            rows.append((parts[0], parts[3], cased, ws))
+        if not (3 <= len(ws) <= 14 and all(word.match(w) for w in ws)):
+            continue
+        if "-" in text:
+            if re.search(r"\w-\w", text) and len(text.split()) >= 3:
+                hyphened.append(text)
+            continue
+        rows.append((parts[0], parts[3], cased, ws, text))
     rng = random.Random(SEEDS[0])
     rng.shuffle(rows)
-    return rows[:2300]
+    random.Random(SEEDS[0] + 1).shuffle(hyphened)
+    for name, texts in (("ro-dev2.txt", [row[4] for row in rows[2300:6300]]), ("ro-hyphen.txt", hyphened[:3000])):
+        with open(os.path.join(out_dir, name), "w") as f:
+            f.writelines(text + "\n" for text in texts)
+    return [row[:4] for row in rows[:2300]]
 
 
 keys = geometry()
