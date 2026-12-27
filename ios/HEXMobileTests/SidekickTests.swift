@@ -44,17 +44,17 @@ final class SidekickTests: XCTestCase {
             let (calculator, symbols) = (SidekickPanelID.script(scripts[0].id), SidekickPanelID.script(scripts[1].id))
             XCTAssertEqual(
                 settings.visible(scripts: scripts).map(\.id),
-                [.dictation, .clipboard, .macros, .edit, calculator, symbols, .settings]
+                [.dictation, .clipboard, .macros, calculator, symbols, .settings]
             )
             settings.setOrder([.settings, .clipboard, .dictation, .macros, calculator])
             XCTAssertEqual(
                 settings.ordered(scripts: scripts).map(\.id),
-                [.settings, .clipboard, .dictation, .macros, .edit, calculator, symbols], "one it doesn't know follows its neighbor"
+                [.settings, .clipboard, .dictation, .macros, calculator, symbols], "one it doesn't know follows its neighbor"
             )
             settings.hidden = [.settings, calculator]
-            XCTAssertEqual(settings.visible(scripts: scripts).map(\.id), [.clipboard, .dictation, .macros, .edit, symbols])
+            XCTAssertEqual(settings.visible(scripts: scripts).map(\.id), [.clipboard, .dictation, .macros, symbols])
             settings.hidden = Set(settings.ordered(scripts: scripts).map(\.id))
-            XCTAssertEqual(settings.visible(scripts: scripts).count, 7, "hiding every panel shows them all")
+            XCTAssertEqual(settings.visible(scripts: scripts).count, 6, "hiding every panel shows them all")
         }
     }
 
@@ -206,7 +206,7 @@ final class SidekickTests: XCTestCase {
         let (view, _) = makeView(target)
         view.openSidekick()
         let sidekick = try XCTUnwrap(view.sidekick)
-        for id in [SidekickPanelID.clipboard, .macros, .edit, .script(KeyboardPanel.starters[0].id)] {
+        for id in [SidekickPanelID.clipboard, .macros, .script(KeyboardPanel.starters[0].id)] {
             sidekick.open(id)
             XCTAssertTrue(sidekick.cells.isEmpty, id.rawValue)
             XCTAssertNil(sidekick.session)
@@ -225,70 +225,6 @@ final class SidekickTests: XCTestCase {
         XCTAssertNotNil(sidekick.message)
         sidekick.open(.settings)
         XCTAssertFalse(sidekick.cells.isEmpty)
-    }
-
-    func testEditStepsUseVisibleGraphemesInProxyUnits() {
-        let context = PrecisionEdit.Context(document: nil, before: "A👩🏽‍💻", after: "s\u{326}tiință, da")
-        XCTAssertEqual(context.offset(forward: false, word: false), -7)
-        XCTAssertEqual(context.offset(forward: true, word: false), 2)
-        XCTAssertEqual(context.offset(forward: true, word: true), 8)
-        let clipped = PrecisionEdit.Context(document: UUID(), before: "ță, ", after: nil)
-        XCTAssertEqual(clipped.offset(forward: false, word: true), -4)
-        XCTAssertEqual(clipped.offset(forward: true, word: false), 0)
-        XCTAssertNil(PrecisionEdit(clipped))
-        XCTAssertNil(PrecisionEdit(context))
-    }
-
-    func testEditMovesByWordAndReversesOneDeletionWithoutFullAccess() throws {
-        let target = FixtureTextTarget(text: "Bună, ți-am scris 👩🏽‍💻")
-        target.documentIdentifier = UUID()
-        let (view, model) = makeView(target)
-        model.hasFullAccess = false
-        view.openSidekick()
-        let panel = try XCTUnwrap(view.sidekick)
-        panel.open(.edit)
-        func tap(_ label: String) throws {
-            let button = try XCTUnwrap(control(label, in: panel))
-            XCTAssertTrue(button.isEnabled)
-            button.sendActions(for: .touchUpInside)
-        }
-        try tap(String(localized: "Delete previous character"))
-        XCTAssertEqual(target.text, "Bună, ți-am scris ")
-        try tap(String(localized: "Undo deletion"))
-        XCTAssertEqual(target.text, "Bună, ți-am scris 👩🏽‍💻")
-        try tap(String(localized: "Redo deletion"))
-        try tap(String(localized: "Previous word"))
-        XCTAssertEqual(target.documentContextBeforeInput, "Bună, ți-am ")
-        try tap(String(localized: "Previous word"))
-        XCTAssertEqual(target.documentContextBeforeInput, "Bună, ")
-        try tap(String(localized: "Next word"))
-        XCTAssertEqual(target.documentContextAfterInput, " scris ")
-        XCTAssertFalse(try XCTUnwrap(control(String(localized: "Undo deletion"), in: panel)).isEnabled)
-    }
-
-    func testEditRechecksHostAtTapTime() throws {
-        let target = FixtureTextTarget(text: "șț")
-        target.documentIdentifier = UUID()
-        let (view, _) = makeView(target)
-        view.openSidekick()
-        let panel = try XCTUnwrap(view.sidekick)
-        panel.open(.edit)
-        let delete = try XCTUnwrap(panel.cells.first { $0.spoken == String(localized: "Delete previous character") })
-        XCTAssertTrue(delete.waitsForTap)
-        target.hidesAfterText = true
-        delete.action(false)
-        XCTAssertEqual(target.text, "șț")
-        target.hidesAfterText = false
-        panel.reload()
-        delete.action(false)
-        XCTAssertEqual(target.text, "ș")
-        let undo = try XCTUnwrap(panel.cells.last)
-        target.documentIdentifier = UUID()
-        undo.action(false)
-        XCTAssertEqual(target.text, "ș")
-        target.selectedText = "ș"
-        delete.action(false)
-        XCTAssertEqual(target.text, "ș")
     }
 
     // MARK: - The last copy

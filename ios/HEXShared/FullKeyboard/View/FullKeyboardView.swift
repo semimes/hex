@@ -746,7 +746,6 @@ final class FullKeyboardView: UIView {
         clipboardReader.stopObserving()
         dismissStyleMenu()
         sidekickHost?.pinned?.endSession()
-        activeSidekick?.precisionEdit = nil
         undoStack = KeyboardUndoStack()
         plane.cancelAllTouches()
         endCalloutLinger()
