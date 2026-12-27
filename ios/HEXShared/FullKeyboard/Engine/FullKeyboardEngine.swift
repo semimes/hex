@@ -1028,12 +1028,12 @@ final class FullKeyboardEngine {
     static let fastRepeatAfter: TimeInterval = 0.85
     static let wordDeleteAfter: TimeInterval = 1.4
 
-    /// Delete right after an autocorrection takes only the space or mark after it, as Apple's
+    /// Except for Romanian marks, delete takes only the space or mark after a correction, as Apple's
     /// keyboard does (black box, iOS 27.2), and the strip then offers what you typed
     /// (`offeringRevert`); Adaptive touch keeps the word's taps for that revert.
     func deleteBackward(takesSwipeBack: Bool = true, source: String = "key") {
         if deleteHangulBackward() { return }
-        if source == "key", undoRetroactiveRepairIfNeeded() { return }
+        if source == "key", revertCorrection(fromBackspace: true) { return }
         // The held space is a boundary question that deletes nothing: ask it before forgetting
         // what Hex typed, and keep the record when it answers, as the text has not changed.
         if takesSwipeBack, dropsHeldSpace() { return }

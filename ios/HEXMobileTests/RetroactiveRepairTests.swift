@@ -145,6 +145,47 @@ final class RetroactiveRepairTests: XCTestCase {
         func completions(for prefix: String) -> [String] { [] }
     }
 
+    func testRomanianBoundariesAndBackspace() throws {
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["nu", "stiu", "acasa", "fata", "cred", "ca"]))
+        defer { rig.cleanup() }
+        for (typed, marked, ending) in [("stiu", "știu", " "), ("acasa", "acasă", "!")] {
+            rig.reset("nu ")
+            rig.typeText(typed)
+            XCTAssertEqual(rig.target.text, "nu " + typed)
+            rig.typeText(ending)
+            XCTAssertEqual(rig.target.text, "nu " + marked + ending)
+            rig.tapKey(.delete)
+            XCTAssertEqual(rig.target.text, "nu " + typed)
+            rig.typeText(ending)
+            XCTAssertEqual(rig.target.text, "nu " + typed + ending)
+        }
+        rig.reset()
+        rig.typeText("fata ")
+        XCTAssertEqual(rig.target.text, "fata ")
+        rig.reset("cred ")
+        rig.typeText("ca,")
+        XCTAssertEqual(rig.target.text, "cred că,")
+        rig.reset("https://example.ro/")
+        rig.typeText("cand ")
+        XCTAssertEqual(rig.target.text, "https://example.ro/cand ")
+        rig.reset("cred ")
+        rig.target.autocorrectionType = .no
+        rig.typeText("ca!")
+        XCTAssertEqual(rig.target.text, "cred ca!")
+    }
+
+    func testBilingualRomanianCaseAndEnglishHomographs() throws {
+        let rig = try makeRig(language: .romanian, checker: WordListChecker(["stiu", "cat", "nu"]))
+        defer { rig.cleanup() }
+        rig.engine.autocorrect.setPartner(.english, available: ["en_US", "ro_RO"], checker: WordListChecker(["a", "cat"]))
+        XCTAssertNotNil(rig.engine.autocorrect.workingPartner)
+        for (typed, expected) in [("Stiu!", "Știu!"), ("nu STIU ", "nu ȘTIU "), ("a cat ", "a cat ")] {
+            rig.reset()
+            rig.typeText(typed)
+            XCTAssertEqual(rig.target.text, expected)
+        }
+    }
+
     /// Romanian you may write either way ("fata", "fața"): the strip offers the other spelling of
     /// the word just finished, which the next word then leaves; a word the next one respelled is
     /// one tap from what you typed; a word with no likely other spelling, whose plain one is no word,

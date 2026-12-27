@@ -184,29 +184,45 @@ extension FullKeyboardEngine {
     /// The strip's revert: what you typed back in place of the latest autocorrection, without
     /// the space or mark delete took, as Apple's bubble puts it back; space then keeps it.
     /// For a live retroactive `t-1` repair, restores `w_{t-1}` while keeping `w_t` intact.
-    func revertCorrection() {
-        if undoRetroactiveRepairIfNeeded(fromStrip: true) {
-            return
+    @discardableResult
+    func revertCorrection(fromBackspace: Bool = false) -> Bool {
+        if undoRetroactiveRepairIfNeeded(fromStrip: !fromBackspace) { return true }
+        // Backspace consumes the separator and restores only a marks-only correction.
+        // Ordinary spelling fixes still lose just their separator.
+        if fromBackspace {
+            guard let fix = autocorrect.lastCorrection, fix.changes.count == 1,
+                  fix.changes.first?.language == .romanian,
+                  !RomanianDiacritics.isPlain(fix.corrected.lowercased()),
+                  RomanianDiacritics.fold(fix.corrected.lowercased()) == fix.original.lowercased(),
+                  (target.selectedText ?? "").isEmpty else { return false }
         }
         let before = typingContext
-        guard let correction = autocorrect.revertibleCorrection(before: before) else {
-            return refreshSuggestions()
+        var ending = ""
+        if fromBackspace, !spacePending {
+            guard let last = before?.last, last == " " || Self.wordEnders.contains(last) else { return false }
+            ending = String(last)
         }
+        guard let correction = autocorrect.revertibleCorrection(before: before.map { String($0.dropLast(ending.count)) }) else {
+            if !fromBackspace { refreshSuggestions() }
+            return false
+        }
+        if fromBackspace { suggestionSpaceBefore = nil }
+        let deleted = correction.corrected + ending
         retroactiveRepair.clearTransient()
         autocorrect.forgetCorrection()
         typingLog?.edit("autocorrect_undo", [
-            TypingLogField("deleted", .string(correction.corrected)),
+            TypingLogField("deleted", .string(deleted)),
             TypingLogField("inserted", .string(correction.original)),
-            TypingLogField("src", .string("strip")),
+            TypingLogField("src", .string(fromBackspace ? "backspace" : "strip")),
         ])
-        let prefix = before.map { String($0.dropLast(correction.corrected.count)) }
+        let prefix = before.map { String($0.dropLast(deleted.count)) }
         let rendered = smartened(correction.original, after: .some(prefix?.last))
         rememberTypingContext(before: prefix, inserted: rendered)
         tokenTaps.removeAll()
         finishedWord = nil
         adaptiveLearning?.undone(original: correction.original)
         withOwnEdit {
-            for _ in 0..<correction.corrected.count {
+            for _ in 0..<deleted.count {
                 target.deleteBackward()
             }
             target.insertText(rendered)
@@ -222,6 +238,7 @@ extension FullKeyboardEngine {
         lastSpaceAt = nil
         didEdit()
         typingLog?.context("revert")
+        return true
     }
 }
 

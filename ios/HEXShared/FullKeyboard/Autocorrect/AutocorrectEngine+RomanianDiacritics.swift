@@ -6,9 +6,6 @@ import Foundation
 /// between spellings; this list counts each spelling of a plain word, and which words before and
 /// after it choose one ("ca" before "tine", "că" after "cred").
 nonisolated enum RomanianDiacritics {
-    /// Log-odds a spelling must beat the one in place by to replace it, tuned on the typing
-    /// gate's development sentences, never its held-out ones.
-    static let margin = 0.5
     /// How many sightings of a context weigh as much as the spelling's own share.
     static let contextWeight = 2.0
 
@@ -50,11 +47,23 @@ nonisolated enum RomanianDiacritics {
 
     /// Each spelling of `plain` (lowercase, no diacritics) with its log odds after the words
     /// around it; empty for a word the list lacks. `previous` and `next` are folded words, or nil.
-    static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList) -> [(String, Double)] {
+    private static func scores(for plain: String, previous: String?, next: String?, in list: HexWordList,
+                               automatic: Bool = false) -> [(String, Double)] {
         guard let line = list.text(of: plain) else { return [] }
         let family = spellings(line.prefix { $0 != "|" })
         let total = family.reduce(0) { $0 + $1.1 }
         let left = context(line, "<", previous, family: family), right = context(line, ">", next, family: family)
+        // The table stores exceptional pairs, not all pairs. Forms of “a vrea”
+        // introduce the subjunctive “să”, not the possessive “sa”.
+        if automatic, plain == "sa", let previous, ["vreau", "vrei", "vrea", "vrem", "vreti", "vor"].contains(previous),
+           family.contains(where: { $0.0 == "să" }) {
+            return [("să", 0)]
+        }
+        // Ignore occasional unmarked copies of overwhelmingly marked words (stiu/știu),
+        // but don't pick among real alternatives (masa/masă, fata/față/fața) by frequency.
+        if automatic, left.isEmpty, right.isEmpty, !family.contains(where: { $0.1 >= 0.95 * total }) {
+            return [(plain, 0)]
+        }
         return family.map { spelling, n in
             let prior = (n + 0.5) / (total + 0.5 * Double(family.count))
             var score = log(prior)
@@ -68,14 +77,18 @@ nonisolated enum RomanianDiacritics {
     }
 
     /// The spelling of `plain` the words around it favour over `current`, or nil to keep `current`.
-    static func choice(for plain: String, current: String, previous: String?, next: String?, in list: HexWordList) -> String? {
-        let scored = scores(for: plain, previous: previous, next: next, in: list)
+    static func choice(for plain: String, current: String, previous: String?, next: String?, in list: HexWordList,
+                       atBoundary: Bool = true) -> String? {
+        let scored = scores(for: plain, previous: previous, next: next, in: list, automatic: atBoundary)
         guard let best = scored.max(by: { $0.1 < $1.1 }) else { return nil }
-        // A marked spelling must beat the plain one, as typed, by `margin`; short of that the
-        // plain one stays, or comes back once the next word is in ("fata mea", when the words
-        // around can't tell "fata" from "fața"). A plain spelling the list never saw is
-        // replaced outright.
-        let spelled = scored.first { $0.0 == plain }.map { best.1 - $0.1 >= margin ? best.0 : plain } ?? best.0
+        // Keep the existing preview ranking while a word is still being typed.
+        if !atBoundary {
+            let preview = scored.first { $0.0 == plain }.map { best.1 - $0.1 >= 0.5 ? best.0 : plain } ?? best.0
+            return preview == current ? nil : preview
+        }
+        // Require at least 3:1 over every rival, including other marked spellings.
+        let uncertain = scored.contains { $0.0 != best.0 && best.1 - $0.1 < log(3.0) }
+        let spelled = uncertain ? plain : best.0
         return spelled == current ? nil : spelled
     }
 
@@ -158,24 +171,29 @@ extension AutocorrectEngine {
     /// lowercase (English's "Maine" for "maine") goes with the respelling. `around` are the
     /// sentence's words beside it (`romanianDiacriticsApply`). A name the decoder spelled is left.
     func romanianSpelling(of word: String, typed token: String, previous: String?, next: String?, startsSentence: Bool,
-                          around: [String]) -> String? {
+                          around: [String], atBoundary: Bool = true) -> String? {
         let lower = word.lowercased()
         let caseOf = RomanianDiacritics.fold(lower) == RomanianDiacritics.fold(token.lowercased()) ? token : word
-        // With two languages, a sentence's first word waits for the next to say which it is in.
-        if next == nil, around.isEmpty, workingPartner != nil { return nil }
+        // Single letters don't vote in romanianLean. Protect English in "a cat"
+        // as well as at a bilingual sentence start.
+        if (around.isEmpty || (atBoundary && !around.contains { $0.count >= 2 })), let partner = workingPartner {
+            let english = language == .romanian ? partner : self
+            guard atBoundary, language == .romanian || partner.language == .romanian,
+                  !english.knowsAsTyped(token), !english.isCommon(token) else { return nil }
+        }
         let fixed = RomanianDiacritics.fold(lower) != RomanianDiacritics.fold(token.lowercased())
         // A name `ro.spellings` capitalises ("bucurești") keeps the decoder's marks: the list
         // counts lowercase words only, so it sees a name's plain links and file names alone.
         guard RomanianDiacritics.isPlain(lower) || modelSpelling(of: lower) == nil,
               romanianDiacriticsApply(to: token, around: around, fixed: fixed), !word.contains(" "), !word.contains("'"),
-              !caseOf.dropFirst().contains(where: \.isUppercase),
-              startsSentence || caseOf.first?.isUppercase != true,
+              (atBoundary && caseOf.allSatisfy(\.isUppercase)) || (!caseOf.dropFirst().contains(where: \.isUppercase)
+                  && (startsSentence || caseOf.first?.isUppercase != true)),
               !suppressedInSession.contains(token.lowercased()), !learning.rejected.contains(token.lowercased()),
               let list = RomanianDiacritics.bundled,
               let spelled = RomanianDiacritics.choice(
                   for: RomanianDiacritics.fold(lower), current: lower,
                   previous: previous.map { RomanianDiacritics.fold($0.lowercased()) },
-                  next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list
+                  next: next.map { RomanianDiacritics.fold($0.lowercased()) }, in: list, atBoundary: atBoundary
               ) else { return nil }
         return Self.matchCase(of: caseOf, onto: spelled)
     }
