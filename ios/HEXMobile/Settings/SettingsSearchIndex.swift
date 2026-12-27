@@ -279,11 +279,20 @@ extension SettingsSearch {
 
     private static var haptics: [Item] {
         let haptics = String(localized: "Haptics")
+        let keySounds = String(localized: "Key sounds")
         return [
             Item(page: .haptics, title: haptics, keywords: "vibration feedback taps"),
             Item(
                 page: .haptics, title: String(localized: "Strength"), keywords: "haptics vibration light medium strong",
                 under: haptics, isShown: { FullKeyboardSettings().haptics && !FullKeyboardSettings().hapticFeelPad }
+            ),
+            lab(
+                keySounds, String(localized: "A sound of your choice for each key, in place of iOS's click. Needs Full Access."),
+                "click audio pack mechanical thock clicky typewriter bubble import"
+            ).on(.haptics),
+            Item(
+                page: .haptics, title: String(localized: "Volume"), keywords: "key sounds loud quiet",
+                under: keySounds, isShown: { KeySoundSettings().isEnabled }
             ),
             lab(String(localized: "Haptic feel pad"), String(localized: "Set key taps' strength and sharpness on a pad, in place of Strength"), "vibration")
                 .on(.haptics),

@@ -146,6 +146,8 @@ nonisolated enum KeyboardProfileSettings {
         "settings.keyboardHapticStrength",
         "settings.keyboardHapticIntensity",
         "settings.keyboardHapticSharpness",
+        KeySoundSettings.soundKey,
+        KeySoundSettings.volumeKey,
         "settings.keyboardKeyPopups",
         "settings.keyboardAnimateSuggestions",
         "settings.keyboardTheme",

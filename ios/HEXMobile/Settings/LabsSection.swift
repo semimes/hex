@@ -382,6 +382,16 @@ struct LabsSection: View {
 
     @ViewBuilder
     private var hapticsLabs: some View {
+        let keySoundsOn = { _ = revision; return KeySoundSettings().isEnabled }()
+        lab(on: keySoundsOn) {
+            SettingsToggleRow(
+                title: String(localized: "Key sounds"),
+                detail: String(localized: "A sound of your choice for each key, in place of iOS's click. Needs Full Access."),
+                isOn: toggleBinding({ KeySoundSettings().isEnabled }, { KeySoundSettings().isEnabled = $0 })
+            )
+        } settings: {
+            KeySoundRows(revision: $revision)
+        }
         keyboardLab(
             String(localized: "Haptic feel pad"),
             String(localized: "Set key taps' strength and sharpness on a pad, in place of Strength"),
