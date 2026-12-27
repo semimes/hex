@@ -9,6 +9,8 @@ struct SidekickCell {
         case quiet
         /// A symbol over a word.
         case tool
+        /// A key that's only its symbol, with the title for VoiceOver.
+        case glyph
         /// A row's name; nothing to pick.
         case label
         /// Takes something away.
@@ -32,6 +34,13 @@ struct SidekickCell {
     var action: (_ slid: Bool) -> Void = { _ in }
     var onHold: (() -> Void)?
     var holdName: String?
+    /// Held, it goes on by itself, as an arrow key does; `action` runs as the finger lands.
+    var onRepeat: Repeat?
+
+    struct Repeat {
+        var every: TimeInterval
+        var action: () -> Void
+    }
 
     /// What shows, to tell whether a panel has to be drawn again.
     struct Shown: Equatable {
@@ -197,6 +206,17 @@ final class SidekickView: UIView {
             script: content.script
         )
         guard next != shownContent else { return }
+        if let shown = shownContent, shown.message != nil, next.message != nil {
+            var sameCells = next
+            sameCells.message = shown.message
+            // Only the line over the cells changed. A held arrow keeps going under the finger too.
+            if sameCells == shown || isHolding {
+                shownContent?.message = next.message
+                return syncMessage()
+            }
+        }
+        // Drawn once the finger lifts.
+        guard !isHolding else { return }
         shownContent = next
         hover(nil)
         for cell in rows.flatMap({ $0 }) + footer { cell.removeFromSuperview() }
@@ -206,6 +226,8 @@ final class SidekickView: UIView {
         syncMessage()
         setNeedsLayout()
     }
+
+    private var isHolding: Bool { (rows.flatMap { $0 } + footer).contains { $0.isHeld } }
 
     /// A line over the cells: why a macro typed nothing, or what to do next. Nil goes back to
     /// the panel's own.
@@ -246,7 +268,8 @@ final class SidekickView: UIView {
         let view = CellView(cell: cell)
         view.palette = palette
         if cell.look != .label {
-            view.addAction(UIAction { _ in cell.action(false) }, for: .touchUpInside)
+            view.addAction(UIAction { _ in cell.action(false) }, for: cell.onRepeat == nil ? .touchUpInside : .touchDown)
+            view.onLetGo = { [weak self] in self?.reload() }
         }
         parent.addSubview(view)
         return view
@@ -518,6 +541,11 @@ final class SidekickView: UIView {
         private let icon = UIImageView()
         var isHovered = false { didSet { if isHovered != oldValue { refresh() } } }
         var palette = FullKeyboardPalette(isDark: false) { didSet { refresh() } }
+        /// A finger is on a cell that repeats.
+        private(set) var isHeld = false
+        var onLetGo: (() -> Void)?
+        private var repeats: Timer?
+        private static let repeatDelay: TimeInterval = 0.4
         var canPick: Bool { cell.look != .label && cell.enabled }
 
         init(cell: SidekickCell) {
@@ -535,7 +563,7 @@ final class SidekickView: UIView {
             label.minimumScaleFactor = 0.75
             icon.contentMode = .center
             icon.image = cell.symbol.flatMap {
-                UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: cell.look == .tool ? 17 : 13, weight: .regular))
+                UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: cell.look == .tool || cell.look == .glyph ? 17 : 13, weight: .regular))
             }
             for view in [label, icon] as [UIView] {
                 view.isUserInteractionEnabled = false
@@ -568,11 +596,51 @@ final class SidekickView: UIView {
 
         override var isHighlighted: Bool { didSet { if isHighlighted != oldValue { refresh() } } }
 
+        override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            if let every = cell.onRepeat?.every {
+                isHeld = true
+                let timer = Timer(fire: Date(timeIntervalSinceNow: Self.repeatDelay), interval: every, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, self.isTouchInside else { return }
+                        self.cell.onRepeat?.action()
+                    }
+                }
+                RunLoop.main.add(timer, forMode: .common)
+                repeats = timer
+            }
+            return super.beginTracking(touch, with: event)
+        }
+
+        override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+            super.endTracking(touch, with: event)
+            letGo()
+        }
+
+        override func cancelTracking(with event: UIEvent?) {
+            super.cancelTracking(with: event)
+            letGo()
+        }
+
+        /// Gone with its panel, it stops too.
+        override func willMove(toWindow window: UIWindow?) {
+            super.willMove(toWindow: window)
+            if window == nil { letGo() }
+        }
+
+        private func letGo() {
+            guard isHeld else { return }
+            isHeld = false
+            repeats?.invalidate()
+            repeats = nil
+            // After UIKit is done with this touch: the panel may draw its cells again.
+            DispatchQueue.main.async { [weak self] in self?.onLetGo?() }
+        }
+
         private func refresh() {
-            let onKey = cell.look == .key
+            let onKey = cell.look == .key || cell.look == .glyph
             let fill: UIColor = switch cell.look {
             case .label: .clear
-            case .key: isHighlighted || cell.selected ? palette.keyPressedFill : palette.keyFill
+            case .key, .glyph: isHighlighted || cell.selected ? palette.keyPressedFill : palette.keyFill
             default: isHighlighted || cell.selected ? palette.systemPressedFill : palette.functionFill
             }
             backgroundColor = isHovered ? palette.actionFill : fill
@@ -582,15 +650,15 @@ final class SidekickView: UIView {
             default: onKey ? palette.keyText : palette.textBase
             }
             label.textColor = isHovered ? .white : ink
-            icon.tintColor = isHovered ? .white : (onKey ? palette.keyTextMuted : cell.look == .tool ? palette.textBase : palette.textMuted)
+            icon.tintColor = isHovered ? .white : (cell.look == .glyph ? palette.keyText : onKey ? palette.keyTextMuted : cell.look == .tool ? palette.textBase : palette.textMuted)
             for view in [label, icon] as [UIView] { view.alpha = cell.enabled ? 1 : 0.35 }
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
             let inset: CGFloat = cell.look == .label ? 4 : cell.leading ? 11 : 5
-            if cell.look == .tool {
-                let both = bounds.height >= 40
+            if cell.look == .tool || cell.look == .glyph {
+                let both = cell.look == .tool && bounds.height >= 40
                 label.isHidden = !both
                 icon.frame = CGRect(x: 0, y: both ? bounds.midY - 18 : 0, width: bounds.width, height: both ? 20 : bounds.height)
                 label.frame = CGRect(x: 3, y: bounds.midY + 3, width: bounds.width - 6, height: 15)
