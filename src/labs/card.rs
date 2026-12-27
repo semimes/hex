@@ -76,6 +76,7 @@ impl Feature {
             Self::PauseMenu => "Pause from menu bar",
             Self::CalendarMenu => "Upcoming meetings in menu bar",
             Self::HideUnansweredInvites => "Hide unanswered invitations",
+            Self::MeetCalendarAccount => "Join Meet with calendar account",
             Self::VoicePrompt => "Rewrite by voice",
             Self::CursorContext => "Rewrite reads nearby text",
             Self::CopyCaptureZip => "Copy a capture as one file",
@@ -134,6 +135,7 @@ impl Feature {
             Self::ShortcutPicksMode => "Each shortcut picks a mode",
             Self::HistoryActions => "History actions",
             Self::OnlyMyLanguages => "Only my languages",
+            Self::NewSettingsWindow => "New settings window",
             Self::ToggleStopImmediately => "Stop immediately in Toggle mode",
             Self::MeetingExcludeDictation => "Leave dictation out of meetings",
             Self::MeetingPause => "Pause meeting recordings",
@@ -143,6 +145,7 @@ impl Feature {
             Self::LocalOcr => "Read text from screen",
             Self::KeyboardShortcuts => "Keyboard shortcuts",
             Self::RefinedNavigation => "Refined navigation",
+            Self::RemoteDictation => "Remote dictation",
         }
     }
 
@@ -202,7 +205,7 @@ impl Feature {
                 "Remove filler words such as um and uh from dictations, without an AI model"
             }
             Self::TechWords => {
-                "Write common tech terms the standard way in English dictations: spoken letters such as a p i become API, and github becomes GitHub"
+                "Write common tech terms the standard way in English, French, and Italian dictations: spoken letters such as a p i become API, and github becomes GitHub"
             }
             Self::ItalianCleanup => {
                 "Remove ehm, uhm, and mmm from Italian dictations and fix slips like perchè and pò, without an AI model"
@@ -340,6 +343,9 @@ impl Feature {
             }
             Self::HideUnansweredInvites => {
                 "Leave calendar invitations you haven't replied to out of upcoming meetings, reminders, and call matching."
+            }
+            Self::MeetCalendarAccount => {
+                "Join Google Meet calls in the Google account of the meeting's calendar, for browsers signed in to more than one."
             }
             Self::VoicePrompt => {
                 "Say \"rewrite this\" and then what you want. Hex redoes the text with the mode's AI model."
@@ -526,6 +532,9 @@ impl Feature {
             Self::OnlyMyLanguages => {
                 "On Auto, transcribe only in the languages you choose, so a short clip never comes out in a language you don't speak"
             }
+            Self::NewSettingsWindow => {
+                "Flat groups, plainer names and one-click controls in every settings view"
+            }
             Self::ToggleStopImmediately => {
                 "Stop listening when you press the shortcut again. Text can appear sooner, but pressing too early can cut off your last word."
             }
@@ -539,9 +548,12 @@ impl Feature {
             Self::LocalOcr => {
                 "Read text from the focused window screenshot with local OCR and add it as dictation context"
             }
-            Self::KeyboardShortcuts => "List available shortcuts.",
+            Self::KeyboardShortcuts => "List available shortcuts. Requires New settings window.",
             Self::RefinedNavigation => {
                 "Underline rail in Labs, drill-in Settings, and anchored split dividers"
+            }
+            Self::RemoteDictation => {
+                "Add OpenCode Console, a Custom API, local OpenCode, or Remote OpenCode as a speech backend for Dictation and Annotate"
             }
         }
     }
