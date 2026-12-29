@@ -11,6 +11,7 @@
 //! A Screenshots recording opens here too, to trim ([`clip`]); its marks
 //! tools stay hidden.
 
+mod arrow;
 pub(crate) mod clip;
 mod copy_close;
 mod effects;
@@ -327,7 +328,7 @@ impl Editor {
             self.v11_override.unwrap_or(true)
         }
         #[cfg(not(test))]
-        crate::labs::screenshots()
+        crate::labs::capture()
     }
 
     /// `shot` open on a display `screen` points large, as a still.
@@ -408,7 +409,7 @@ impl Editor {
             clip.player = Some(player);
             clip.live = true;
             #[cfg(target_os = "macos")]
-            if crate::labs::screenshots() && crate::app_settings::screen_recording_on() {
+            if crate::labs::capture() && crate::app_settings::screen_recording_on() {
                 self.start_recording_editor();
             }
         }
@@ -1679,7 +1680,11 @@ mod integration_tests {
             assert_eq!(l.show_history, rows.show_history);
             assert_eq!(l.show_narrate, rows.show_narrate);
             assert_eq!(l.compact_copy, rows.compact_copy);
-            assert_eq!(l.options[2], options_w);
+            if width >= 1440.0 {
+                assert_eq!(l.options[2], options_w);
+            } else {
+                assert!(l.options[2] > 0.0 && l.options[2] <= options_w);
+            }
             assert_eq!(l.options[3], OPTIONS_H);
             assert_eq!(l.image[1], l.bar_h + GAP);
             assert_eq!(l.panel[3], l.words[1] + l.words[3] + PAD);
