@@ -610,6 +610,7 @@ enum SettingsSnapshotFixture {
         keyboard.typedShortcuts = on
         SidekickSettings().isEnabled = on
         SidekickSettings().hidden = []
+        keyboard.deleteSlider = on
         keyboard.holdSpaceDictates = on
         keyboard.quickAccents = on
         keyboard.periodPunctuation = on

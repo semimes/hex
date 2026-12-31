@@ -106,6 +106,8 @@ struct FullKeyboardSettings {
     /// Simulator scenes pass `--experiment-typed-shortcuts` for Settings › Labs ›
     /// Shortcuts as you type.
     static let typedShortcutsLaunchArgument = "--experiment-typed-shortcuts"
+    /// Simulator scenes pass `--experiment-delete-slider` for Settings › Labs › Delete slider.
+    static let deleteSliderLaunchArgument = "--experiment-delete-slider"
     /// Simulator scenes pass `--experiment-live-words` for Settings › Labs › Words fix
     /// themselves as you type.
     static let liveWordsLaunchArgument = "--experiment-live-words"
@@ -185,6 +187,7 @@ struct FullKeyboardSettings {
         static let macros = "experiments.macros"
         static let editsLearnedWords = "experiments.editLearnedWords"
         static let typedShortcuts = "experiments.typedShortcuts"
+        static let deleteSlider = "experiments.deleteSlider"
         static let liveWords = "experiments.liveWords"
         static let periodPunctuation = "experiments.periodPunctuation"
         static let emojiFavourites = "experiments.emojiFavourites"
@@ -703,6 +706,14 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.typedShortcuts) }
     }
 
+    /// Settings › Labs › Delete slider (off by default): held and slid left, delete's row turns into
+    /// a ruler and the strip crosses out the words it takes (`DeleteSliderView`). Stored as
+    /// `experiments.deleteSlider`.
+    var deleteSlider: Bool {
+        get { defaults?.bool(forKey: Key.deleteSlider) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.deleteSlider) }
+    }
+
     /// Settings › Labs › Words fix themselves as you type: the word being typed is read again
     /// as a whole after every letter, so a slip corrects itself before space
     /// (`FullKeyboardEngine+LiveWords`). Off by default; it reads taps with Spatial autocorrect's
@@ -846,6 +857,9 @@ struct FullKeyboardSettings {
         }
         if arguments.contains(Self.typedShortcutsLaunchArgument) {
             typedShortcuts = true
+        }
+        if arguments.contains(Self.deleteSliderLaunchArgument) {
+            deleteSlider = true
         }
         if arguments.contains(Self.liveWordsLaunchArgument) {
             liveWords = true

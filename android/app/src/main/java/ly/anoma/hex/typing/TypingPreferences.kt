@@ -232,6 +232,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var hexKeyLeft: Boolean
         get() = prefs.getBoolean(HEX_KEY_LEFT, false)
         set(value) { prefs.edit().putBoolean(HEX_KEY_LEFT, value).apply() }
+    /** Labs › Keyboard › Split keyboard when unfolded: on an unfolded foldable or a tablet the keys split into two
+     * halves at the sides ([ly.anoma.hex.keyboard.SplitKeys], #4636). Off by default. */
+    var splitUnfolded: Boolean
+        get() = prefs.getBoolean(SPLIT_UNFOLDED, false)
+        set(value) { prefs.edit().putBoolean(SPLIT_UNFOLDED, value).apply() }
     /** Labs › Keyboard › Hold space: what a still hold of the space bar does ([HoldSpace]). Its slide to move the
      * cursor, and a press that types its space, are unchanged. Change language until another is chosen, which is the
      * lab off; the older Hold space to move the cursor switch (on: Move the cursor) stands while none was. */
@@ -295,6 +300,16 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var voiceBarFirst: Boolean
         get() = prefs.getBoolean(VOICE_BAR_FIRST, false)
         set(value) { prefs.edit().putBoolean(VOICE_BAR_FIRST, value).apply() }
+    /** Labs › Keyboard › Voice bar from the keyboard switcher: with Voice-only mode on, Hex's own keyboard opens as the
+     * dictation bar, listening, and goes back to the keyboard it was switched from (#4949). Off by default. */
+    var voiceBarOnSwitch: Boolean
+        get() = prefs.getBoolean(VOICE_BAR_ON_SWITCH, false)
+        set(value) { prefs.edit().putBoolean(VOICE_BAR_ON_SWITCH, value).apply() }
+    /** With that lab on: Hex was still the keyboard in use when it last closed, so a dictation doesn't leave it. Saved,
+     * so a restart of the phone or of Hex doesn't read as a switch from another keyboard. */
+    var staysOnHex: Boolean
+        get() = prefs.getBoolean(STAYS_ON_HEX, false)
+        set(value) { if (value != staysOnHex) prefs.edit().putBoolean(STAYS_ON_HEX, value).apply() }
     /** Settings › Keyboard › Height: Normal until another step is chosen. */
     var height: KeyboardHeight
         get() = KeyboardHeight.of(prefs.getString(HEIGHT, null))
@@ -414,12 +429,15 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val VOICE_ONLY = "voiceOnly"
         const val VOICE_BAR_FROM_MENU = "voiceBarFromMenu"
         const val VOICE_BAR_FIRST = "voiceBarFirst"
+        const val VOICE_BAR_ON_SWITCH = "voiceBarOnSwitch"
+        const val STAYS_ON_HEX = "staysOnHex"
         const val HEIGHT = "keyboardHeight"
         const val CUSTOM_HEIGHT = "customKeyboardHeight"
         const val CUSTOM_HEIGHT_PERCENT = "customKeyboardHeightPercent"
         const val HOLD_DELAY = "holdDelay"
         const val HOLD_DELAY_CUSTOM = "holdDelayCustom"
         const val HEX_KEY_LEFT = "hexKeyLeft"
+        const val SPLIT_UNFOLDED = "splitUnfolded"
         const val HOLD_SPACE = "holdSpace"
         const val VOLUME_IN_MENU = "volumeInMenu"
         const val RECENT_LANGUAGES_FIRST = "recentLanguagesFirst"
