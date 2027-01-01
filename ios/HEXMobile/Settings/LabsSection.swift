@@ -61,7 +61,7 @@ struct LabsSection: View {
         case .labs where page == .experiments:
             SettingsSectionHeader(title: "This app")
         case .labs:
-            NavigationLink(value: page) {
+            NavigationLink(value: HomeRoute.settings(page)) {
                 HStack(spacing: 4) {
                     Text(page.title)
                     Image(systemName: "chevron.right")
@@ -173,7 +173,7 @@ struct LabsSection: View {
 
     /// In Labs, where a lab's settings are once it's on.
     private var settingsLink: some View {
-        NavigationLink(value: page) {
+        NavigationLink(value: HomeRoute.settings(page)) {
             SettingsLinkLabel(title: String(localized: "Its settings, in \(page.title)"))
         }
         .buttonStyle(.plain)
@@ -411,7 +411,7 @@ struct LabsSection: View {
             )
             if on, place == .labs {
                 SettingsDivider()
-                NavigationLink(value: SettingsPage.sidekick) {
+                NavigationLink(value: HomeRoute.settings(.sidekick)) {
                     SettingsLinkLabel(title: String(localized: "Panels, clipboard and macros"))
                 }
                 .buttonStyle(.plain)
@@ -447,6 +447,19 @@ struct LabsSection: View {
 
     @ViewBuilder
     private var appLabs: some View {
+        lab(on: { _ = revision; return MeetingSettings().isEnabled }()) {
+            SettingsToggleRow(
+                title: String(localized: "Meetings"),
+                detail: String(localized: "Record in-person meetings from Home: transcripts and speaker labels made on this iPhone, copied to a folder you pick"),
+                isOn: toggleBinding(
+                    { MeetingSettings().isEnabled },
+                    { enabled in
+                        MeetingSettings().isEnabled = enabled
+                        if enabled { MeetingsController.shared.open() }
+                    }
+                )
+            )
+        }
         lab(on: { _ = revision; return SettingsSearch.isEnabled }()) {
             SettingsToggleRow(
                 title: String(localized: "Settings search"),
