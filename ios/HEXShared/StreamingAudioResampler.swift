@@ -498,7 +498,10 @@ nonisolated final class StreamingAudioResampler {
                 }
                 // Packetized codecs (AAC .m4a, IMA4/Opus .caf, MP3) report an estimated `file.length`
                 // that can exceed decodable frames by encoder priming/padding and throw on the tail read.
-                if isPacketized, readAny, totalSourceFrames - posBeforeRead <= Int64(fileReadScratchFrames) {
+                // iOS 26 ends a PCM file with a failed read that names no error, which Swift throws
+                // as its own `nilError` rather than an NSError (iOS 27: the end of file above).
+                let namesNoError = !(type(of: error) is NSError.Type)
+                if isPacketized || namesNoError, readAny, totalSourceFrames - posBeforeRead <= Int64(fileReadScratchFrames) {
                     break
                 }
                 throw error

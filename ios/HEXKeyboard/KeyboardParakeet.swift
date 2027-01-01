@@ -127,6 +127,8 @@ final class KeyboardParakeet {
 
     /// A load is under way (the first one compiles the model, and its footprint rises).
     var isLoading: Bool { loadTask != nil }
+    /// Loaded, with nothing being read.
+    var isFree: Bool { loaded != nil && !isTranscribing }
 
     /// A load past this is logged; it goes on, and Hex's row stops saying it's getting ready.
     static let loadPatience: TimeInterval = 180
@@ -326,9 +328,11 @@ final class KeyboardParakeet {
         guard let choice = Self.choice() else { return nil }
         // A live-words read still running ends first, so the dictation never goes to Apple's
         // speech recognition for it; no new one starts meanwhile (talk, Send, talk keeps the
-        // capture and its live words going).
+        // capture and its live words going). This read's text replaces its words, so it stops
+        // at its next step instead of reading the recording to its end.
         if let preview = previewInFlight {
             dictationWaiting = true
+            preview.cancel()
             _ = await preview.value
             dictationWaiting = false
         }

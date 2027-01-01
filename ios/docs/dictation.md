@@ -65,6 +65,12 @@ default to warm the mic also stored) was taken for not chosen where the
 keyboard dictates by itself. A Dictate that opens Hex there brings the `15m`
 default back from that launch, so it warms as before 129.
 
+The keyboard's start, Done and Cancel reach a warm Hex through the App Group with a Darwin
+notification (`KeyboardBridge.commandDarwinNotification`), which wakes Hex's session loop at
+once; the loop also looks every 100 ms, in case the notification is lost or comes before the
+App Group has the command. After Done, Hex starts reading the recording before it releases
+the audio session and restarts the warm engine, both of which hold the main thread.
+
 An explicitly saved non-Off duration also warms when Hex opens or returns to the
 foreground, once the model is ready and microphone access is already allowed.
 It never asks for permission automatically. An accepted in-app recording (at least
@@ -329,9 +335,9 @@ recording (FluidAudio 0.18.5): past one 15 s window, windows whose audio a read 
 decoded aren't decoded again. Each read needs the room a transcription of that much audio
 does (`KeyboardParakeetBudget.allowsTranscription`) and is skipped without it; four reads in
 a row that can't run give up, keeping the words shown. Past `longestAudio` (90 s) no more
-reads, since the text is Apple's from there. The dictation's own read waits for a read still
-running and no new one starts meanwhile, so it never goes to Apple's speech recognition for
-"another transcription running". Unmeasured on an iPhone: the reads' battery, heat and how far
+reads, since the text is Apple's from there. The dictation's own read stops a read still
+running at its next step and waits for it, and no new one starts meanwhile, so it never goes
+to Apple's speech recognition for "another transcription running". Unmeasured on an iPhone: the reads' battery, heat and how far
 behind the words are. **Into field**:
 the words are typed into the field as they come
 (`LiveFieldTyping`), only the changed tail retyped. It keeps exactly what it typed and
@@ -1139,6 +1145,16 @@ app, a warm session and the Action Button each kept 59.8 s.
   left the app" (the full keyboard's strip, with Paste), or on one line in
   the dictation bar: a keyboard can't tell the screen locking from leaving
   the app, so it names both. What was said after the lock is not recorded.
+- An in-keyboard dictation whose transcription fails with the keyboard open (the
+  speech model ran out of memory or stopped with an error) shows why and loses its
+  recording. Labs › **Keep a failed dictation** (off by default,
+  `experiments.keepFailedDictation`, `KeepFailedDictationSettings`) keeps the
+  recording in the same record instead. Once the message is gone and, while only
+  Hex's speech models dictate, a model is loaded, the keyboard reads it once more
+  and offers the text as Paste dictation. It never goes in by itself, since you may
+  have typed it by then. A second failure deletes it, and so does a newer dictation
+  left in the same record. A dictation that ends while one is read again waits for the
+  model. A warm session's failed dictation is still lost.
 - ✓, a tap on the live words or a push-to-talk release keeps what was said up to
   the tap. The capture page hands its audio over 4,096 samples (85 ms at 48 kHz)
   at a time, and its stop used to drop the part-filled buffer, so the recording
@@ -1147,7 +1163,11 @@ app, a warm session and the Action Button each kept 59.8 s.
   sounded could lose its end. The stop now waits for that buffer (at most 85 ms,
   250 ms for a context that went quiet) before it lets the microphone go, so the
   spinner shows that much later; a start meanwhile waits for it. The keyboard
-  hiding still finishes at once.
+  hiding still finishes at once. The page says when that buffer is in (`last`)
+  and the keyboard reads the recording from there, while the page closes the
+  microphone (`stopped`). Both name the start they end, so a microphone still
+  closing never ends the dictation begun after it. The probe log times the last
+  audio, the closed microphone and the text going in from the stop.
 - An in-keyboard capture that another sound interrupts waits for it instead
   of ending: a notification, an alarm or a call takes the audio session, and
   WebKit interrupts or suspends the capture page's `AudioContext` and mutes
@@ -1217,7 +1237,7 @@ app, a warm session and the Action Button each kept 59.8 s.
   the pulse mixes, so unducking never pauses it. If it stopped, the pulse is
   non-mixable, for players that honor resume notifications. Done retains the
   final buffer; cancellation and hide skip it. Cleanup follows `.stopped` with
-  a 150 ms GPU settle (300 ms teardown fallback); hide uses a 60 ms fast path. Unverified on an iPhone: the simulator has no audio
+  a 150 ms GPU settle (1 s teardown fallback); hide uses a 60 ms fast path. Unverified on an iPhone: the simulator has no audio
   interruptions.
 
 ## Action Button, Control Center, Back Tap & Live Activity

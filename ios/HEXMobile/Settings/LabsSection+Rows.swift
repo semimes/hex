@@ -32,6 +32,17 @@ extension LabsSection {
             )
         }
 
+        lab(on: { _ = revision; return KeepFailedDictationSettings().isEnabled }()) {
+            SettingsToggleRow(
+                title: String(localized: "Keep a failed dictation"),
+                detail: String(localized: "If the keyboard can't write a dictation, it keeps the recording, tries once more and offers the text as Paste dictation"),
+                isOn: toggleBinding(
+                    { KeepFailedDictationSettings().isEnabled },
+                    { KeepFailedDictationSettings().isEnabled = $0 }
+                )
+            )
+        }
+
         lab(on: { _ = revision; return VoiceIsolationSettings().isEnabled }()) {
             SettingsToggleRow(
                 title: String(localized: "Voice isolation"),

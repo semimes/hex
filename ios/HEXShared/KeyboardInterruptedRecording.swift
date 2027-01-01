@@ -1,5 +1,24 @@
 import Foundation
 
+/// Labs › Keep a failed dictation, in the App Group. Off by default. On, an in-keyboard
+/// dictation whose transcription fails keeps its recording (`KeyboardInterruptedRecording`)
+/// instead of deleting it. Once the keyboard is idle and has the speech model it needs, it is
+/// tried once more, and the text waits as Paste dictation: by then you may have typed it.
+nonisolated struct KeepFailedDictationSettings {
+    static let enabledKey = "experiments.keepFailedDictation"
+
+    private let defaults: UserDefaults?
+
+    init(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
+        self.defaults = defaults
+    }
+
+    var isEnabled: Bool {
+        get { defaults?.bool(forKey: Self.enabledKey) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Self.enabledKey) }
+    }
+}
+
 /// An in-keyboard recording the keyboard closed during: the screen locked, or another app came
 /// forward. A keyboard extension can't record or run in the background, so the recording stops
 /// there and keeps what was said. Its file stays in the keyboard's temporary folder under this
@@ -16,6 +35,9 @@ nonisolated struct KeyboardInterruptedRecording: Codable, Equatable, Sendable {
     /// Whether the keyboard closed while it recorded, rather than while its text was worked out.
     let cutShort: Bool
     let at: TimeInterval
+    /// Its transcription failed with the keyboard open (Labs › Keep a failed dictation): it is
+    /// tried once more, and its text is only offered, never inserted by itself.
+    var failed: Bool? = nil
 
     /// How long a later keyboard still transcribes a recording an earlier one left; after
     /// that it is deleted unheard.

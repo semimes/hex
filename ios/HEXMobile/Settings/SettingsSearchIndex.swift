@@ -78,6 +78,7 @@ extension SettingsSearch {
             lab(String(localized: "While dictating"), nil, "music audio pause duck lower volume other apps"),
             lab(String(localized: "Two-language dictation"), nil, "bilingual multilingual second language"),
             lab(String(localized: "Show what goes in"), nil, "preview final text"),
+            lab(String(localized: "Keep a failed dictation"), nil, "error retry again recording recover lost"),
             lab(String(localized: "Voice isolation"), nil, "noise mic mode background"),
             lab(String(localized: "Clean up with Apple Intelligence"), String(localized: "Fixes misheard words on device"), "cleanup ai"),
             lab(String(localized: "Signature"), String(localized: "Add a line to the end of each dictation, such as “Sent from Hex”")),

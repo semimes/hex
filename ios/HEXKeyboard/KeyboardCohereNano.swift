@@ -44,6 +44,8 @@ final class KeyboardCohereNano {
     private(set) var heardNothing = false
 
     var isLoading: Bool { loadTask != nil }
+    /// Loaded, with nothing being read.
+    var isFree: Bool { loaded != nil && !isTranscribing }
 
     nonisolated static func loadGuard(
         defaults: UserDefaults = KeyboardBridge.sharedDefaults ?? .standard

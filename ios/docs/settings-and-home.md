@@ -68,7 +68,7 @@ keeps the raw value `keyboard`, which links and scenes open):
   **Words file** rows, and **Undo last import** while an import can still be undone; see
   [dictation.md](dictation.md#word-replacements-and-hex-words-files-settings--dictation--custom-vocabulary));
   under **Microphone**, Keep mic warm and Microphone. Labs: While dictating, Two-language
-  dictation, Show what goes in, Voice isolation, Clean up with Apple Intelligence, Signature
+  dictation, Show what goes in, Keep a failed dictation, Voice isolation, Clean up with Apple Intelligence, Signature
   (below the switch while it's on, its one line, at most 200 characters, empty appending
   nothing; on, every normal dictation in the app and in the keyboard ends with it on a line of
   its own, and one it already ends with is not added twice), Hinglish (Hindi in Latin
