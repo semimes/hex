@@ -280,6 +280,7 @@ extension SettingsSearch {
             ),
             lab(String(localized: "Two-thumb selection"), String(localized: "On the space bar trackpad, a second thumb selects text")),
             lab(String(localized: "Gboard delete"), String(localized: "Holding delete moves on to whole words sooner, after about seven letters"), "backspace"),
+            lab(String(localized: "Delete slider"), String(localized: "Hold delete and slide left to cross out words, or back to keep them"), "backspace"),
             lab(String(localized: "Delete swiped words letter by letter"), nil, "backspace"),
             lab(String(localized: "Hold space to dictate"), String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space")),
             lab(String(localized: "Quick accents"), String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."), "diacritics"),
@@ -386,7 +387,10 @@ extension SettingsSearch {
 
     /// This app's own labs; every other lab is on its group's page.
     private static var labs: [Item] {
-        [lab(String(localized: "Settings search"), String(localized: "A search field on Hex's home screen that finds any setting"), "find")]
+        [
+            lab(String(localized: "Meetings"), String(localized: "Record in-person meetings from Home: transcripts and speaker labels made on this iPhone, copied to a folder you pick"), "record transcript speaker"),
+            lab(String(localized: "Settings search"), String(localized: "A search field on Hex's home screen that finds any setting"), "find"),
+        ]
     }
 
     /// A lab's switch, found by "lab" or "labs" too; `on(_:)` puts it on its group's page.

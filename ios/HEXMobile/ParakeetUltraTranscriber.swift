@@ -187,13 +187,8 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
             text = try await Task.detached(priority: .userInitiated) {
                 try gigaAM.transcribe(CohereNanoFrontend.loadAudio16kMono(from: audioURL))
             }.value
-        } else if let manager {
-            let decoderLayers = await manager.decoderLayerCount
-            var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
-            let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
-            text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         } else {
-            throw TranscriberError.notPrepared
+            text = try await runASR(audioURL).text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         guard !text.isEmpty else {
             throw TranscriberError.emptyTranscript
@@ -201,6 +196,27 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
         let heardIn = MultilingualParakeetSettings().language(of: text, dictatedIn: languageIdentifier)
         lastTranscriptLanguage = heardIn == languageIdentifier ? nil : heardIn
         return text
+    }
+
+    /// GigaAM has no word times, so Meetings gets its text alone.
+    func transcribeTimed(_ audioURL: URL) async throws -> TimedTranscript {
+        guard gigaAM == nil else {
+            return TimedTranscript(text: try await transcribe(audioURL))
+        }
+        let transcript = TimedTranscript(try await runASR(audioURL))
+        guard !transcript.text.isEmpty else {
+            throw TranscriberError.emptyTranscript
+        }
+        return transcript
+    }
+
+    private func runASR(_ audioURL: URL) async throws -> ASRResult {
+        guard let manager else {
+            throw TranscriberError.notPrepared
+        }
+        let decoderLayers = await manager.decoderLayerCount
+        var decoderState = TdtDecoderState.make(decoderLayers: decoderLayers)
+        return try await manager.transcribe(audioURL, decoderState: &decoderState)
     }
 }
 
