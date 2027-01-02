@@ -23,7 +23,7 @@ extension Binding {
 /// What a keyboard page says with the dictation bar chosen, where its settings don't apply.
 private struct NeedsFullKeyboardNote: View {
     var body: some View {
-        NavigationLink(value: SettingsPage.keyboard) {
+        NavigationLink(value: HomeRoute.settings(.keyboard)) {
             SettingsLinkLabel(
                 title: String(localized: "These need the full keyboard"),
                 detail: String(localized: "Choose Full in Keys and layout")

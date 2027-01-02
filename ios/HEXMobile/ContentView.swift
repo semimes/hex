@@ -24,6 +24,12 @@ private struct AppWarmRemainingLabel: View {
     }
 }
 
+/// What Home pushes: a settings page, or a screen of Labs › Meetings.
+enum HomeRoute: Hashable {
+    case settings(SettingsPage)
+    case meetings(MeetingRoute)
+}
+
 struct ContentView: View {
     private enum AppStageMode: Equatable {
         case idle
@@ -47,10 +53,11 @@ struct ContentView: View {
     /// Goes up by one at each Open Hex from the keyboard's Hex key menu
     /// (`KeyboardLaunchRequest.home`): Settings closes back to Home.
     var homeRequests = 0
+    let meetings: MeetingsController
     @State private var setupMonitor = KeyboardSetupMonitor()
     @State private var keyboardSpeech = KeyboardSpeechPreparation()
     @State private var onboardingPage = OnboardingProgress.launchPage
-    @State private var settingsPath = SettingsSnapshotFixture.initialPath
+    @State private var settingsPath = SettingsSnapshotFixture.initialPath.map(HomeRoute.settings)
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
     /// Home's settings search, and the row its last result opens its page at.
     @State private var searchQuery = ""
@@ -184,15 +191,24 @@ struct ContentView: View {
             homeView
                 .navigationTitle("Hex")
                 .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: SettingsPage.self) { page in
-                    settingsPage(page)
-                        .environment(\.settingsSearchTarget, searchTarget)
+                .navigationDestination(for: HomeRoute.self) { route in
+                    switch route {
+                    case .settings(let page):
+                        settingsPage(page)
+                            .environment(\.settingsSearchTarget, searchTarget)
+                    case .meetings(let route): MeetingsDestination(route: route, controller: meetings)
+                    }
                 }
+        }
+        .onChange(of: meetings.requestedPath, initial: true) { _, path in
+            guard let path else { return }
+            settingsPath = path.map(HomeRoute.meetings)
+            meetings.go(to: nil)
         }
         .onChange(of: openPage.wrappedValue, initial: true) { _, page in
             guard let page else { return }
             searchTarget = nil
-            settingsPath = [page]
+            settingsPath = [.settings(page)]
             openPage.wrappedValue = nil
         }
         .onChange(of: homeRequests) { _, _ in
@@ -361,7 +377,7 @@ struct ContentView: View {
             )
 
             SpeechModelHomeCard(download: KeyboardParakeetDownload.shared, open: {
-                settingsPath = [.speechModel]
+                settingsPath = [.settings(.speechModel)]
             })
 
             if setupMonitor.needsAllowPasteSetting {
@@ -390,7 +406,7 @@ struct ContentView: View {
     private func openSearchResult(_ item: SettingsSearch.Item) {
         searchFocused = false
         searchTarget = item.target
-        settingsPath = [item.page]
+        settingsPath = [.settings(item.page)]
     }
 
     /// A wide window's other column: the settings search, then its results or the settings groups
@@ -417,9 +433,14 @@ struct ContentView: View {
 
     private var homeLinks: some View {
         VStack(alignment: .leading, spacing: 16) {
+            // Labs › Meetings; one under way stays in reach with the switch off.
+            if MeetingSettings().isEnabled || meetings.activeID != nil {
+                MeetingsHomeCard(controller: meetings)
+            }
+
             // The keyboard as it looks, as Clink's Home starts: a tap opens Look.
             if FullKeyboardSettings().isEnabled {
-                NavigationLink(value: SettingsPage.look) {
+                NavigationLink(value: HomeRoute.settings(.look)) {
                     KeyboardLookPreview()
                         .contentShape(Rectangle())
                 }
@@ -433,7 +454,7 @@ struct ContentView: View {
                         if index > 0 {
                             SettingsDivider(leading: 50)
                         }
-                        NavigationLink(value: page) {
+                        NavigationLink(value: HomeRoute.settings(page)) {
                             SettingsLinkLabel(title: page.title, icon: page.icon, detail: page.summary)
                         }
                         .buttonStyle(.plain)
@@ -586,7 +607,10 @@ struct ContentView: View {
                 SetupStatusRow(stepsLeft: setupStepsLeft) {
                     showSetup = true
                 }
-                .hexTrayReveal(showSetupStatus, reduceMotion: reduceMotion, offsetY: 2)
+                .hexTrayReveal(showSetupStatus && meetings.activeID == nil, reduceMotion: reduceMotion, offsetY: 2)
+
+                MeetingHomeStatus(recorder: meetings.recorder)
+                    .hexTrayReveal(showSetupStatus && meetings.activeID != nil, reduceMotion: reduceMotion, offsetY: 2)
 
                 HStack(spacing: 6) {
                     HexStatusDot(color: HexTheme.danger, size: 6.5)
@@ -1093,6 +1117,7 @@ struct ContentView: View {
     ContentView(
         dictation: DictationController.shared,
         openedFromKeyboard: .constant(false),
-        showSetup: .constant(false)
+        showSetup: .constant(false),
+        meetings: .shared
     )
 }

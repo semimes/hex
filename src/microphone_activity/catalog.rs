@@ -13,6 +13,7 @@ pub(crate) fn is_browser_id(canonical_bundle_id: Option<&str>) -> bool {
                 | "com.microsoft.edgemac"
                 | "company.thebrowser.Browser"
                 | "company.thebrowser.dia"
+                | "dev.serafim.fast"
                 | "com.vivaldi.Vivaldi"
                 | "net.imput.helium"
                 | "com.ardia.browser"
@@ -107,6 +108,7 @@ const EXECUTABLES: &[(&str, &str)] = &[
     ("brave-browser", "com.brave.Browser"),
     ("helium", "net.imput.helium"),
     ("helium-browser", "net.imput.helium"),
+    ("ardia", "com.ardia.browser"),
     ("firefox", "org.mozilla.firefox"),
     ("firefox-bin", "org.mozilla.firefox"),
     ("firefox-esr", "org.mozilla.firefox"),
@@ -212,6 +214,7 @@ pub(crate) fn canonical_bundle_id_for(bundle_id: &str, name: Option<&str>) -> Op
         ("com.kakao.kakaotalkmac", "com.kakao.KakaoTalkMac"),
         ("com.vng.zalo", "com.vng.zalo"),
         ("inc.wonder.roam", "inc.wonder.roam"),
+        ("chat.inline.inlinemac", "chat.inline.InlineMac"),
         // Browsers.
         ("com.google.chrome", "com.google.Chrome"),
         ("at.studio.asidebrowser", "at.studio.AsideBrowser"),
@@ -223,6 +226,9 @@ pub(crate) fn canonical_bundle_id_for(bundle_id: &str, name: Option<&str>) -> Op
         ("company.thebrowser.browser", "company.thebrowser.Browser"),
         // Dia, also by The Browser Company; Arc's prefix does not cover it.
         ("company.thebrowser.dia", "company.thebrowser.dia"),
+        // Yab: its embedded Chromium app (`dev.serafim.fast.core`, YabCore)
+        // and helpers hold the microphone; the main app owns the tabs.
+        ("dev.serafim.fast", "dev.serafim.fast"),
         ("com.vivaldi.vivaldi", "com.vivaldi.Vivaldi"),
         ("net.imput.helium", "net.imput.helium"),
         // Ardia's Chromium audio service reports `com.ardia.browser.helper`.
@@ -302,6 +308,7 @@ pub(crate) fn canonical_application_name(canonical_bundle_id: &str) -> Option<&'
         "com.kakao.KakaoTalkMac" => Some("KakaoTalk"),
         "com.vng.zalo" => Some("Zalo"),
         "inc.wonder.roam" => Some("Roam"),
+        "chat.inline.InlineMac" => Some("Inline"),
         "at.studio.AsideBrowser" => Some("Aside"),
         "com.google.Chrome" => Some("Google Chrome"),
         "com.brave.Browser" => Some("Brave Browser"),
@@ -310,6 +317,7 @@ pub(crate) fn canonical_application_name(canonical_bundle_id: &str) -> Option<&'
         "com.microsoft.edgemac" => Some("Microsoft Edge"),
         "company.thebrowser.Browser" => Some("Arc"),
         "company.thebrowser.dia" => Some("Dia"),
+        "dev.serafim.fast" => Some("Yab"),
         "com.vivaldi.Vivaldi" => Some("Vivaldi"),
         "net.imput.helium" => Some("Helium"),
         "com.ardia.browser" => Some("Ardia"),
@@ -547,6 +555,11 @@ mod tests {
                 "inc.wonder.roam",
                 "Roam",
                 &["inc.wonder.roam", "inc.wonder.roam.helper"],
+            ),
+            (
+                "chat.inline.InlineMac",
+                "Inline",
+                &["chat.inline.InlineMac"],
             ),
         ] {
             assert_eq!(canonical_application_name(expected), Some(name));

@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use rune::{Edge, El, Key, KeyEvent, Transition, Tx, col, row, spacer, text};
 
 use super::controls::{
-    ButtonKind, Choice, DESCRIPTION, KEY_GAP, KeySize, METRICS, Paint, keycap, note, pulsing_dot,
-    section, setting_row, status_dot,
+    ButtonKind, Choice, DESCRIPTION, FLAT_KEYCAP_GAP, KEY_GAP, KeySize, METRICS, Paint,
+    flat_keycap, keycap, note, pulsing_dot, row_px, section, setting_row, status_dot,
 };
 use super::host;
 use super::{Menu, Request, Service, ShortcutTarget, Ui};
@@ -220,7 +220,11 @@ pub(super) fn modifier_only_hint(peak: HotkeyModifiers) -> &'static str {
 
 /// Saves a recorded chord, or keeps listening with why it was rejected.
 /// Plain ⌫ (or Delete) turns a shortcut that can be off off.
-fn record(ui: &mut Ui, target: ShortcutTarget, binding: Result<HotkeyBinding, &'static str>) {
+pub(super) fn record(
+    ui: &mut Ui,
+    target: ShortcutTarget,
+    binding: Result<HotkeyBinding, &'static str>,
+) {
     if can_turn_off(target) && binding.as_ref().is_ok_and(HotkeyBinding::is_bare_erase) {
         erase(ui, target);
         return;
@@ -354,8 +358,8 @@ pub(super) fn validate(
 ) -> Result<(), &'static str> {
     use crate::app_settings::{ShortcutRefusal, ShortcutValidationError, validate_shortcut};
     let slot = super::shortcut_rule::slot_of(target);
-    validate_shortcut(settings, settings, slot, binding, |_, binding| {
-        host::validate_hotkey(target, binding)
+    validate_shortcut(settings, settings, slot, binding, |settings, _, binding| {
+        host::validate_hotkey(settings, target, binding)
     })
     .map_err(|error| match error {
         ShortcutValidationError::Host(message) => message,
@@ -627,8 +631,16 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
         }) => trigger.clone(),
         _ => ui.settings.dictation_hotkey.keycaps().join("+"),
     };
-    let no_model = super::general::missing_model(ui).is_some();
+    let remote = crate::app_settings::remote_transcription_enabled(&ui.settings);
+    let remote_hint = if remote {
+        let r = super::picker::remote::readiness(ui);
+        (!r.is_ready()).then(|| tr(r.summary()).to_owned())
+    } else {
+        None
+    };
+    let no_model = !remote && super::general::missing_model(ui).is_some();
     let hint = match (running, ui.settings.shortcut_mode) {
+        _ if remote_hint.is_some() => remote_hint.unwrap_or_default(),
         _ if no_model => tr("Hex can't dictate until a speech model is installed").to_string(),
         _ if !ui.records_shortcuts() => {
             tr("Ready anywhere · Use your desktop's shortcuts to dictate").to_string()
@@ -693,7 +705,7 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
     let summary = row()
         .key("listener")
         .min_h(METRICS.row_h_described)
-        .px(METRICS.row_px)
+        .px(row_px(p))
         .py(8.0)
         .gap(12.0)
         .center_y()
@@ -737,6 +749,14 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
     (search, section(p, "listening", tr("Status"), rows))
 }
 
+/// Whether Labs › Compositor shortcuts asked the desktop for this mouse
+/// button: a side button, where the compositor offers the protocol.
+fn compositor_asked(ui: &Ui, key: &HotkeyKey) -> bool {
+    ui.platform.compositor_hotkeys
+        && ui.settings.labs.compositor_shortcuts
+        && matches!(HotkeyKey::mouse_number(&key.name()), Some(4 | 5))
+}
+
 /// The desktop kept `target`'s shortcut for itself: the note under its row.
 pub(super) fn refused_note(ui: &Ui, p: Paint, target: ShortcutTarget) -> Option<El> {
     portal_grant(ui, target)
@@ -744,7 +764,7 @@ pub(super) fn refused_note(ui: &Ui, p: Paint, target: ShortcutTarget) -> Option<
         .then(|| {
             note(
                 "refused",
-                if binding(&ui.settings, target).is_some_and(|binding| binding.key.as_ref().is_some_and(HotkeyKey::is_mouse)) {
+                if binding(&ui.settings, target).is_some_and(|binding| binding.key.as_ref().is_some_and(|key| key.is_mouse() && !compositor_asked(ui, key))) {
                     tr("Configure mouse shortcuts in your Wayland desktop using the hex commands")
                 } else {
                     tr("Your desktop kept a shortcut for itself. Record another one, or free it in your desktop's keyboard settings (on niri, remove its bind from config.kdl).")
@@ -794,6 +814,16 @@ pub(super) fn desktop_commands(ui: &Ui, p: Paint) -> El {
             &["hex dictation toggle --raw"],
         ),
     ];
+    // Labs › Model switch shortcut: the desktop binds its key too (#4606).
+    if crate::labs::Feature::ModelSwitchShortcut.on(&ui.settings) {
+        rows.push(command_row(
+            p,
+            "model-switch-command",
+            tr("Model switch shortcut"),
+            tr("Swaps dictation to the other model, and back"),
+            &["hex model switch"],
+        ));
+    }
     // Annotate's shortcut goes through the same portal, so it needs a command
     // here too while the feature is on.
     #[cfg(hex_capture)]
@@ -994,6 +1024,11 @@ pub(super) enum Prompt {
 }
 
 pub(super) const RECORDER_HEIGHT: f32 = 28.0;
+/// The recorder's height, shorter under Labs › New settings window for its
+/// compact keycaps.
+pub(super) fn recorder_height(p: Paint) -> f32 {
+    if p.rows_v2 { 26.0 } else { RECORDER_HEIGHT }
+}
 /// Between the recorder's edge and a keycap at that edge.
 const RECORDER_CAP_INSET: f32 = 3.0;
 /// How far held keys that overflow the recorder fade out, and the room
@@ -1097,11 +1132,17 @@ pub(super) fn recorder_face(
     live: bool,
     erasable: Option<ShortcutTarget>,
 ) -> El {
-    // Keys in the other theme, as a saved shortcut's are.
-    let keys = super::controls::key_paint(p);
+    // Labs › New settings window draws compact flat keycaps.
+    let cap = |index: usize, label: &str, down: bool| {
+        if p.rows_v2 {
+            flat_keycap(p, index, label, down)
+        } else {
+            keycap(p, index, label, KeySize::Small, down)
+        }
+    };
     let label_style = p.k.ty.ui_medium.lh(16.0);
     let label = |key: &str, copy: &str, color| text(copy).key(key).font(label_style).color(color);
-    let face_row = |key: &str| row().key(key).h(RECORDER_HEIGHT).gap(8.0).center_y();
+    let face_row = |key: &str| row().key(key).h(recorder_height(p)).gap(8.0).center_y();
     match face {
         Face::Shortcut { saved } => {
             let what = if saved {
@@ -1127,34 +1168,38 @@ pub(super) fn recorder_face(
                 _ if live => pulsing_dot(p.danger()),
                 _ => status_dot(p.danger()),
             };
-            let prompt_el =
-                match prompt {
-                    Prompt::Press => label("prompt", tr("Press shortcut"), p.text()),
-                    Prompt::Rejected(message) => label("rejected", message, p.danger()),
-                    Prompt::Held(held) => {
-                        let held = held_caps(&HotkeyBinding {
-                            modifiers: held,
-                            key: None,
-                        });
-                        // Held keys stand on the recorder, down. Too many
-                        // to fit fade out at the right, so Esc stays.
-                        row()
-                            .key("held")
-                            .gap(4.0)
-                            .center_y()
-                            .shrink()
-                            .py(HELD_SHADOW_ROOM)
-                            .pr(HELD_FADE)
-                            .clip_fade_x_edges(0.0, HELD_FADE)
-                            .child(row().key("keys").gap(KEY_GAP).children(
-                                held.iter().enumerate().map(|(index, cap)| {
-                                    keycap(keys, index, cap, KeySize::Small, true)
-                                }),
-                            ))
-                            .child(label("ellipsis", "…", p.muted()))
-                    }
-                    Prompt::Saving => label("saving", tr("Saving…"), p.muted()),
-                };
+            let prompt_el = match prompt {
+                Prompt::Press => label("prompt", tr("Press shortcut"), p.text()),
+                Prompt::Rejected(message) => label("rejected", message, p.danger()),
+                Prompt::Held(held) => {
+                    let held = held_caps(&HotkeyBinding {
+                        modifiers: held,
+                        key: None,
+                    });
+                    // Held keys stand on the recorder, down. Too many
+                    // to fit fade out at the right, so Esc stays.
+                    row()
+                        .key("held")
+                        .gap(4.0)
+                        .center_y()
+                        .shrink()
+                        .py(HELD_SHADOW_ROOM)
+                        .pr(HELD_FADE)
+                        .clip_fade_x_edges(0.0, HELD_FADE)
+                        .child(
+                            row()
+                                .key("keys")
+                                .gap(if p.rows_v2 { FLAT_KEYCAP_GAP } else { KEY_GAP })
+                                .children(
+                                    held.iter()
+                                        .enumerate()
+                                        .map(|(index, cap_label)| cap(index, cap_label, true)),
+                                ),
+                        )
+                        .child(label("ellipsis", "…", p.muted()))
+                }
+                Prompt::Saving => label("saving", tr("Saving…"), p.muted()),
+            };
             let face = face_row("listening")
                 .pl(11.0)
                 .pr(RECORDER_CAP_INSET)
@@ -1166,16 +1211,17 @@ pub(super) fn recorder_face(
             // A shortcut that can be off offers its ⌫ as a key to press,
             // so no hint under the row's title has to say so.
             let erase_key = erasable.map(|target| {
-                keycap(keys, 1, ERASE_KEYCAP, KeySize::Small, false)
+                cap(1, ERASE_KEYCAP, false)
                     .key("erase")
                     .role("button")
                     .label(tr("Turn off shortcut"))
                     .on_press(move |ui: &mut Ui| erase(ui, target))
             });
+            let gap = if p.rows_v2 { FLAT_KEYCAP_GAP } else { KEY_GAP };
             face.child(spacer())
-                .children(erase_key.map(|key| key.mr(KEY_GAP)))
+                .children(erase_key.map(|key| key.mr(gap)))
                 .child(
-                    keycap(keys, 0, ESCAPE_KEYCAP, KeySize::Small, false)
+                    cap(0, ESCAPE_KEYCAP, false)
                         .key("escape")
                         .label(tr("Esc to cancel")),
                 )
