@@ -111,7 +111,7 @@ keeps the raw value `keyboard`, which links and scenes open):
   "Needs an iPhone with 6 GB of memory", where it can't run), Words fix themselves as you
   type, Edit learned words (Learned words under it) and Shortcuts as you type (Shortcuts under it;
   both in keyboard.md), Adaptive touch (below it while it is on, its status, Shift key targets and Reset touch
-  learning), Two-thumb selection, Gboard delete, Delete swiped words letter by letter, Hold
+  learning), Two-thumb selection, Gboard delete, Delete slider, Delete swiped words letter by letter, Hold
   space to dictate, Quick accents, Hide word suggestions, Emoji shortcodes and Emoji
   favourites.
 - **Haptics** (`HapticsSettingsPage`): Haptics (the dictation bar uses it too; Strength below it
@@ -133,8 +133,10 @@ keeps the raw value `keyboard`, which links and scenes open):
   default) with its Typing logs viewer while it's on; last, under **Feedback**, what Send
   feedback sends and when (only in a build with a report key).
 - **Labs** (`ExperimentsSettingsPage`): **All** or **On** at the top, then every group's labs
-  under its name (a tap on the name opens the group), **This app** (Settings search), **Built
-  in** (Shared settings when sideloaded), and last **Send feedback**, for testers to say how an
+  under its name (a tap on the name opens the group), **This app** (Meetings, which puts a
+  Meetings row on Home above the settings groups, with the meeting under way over it, see
+  [meetings.md](meetings.md); and Settings search), **Built in** (Shared settings when
+  sideloaded), and last **Send feedback**, for testers to say how an
   experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard
@@ -144,7 +146,8 @@ added, Full Access not confirmed yet), `setup-sheet`, `setup-sheet-microphone`
 `look`, `keyboard`, `languages`, `typing`, `haptics`, `sidekick`, `profiles`, `statistics`,
 `privacy`, `experiments`), and
 `model-card-<waiting|downloading|ready>` (Home's speech model card, with English
-dictation and no keyboard limit, so nothing downloads),
+dictation and no keyboard limit, so nothing downloads), `meetings-<name>`
+([meetings.md](meetings.md#simulator-scenes)),
 `settings-speechModel-model-<english|multilingual>-<waiting|downloading|ready>` (Settings ›
 Speech model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi). Each settings scene writes

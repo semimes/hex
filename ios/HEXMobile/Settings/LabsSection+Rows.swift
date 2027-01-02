@@ -264,6 +264,11 @@ extension LabsSection {
             String(localized: "Holding delete moves on to whole words sooner, after about seven letters"),
             \.gboardDelete
         )
+        keyboardLab(
+            String(localized: "Delete slider"),
+            String(localized: "Hold delete and slide left to cross out words, or back to keep them"),
+            \.deleteSlider
+        )
         keyboardLab(String(localized: "Delete swiped words letter by letter"), nil, \.deletesSwipedWordsLetterByLetter)
         keyboardLab(
             String(localized: "Hold space to dictate"),
